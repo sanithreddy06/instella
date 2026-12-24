@@ -1,6 +1,8 @@
+import os
 from typing import Any, Dict
+from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
@@ -39,6 +41,52 @@ class AcceptInvitation(BaseModel):
 class ChangePassword(BaseModel):
     old_password: str
     new_password: str = Field(..., max_length=128)
+
+
+DEMO_ACCOUNTS = {
+    "platform_admin": "superadmin@acedra.example",
+    "admin": "anitha.rao@reva.example",
+    "faculty": "kavya.menon@reva.example",
+    "mentor": "suresh.hegde@reva.example",
+    "placement_officer": "rahul.deshpande@reva.example",
+    "student": "aarav.sharma@reva.example",
+}
+
+
+def demo_enabled(request: Request) -> bool:
+    return (
+        settings.ENVIRONMENT == "development"
+        and os.environ.get("INSTELLA_DEMO_LOGIN", "").lower() == "true"
+        and len(os.environ.get("KAMPPRO_DEMO_PASSWORD", "")) >= 16
+        and request.client is not None
+        and request.client.host in {"127.0.0.1", "::1"}
+        and urlsplit(str(request.url)).hostname in {"localhost", "127.0.0.1", "::1"}
+    )
+
+
+class DemoLoginRequest(BaseModel):
+    role: str = Field(max_length=30)
+
+
+@router.get("/demo")
+def demo_status(request: Request) -> Any:
+    return {"enabled": demo_enabled(request)}
+
+
+@router.post("/demo", response_model=Token)
+@limiter.limit(settings.AUTH_RATE_LIMIT)
+def demo_login(body: DemoLoginRequest, request: Request, db: Session = Depends(get_db)) -> Any:
+    origin = request.headers.get("origin")
+    if (not demo_enabled(request) or body.role not in DEMO_ACCOUNTS
+            or (origin and urlsplit(origin).hostname not in {"localhost", "127.0.0.1", "::1"})):
+        raise HTTPException(status_code=404, detail="Local demo sign-in is unavailable.")
+    svc = AuthService(db)
+    account = svc._get_by_email(DEMO_ACCOUNTS[body.role])
+    if not account or not account.is_synthetic or account.role != body.role:
+        raise HTTPException(status_code=404, detail="Local demo account is unavailable.")
+    user = svc.authenticate_user(account.email, os.environ["KAMPPRO_DEMO_PASSWORD"],
+                                 get_client_ip(request), request.headers.get("User-Agent"))
+    return svc.generate_tokens(user)
 
 
 @router.post("/login", response_model=Token)
