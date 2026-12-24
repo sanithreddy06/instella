@@ -59,7 +59,7 @@ Choose an operator-controlled password of at least 16 characters when seeding a 
 | `anitha.rao@reva.example` | Review the university workspace, students and alerts. |
 | `superadmin@acedra.example` | Open the separate platform workspace for university onboarding. |
 
-For one-click local demo sign-in, start the development backend with `INSTELLA_DEMO_LOGIN=true` and the same private `KAMPPRO_DEMO_PASSWORD` used to seed the demo. The login page then offers all six synthetic accounts. Selection uses the server-held password through normal authentication. The adapter accepts loopback requests only and is disabled in production. Keep the password out of frontend settings and source control. Normal accounts use the existing email/password and invitation flows.
+For one-click local demo sign-in, save `INSTELLA_DEMO_LOGIN=true` and the same private `KAMPPRO_DEMO_PASSWORD` used to seed the demo in the ignored `backend/.env` file. The backend loads these settings automatically on restart. The login page then offers all six synthetic accounts. Selection uses the server-held password through normal authentication. The adapter accepts loopback requests only and is disabled in production. Keep the password out of frontend settings and source control. Normal accounts use the existing email/password and invitation flows.
 
 The career summary is local by default. An optional HTTPS provider requires operator enablement and a student's approval for each request. The UI discloses the provider and fields before sending. Resume review and roadmaps run locally. [Deployment and data egress](documentation/DEPLOYMENT_GUIDE.md) · [Research index](research/README.md)
 

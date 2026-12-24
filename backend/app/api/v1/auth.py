@@ -1,4 +1,3 @@
-import os
 from typing import Any, Dict
 from urllib.parse import urlsplit
 
@@ -56,8 +55,8 @@ DEMO_ACCOUNTS = {
 def demo_enabled(request: Request) -> bool:
     return (
         settings.ENVIRONMENT == "development"
-        and os.environ.get("INSTELLA_DEMO_LOGIN", "").lower() == "true"
-        and len(os.environ.get("KAMPPRO_DEMO_PASSWORD", "")) >= 16
+        and settings.INSTELLA_DEMO_LOGIN
+        and len(settings.KAMPPRO_DEMO_PASSWORD.get_secret_value()) >= 16
         and request.client is not None
         and request.client.host in {"127.0.0.1", "::1"}
         and urlsplit(str(request.url)).hostname in {"localhost", "127.0.0.1", "::1"}
@@ -84,7 +83,7 @@ def demo_login(body: DemoLoginRequest, request: Request, db: Session = Depends(g
     account = svc._get_by_email(DEMO_ACCOUNTS[body.role])
     if not account or not account.is_synthetic or account.role != body.role:
         raise HTTPException(status_code=404, detail="Local demo account is unavailable.")
-    user = svc.authenticate_user(account.email, os.environ["KAMPPRO_DEMO_PASSWORD"],
+    user = svc.authenticate_user(account.email, settings.KAMPPRO_DEMO_PASSWORD.get_secret_value(),
                                  get_client_ip(request), request.headers.get("User-Agent"))
     return svc.generate_tokens(user)
 

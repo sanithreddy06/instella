@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import List, Literal, Optional, Union
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # backend/
@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     Invalid combinations fail fast at import time; in production the API refuses to start with an insecure
     secret, wildcard CORS, SQLite or an incomplete SMTP setup.
     """
+
+    INSTELLA_DEMO_LOGIN: bool = False
+    KAMPPRO_DEMO_PASSWORD: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
 
     PROJECT_NAME: str = "Instella"
     VERSION: str = "1.0.0-rc.1"

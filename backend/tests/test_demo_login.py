@@ -1,6 +1,7 @@
 import secrets
 
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app.api.v1.auth import DEMO_ACCOUNTS
 from app.core.config import settings
@@ -12,8 +13,8 @@ from app.models.user import User
 
 def test_six_local_demo_accounts_use_normal_authentication(monkeypatch):
     password = secrets.token_urlsafe(24)
-    monkeypatch.setenv('INSTELLA_DEMO_LOGIN', 'true')
-    monkeypatch.setenv('KAMPPRO_DEMO_PASSWORD', password)
+    monkeypatch.setattr(settings, 'INSTELLA_DEMO_LOGIN', True)
+    monkeypatch.setattr(settings, 'KAMPPRO_DEMO_PASSWORD', SecretStr(password))
     monkeypatch.setattr(settings, 'ENVIRONMENT', 'development')
     with SessionLocal.begin() as db:
         for email in DEMO_ACCOUNTS.values():
@@ -37,11 +38,11 @@ def test_six_local_demo_accounts_use_normal_authentication(monkeypatch):
     assert local.post('/api/v1/auth/demo', json={'role': 'student'}, headers={'Origin': 'https://untrusted.example'}).status_code == 404
     remote = TestClient(app, base_url='http://127.0.0.1', client=('192.0.2.1', 52000))
     assert remote.post('/api/v1/auth/demo', json={'role': 'student'}).status_code == 404
-    monkeypatch.setenv('KAMPPRO_DEMO_PASSWORD', secrets.token_urlsafe(24))
+    monkeypatch.setattr(settings, 'KAMPPRO_DEMO_PASSWORD', SecretStr(secrets.token_urlsafe(24)))
     assert local.post('/api/v1/auth/demo', json={'role': 'student'}).status_code == 401
     monkeypatch.setattr(settings, 'ENVIRONMENT', 'production')
     assert local.get('/api/v1/auth/demo').json() == {'enabled': False}
     assert local.post('/api/v1/auth/demo', json={'role': 'student'}).status_code == 404
     monkeypatch.setattr(settings, 'ENVIRONMENT', 'development')
-    monkeypatch.delenv('INSTELLA_DEMO_LOGIN')
+    monkeypatch.setattr(settings, 'INSTELLA_DEMO_LOGIN', False)
     assert local.post('/api/v1/auth/demo', json={'role': 'student'}).status_code == 404
