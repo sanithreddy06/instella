@@ -115,9 +115,7 @@ review. Every step writes an `enquiry_activities` row and an audit record.
   and the caller's role, then drops passages that do not cover the question's content terms.
 * **Personal mode** grounds answers in `StudentContextService`. Students get only themselves; staff must name a
   student inside their scope.
-* `LLM_PROVIDER` = `openai_compatible` | `anthropic` | `ollama` | `gemini` generates answers from sanitised passages (`gemini` additionally requires `GEMINI_ALLOW_EGRESS=true` and approved document entries). With
-  `none` (the default), INSTELLA returns extractive passages or a structured summary of verified records, flagged
-  `generation_mode = "offline_fallback"`. The interface labels it "Offline answer · no language model used".
+* Campus document answers use the shared authorized retrieval and evidence pipeline. Gemini requires its egress gate and approved public document versions. Other campus provider configurations use local evidence fallback. Personal-mode summaries and mentor meeting preparation run locally. The separate optional career summary requires per-request student approval and operator enablement. The configured platform helper remains separate.
 * `EMBEDDING_PROVIDER=lexical` is a hashed term-frequency vector: **keyword retrieval, not semantic**. Real
   embeddings are used when an embedding provider is configured; reindex documents after switching provider.
 

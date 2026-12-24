@@ -268,3 +268,11 @@ changes, re-checks the output for forbidden files, and writes `MANIFEST.txt` wit
 | Restore refuses with "the target database already has N table(s)" | By design. Restore into a new, empty database, or pass `--force` |
 
 Each run creates and seeds its own isolated database.
+
+## Quality repair deployment notes
+
+Keep the ignored backend/.env, runtime databases, key material and logs outside release artifacts. Docker context exclusions now cover nested local environment files and SQLite data, with a synthetic scratch-build verification script at scripts/verification/verify_docker_context.py.
+
+The release script uses Python SHA-256 generation for Linux and macOS compatibility, reads the configured version without importing application settings, rejects path-like version arguments and refuses an existing output directory. It still requires a clean reviewed commit. The regression builds only from an isolated clone of an existing commit and creates no tag or public release.
+
+Mentor meeting preparation uses local templates. Only the optional career summary and separately approved campus document generation have their documented student-data/document egress paths. Apply provider configuration only after institutional and legal approval.

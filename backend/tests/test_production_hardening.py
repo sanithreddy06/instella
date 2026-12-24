@@ -356,7 +356,8 @@ def test_configuration_fails_closed():
         Settings(_env_file=None, **{**good, "ENVIRONMENT": "prod"})  # a typo must not silently mean "development"
     assert Settings(_env_file=None, **good).is_production
     with pytest.raises(ValueError):  # built-in secret with a real database server, whatever the environment
-        Settings(_env_file=None, ENVIRONMENT="development", DATABASE_URL="postgresql+psycopg://u:p@db/acedra")
+        Settings(_env_file=None, ENVIRONMENT="development", SECRET_KEY="dev-only-insecure-secret-change-me",
+                 DATABASE_URL="postgresql+psycopg://u:p@db/acedra")
     Settings(_env_file=None, ENVIRONMENT="development", DATABASE_URL="sqlite:///./dev.db")
 
 

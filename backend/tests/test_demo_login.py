@@ -1,5 +1,6 @@
 import secrets
 
+import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
@@ -11,7 +12,22 @@ from app.main import app
 from app.models.user import User
 
 
-def test_six_local_demo_accounts_use_normal_authentication(monkeypatch):
+@pytest.fixture
+def restore_demo_accounts():
+    fields = ("email", "hashed_password", "is_synthetic", "failed_login_count", "locked_until", "last_login_at")
+    with SessionLocal() as db:
+        originals = {account.id: {field: getattr(account, field) for field in fields}
+                     for account in db.query(User).filter(User.email.in_(
+                         [email.replace("@reva.example", "@reva.in") for email in DEMO_ACCOUNTS.values()])).all()}
+    yield
+    with SessionLocal.begin() as db:
+        for account_id, values in originals.items():
+            account = db.get(User, account_id)
+            for field, value in values.items():
+                setattr(account, field, value)
+
+
+def test_six_local_demo_accounts_use_normal_authentication(monkeypatch, restore_demo_accounts):
     password = secrets.token_urlsafe(24)
     monkeypatch.setattr(settings, 'INSTELLA_DEMO_LOGIN', True)
     monkeypatch.setattr(settings, 'KAMPPRO_DEMO_PASSWORD', SecretStr(password))

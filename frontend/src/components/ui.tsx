@@ -311,10 +311,10 @@ export function Toolbar({ children, className }: { children: ReactNode; classNam
 /* ------------------------------------------------------------------ Tabs */
 export function Tabs<T extends string>({ tabs, value, onChange, className }: { tabs: { id: T; label: ReactNode; count?: number }[]; value: T; onChange: (id: T) => void; className?: string }) {
   return (
-    <div role="tablist" className={cx('flex gap-5 overflow-x-auto border-b border-line', className)}>
+    <div role="tablist" className={cx('flex min-w-0 max-w-full gap-5 overflow-x-auto border-b border-line', className)}>
       {tabs.map((t) => (
         <button key={t.id} role="tab" type="button" aria-selected={value === t.id} onClick={() => onChange(t.id)}
-          className={cx('-mb-px whitespace-nowrap border-b-2 pb-2 pt-1 text-[13.5px] font-medium',
+          className={cx('shrink-0 whitespace-nowrap border-b-2 pb-2 pt-1 text-[13.5px] font-medium',
             value === t.id ? 'border-forest text-ink' : 'border-transparent text-muted hover:text-ink')}>
           {t.label}{t.count !== undefined && <span className="ml-1.5 text-faint tnum">{t.count}</span>}
         </button>
@@ -338,8 +338,23 @@ function useFocusTrap(open: boolean) {
     if (!open || !ref.current) return;
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current.querySelector<HTMLElement>('input,select,textarea,button:not([data-close])') || ref.current;
+    const container = ref.current;
+    const trap = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const elements = Array.from(container.querySelectorAll<HTMLElement>(
+        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]',
+      )).filter((item) => item.getClientRects().length > 0);
+      const first = elements[0] ?? container;
+      const last = elements[elements.length - 1] ?? container;
+      if (event.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !container.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    };
     el.focus();
-    return () => prev?.focus();
+    document.addEventListener('keydown', trap);
+    return () => { document.removeEventListener('keydown', trap); prev?.focus(); };
   }, [open]);
   return ref;
 }

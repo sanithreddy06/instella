@@ -582,29 +582,7 @@ class InstellaAssistant:
                    f"Best,\n{me}")
         result = {"summary": summary, "talking_points": points[:4], "message": message, "kind": "template"}
 
-        if settings.LLM_PROVIDER == "openai_compatible" and settings.LLM_API_KEY and "ai_assistant" in self.modules():
-            prompt = ("You help a university mentor prepare for a supportive 1:1 with a student. Using ONLY these facts, "
-                      "reply with JSON: {\"summary\": one or two sentences, \"talking_points\": 3 or 4 short practical "
-                      "points, \"message\": a warm, brief message from the mentor inviting the student to meet "
-                      "(no blame, under 90 words, sign with the mentor's name)}.\n\nFACTS:\n" + json.dumps(facts, default=str))
-            base = (settings.LLM_BASE_URL or "").rstrip("/")
-            for model in [m.strip() for m in settings.ASSISTANT_LLM_MODELS.split(",") if m.strip()]:
-                try:
-                    r = httpx.post(f"{base}/chat/completions", timeout=settings.ASSISTANT_LLM_TIMEOUT_SECONDS,
-                                   headers={"Authorization": f"Bearer {settings.LLM_API_KEY}"},
-                                   json={"model": model, "temperature": 0.4, "max_tokens": 600,
-                                         "response_format": {"type": "json_object"},
-                                         "messages": [{"role": "user", "content": prompt}]})
-                    if r.status_code != 200:
-                        continue
-                    raw = r.json()["choices"][0]["message"]["content"]
-                    data = json.loads(re.sub(r"^```(json)?|```$", "", raw.strip(), flags=re.M))
-                    if data.get("summary") and data.get("talking_points") and data.get("message"):
-                        result = {"summary": str(data["summary"]), "talking_points": [str(p) for p in data["talking_points"]][:4],
-                                  "message": str(data["message"]), "kind": "ai"}
-                        break
-                except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
-                    continue
+        # Student facts stay local. Provider configuration alone is not approval to send them.
         result.update({"student_id": s["id"], "name": s["name"], "case": case,
                        "took_ms": int((time.perf_counter() - t0) * 1000)})
         return result

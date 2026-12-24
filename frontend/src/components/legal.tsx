@@ -45,11 +45,18 @@ export function CookieConsent() {
   useLayoutEffect(() => {
     const el = banner.current;
     if (!showBanner || !el) return;
-    const apply = () => { document.body.style.paddingBottom = `${el.offsetHeight + 24}px`; };
+    const previousPadding = document.body.style.paddingBottom;
+    const previousScrollPadding = document.documentElement.style.scrollPaddingBottom;
+    const apply = () => {
+      const padding = `${el.offsetHeight + 24}px`;
+      document.body.style.paddingBottom = padding;
+      document.documentElement.style.scrollPaddingBottom = padding;
+      document.documentElement.style.setProperty('--cookie-consent-height', padding);
+    };
     apply();
     const ro = new ResizeObserver(apply);
     ro.observe(el);
-    return () => { ro.disconnect(); document.body.style.paddingBottom = ''; };
+    return () => { ro.disconnect(); document.body.style.paddingBottom = previousPadding; document.documentElement.style.scrollPaddingBottom = previousScrollPadding; document.documentElement.style.removeProperty('--cookie-consent-height'); };
   }, [showBanner]);
 
   const choose = (preferences: boolean) => { saveConsent(preferences); setPrefs(preferences); setDecided(true); setOpen(false); };

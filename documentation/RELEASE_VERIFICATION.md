@@ -1,6 +1,6 @@
-# ACEDRA 1.0.0-rc.1 — release verification record
+# Instella 1.0.0-rc.1 — release verification record
 
-Date: 12 November 2026. Everything in the "Result" columns below is the actual output of a command that was
+Historical baseline date: 12 November 2026. The original observations below retain their historical identifiers. See the quality-repair section at the end for current branch evidence. Everything in the "Result" columns below is the actual output of a command that was
 run for this release candidate. Anything that was **not** executed is listed under
 [Not executed](#not-executed) and is not claimed as passing.
 
@@ -268,3 +268,27 @@ reported 0 vulnerabilities, the frontend built, and every file matched its check
 is refused because the release already exists, and a run with uncommitted changes is refused. Its `MANIFEST.txt`
 lists every file with its SHA-256. Excluded: `.git`, databases, backups, recovery archives, caches,
 `node_modules`, build output, `.env` files, TLS material, `.DS_Store`, and the v0.1 documentation archive.
+
+## Quality-repair verification — 24 December 2026
+
+Work is on repair/quality-security-review from 8e9d113. No commit, push, tag or public deployment was made for this repair.
+
+| Check | Actual result |
+|---|---|
+| Full backend SQLite | 247 passed, 0 failed, 19 warnings on a new disposable database |
+| Full backend PostgreSQL | 247 passed, 0 failed, 19 warnings on disposable PostgreSQL 16.16 with pgvector 1.0.0 |
+| Migrations | Fresh SQLite and PostgreSQL upgraded to 0005_document_full_text and Alembic drift checks passed |
+| Backend Ruff | All checks passed across backend and the new Docker-context verifier |
+| Frontend | npm ci, TypeScript, ESLint and production build passed in a temporary locked-dependency checkout |
+| Dependencies | pip-audit reported no known vulnerabilities for the pinned runtime requirements; npm audit reported 0 vulnerabilities. These are current advisory snapshots |
+| Browser regression | Headless Chrome passed 54 assertions across 320, 375, 390, 768, 1024 and 1440 px. Tested cookie/footer clearance at page end, focus containment and Escape, honorific initials, career overflow, mobile menu/launcher interaction, and citation reauthorization on access denial |
+| Six-role login | All six synthetic accounts signed in and redirected to their dashboards. Authentication error and password-alternative checks passed |
+| Docker context | Scratch build excluded 9 synthetic private fixtures and retained 3 public fixtures |
+| Packaging | Regression passed using a temporary clone of an existing commit, verifying portable manifest/archive hashes, exclusion of private files, unsafe version rejection and duplicate-output refusal |
+| Production images | Both current backend and frontend images built locally. Disposable containers with PostgreSQL, Redis and self-signed TLS started successfully. HTTP redirected, HTTPS health/readiness returned 200, OpenAPI returned 404, security headers and CORS allow/deny passed. Demo sign-in was disabled, a Redis counter was observed and excess requests received 429. Backend rejected insecure production defaults |
+| Backup and restore | Existing scripts backed up the synthetic PostgreSQL test database and restored to a new empty database. Checksum validation, matching user/student counts and nonempty-target refusal passed |
+| Git and history | Private env/database/runtime files remain untracked. Built-in scanner inspected 22 existing commits with 0 findings. External history scanners were not rerun in this pass |
+
+Initial failures were retained as diagnostic evidence. The first SQLite run reported 47 failures and 7 errors because the demo test mutated shared account fixtures; restoration fixed the cascade. PostgreSQL then reported one test failure caused by an inherited random SECRET_KEY defeating a default-secret assertion; the test now supplies the intended insecure value explicitly. A new deadline test initially omitted a required stipend fixture field; the fixture was corrected. Initial browser attempts included fixture/configuration and timing failures, corrected before the passing run. No permission, tenant or production security guard was relaxed.
+
+Vite retains the pre-existing mixed static/dynamic assistant import warning. Pydantic and framework deprecation warnings remain. Chrome network checks permit only navigation cancellations and the deliberately injected citation-denial response. Career feed and citation payloads in browser tests are synthetic network fixtures. No live language or embedding model ran. WebKit binaries were unavailable and no systematic screen-reader audit ran. Production SMTP delivery, live certificates, representative load, real institutional data and independent security review remain outside this verification.

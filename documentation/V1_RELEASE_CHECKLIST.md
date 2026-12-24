@@ -36,3 +36,16 @@ The first PostgreSQL drift check flagged the manually managed expression index a
 - [x] Run dependency (`pip-audit`, `npm audit`) and secret scanning (`detect-secrets-hook`, `gitleaks`, `scripts/scan_git_history.py`) on the reconciled release tree and its history. Re-run `gitleaks` after the final release commit to verify no new commit-diff false positives.
 
 Do not load an older demo dump into production. Older fixtures may predate synthetic flags and reserved email domains. Keep current demo data on disposable infrastructure and out of production backups. Source control history was untouched and historical demo values may remain in older revisions. No commit, release archive, or tag was created.
+
+## Current quality-repair branch
+
+The December quality repair passed 247 backend tests on each of SQLite and PostgreSQL, current migrations/drift checks, Ruff, locked frontend install/typecheck/lint/build, dependency audits, browser regression and disposable production-image/Redis/TLS/backup checks. See the quality-repair section of RELEASE_VERIFICATION.md for exact scope and initial failures. The version remains 1.0.0-rc.1. Approval is required before committing, pushing or deploying these changes.
+
+- [x] Correct expired-placement status and application denial without changing stored deadlines.
+- [x] Keep mentor preparation local; provider configuration alone grants no student-data egress permission.
+- [x] Restore demo test fixture state and verify the full suite across both databases.
+- [x] Verify cookie clearance, focus containment, initials, mobile tabs/menu and clickable source revalidation.
+- [x] Exclude private local files from Docker contexts and verify portable release checksums.
+- [ ] Review concurrent application uniqueness and staged multi-row setup commits before introducing a migration or transaction redesign.
+- [ ] Complete WebKit/screen-reader, representative load, target-host deployment and live-provider acceptance where required.
+- [ ] Obtain legal/institutional approval and review the final change set before any commit, publication or production deployment.

@@ -104,3 +104,9 @@ platform endpoints, university admins calling platform endpoints and assigning p
 scope, platform accounts reading student data, conversation ownership, the explicit grant flow with audit and
 revocation, the password reset and logout revocation, expired and forged tokens, role-change escalation and the
 whole enquiry → activation workflow.
+
+## Quality repair verification
+
+Mentor meeting preparation now stays local even when a provider key exists. A regression test makes any outbound call fail. Career egress retains the separate approval mechanism. Assistant source expansion reauthorizes the cited chunk through the existing versioned endpoint every time it opens, clears prior text while checking and withholds it on denial.
+
+Placement listing and matching derive CLOSED after the UTC deadline day ends, and application submission uses the same check. Listing an empty result performs no seed writes. Existing tenant, student and role predicates remain in place. Full regression suites exercise both allowed and denied requests on disposable SQLite and PostgreSQL 16. No independent penetration test or production security certification is claimed.

@@ -11,7 +11,33 @@ import { cx } from './ui';
 import { InstellaMark } from './brand';
 
 type Kind = 'data' | 'guide' | 'ai' | 'documents' | 'fallback' | 'greeting';
-interface Reply { answer: string; kind: Kind; took_ms: number; links: { label: string; to: string }[]; sources: { title: string; section?: string | null }[] }
+interface AssistantSource { title: string; section?: string | null; document_id?: number; chunk_id?: number; index_version?: string; document_version?: string }
+
+function SourcePreview({ source, number }: { source: AssistantSource; number: number }) {
+  const [content, setContent] = useState('');
+  const request = useRef(0);
+  async function toggle(expanded: boolean) {
+    const id = ++request.current;
+    setContent('');
+    if (!expanded) return;
+    if (!source.document_id || !source.chunk_id) { setContent('This source is unavailable.'); return; }
+    setContent('Checking source access…');
+    try {
+      const chunk = await api.get<{ content: string }>(`/ai/documents/${source.document_id}/chunks/${source.chunk_id}`, {
+        index_version: source.index_version, document_version: source.document_version,
+      });
+      if (request.current === id) setContent(chunk.content);
+    } catch {
+      if (request.current === id) setContent('This source is unavailable.');
+    }
+  }
+  return <details className="rounded border border-line p-2" onToggle={(event) => { void toggle(event.currentTarget.open); }}>
+    <summary className="cursor-pointer font-medium text-forest">[{number}] {source.title}{source.section ? ` · ${source.section}` : ''}</summary>
+    {content && <p className="mt-2 whitespace-pre-wrap" aria-live="polite">{content}</p>}
+  </details>;
+}
+
+interface Reply { answer: string; kind: Kind; took_ms: number; links: { label: string; to: string }[]; sources: AssistantSource[] }
 interface Msg { id: number; role: 'user' | 'assistant'; content: string; reply?: Reply; error?: boolean }
 
 const KIND: Record<Kind, { label: string; icon: ReactNode; cls: string } | null> = {
@@ -127,7 +153,7 @@ export function InstellaChat({ compact = false, onNavigate }: { compact?: boolea
                     )}
                     {!!m.reply?.sources.length && (
                       <div className="mt-2.5 space-y-0.5 border-t border-line pt-2 text-[12px] text-muted">
-                        {m.reply.sources.map((s, i) => <div key={i}><span className="font-semibold text-forest">[{i + 1}]</span> {s.title}{s.section ? ` · ${s.section}` : ''}</div>)}
+                        {m.reply.sources.map((source, i) => <SourcePreview key={i} source={source} number={i + 1} />)}
                       </div>
                     )}
                   </div>
@@ -185,16 +211,16 @@ export function InstellaAssistantPage() {
 }
 
 /* ------------------------------------------------------------------ floating launcher on every page */
-export function AssistantLauncher() {
+export function AssistantLauncher({ hidden = false }: { hidden?: boolean }) {
   const { me } = useAuth();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => { setOpen(false); }, [pathname]);
-  if (!me || pathname.endsWith('/assistant')) return null;
+  if (hidden || !me || pathname.endsWith('/assistant')) return null;
   return (
     <>
       {open && (
-        <div className="animate-in fixed bottom-24 right-4 z-40 flex h-[min(620px,calc(100vh-8rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop sm:right-6">
+        <div className="animate-in fixed bottom-[calc(6rem+var(--cookie-consent-height,0px))] right-4 z-40 flex h-[min(620px,calc(100vh-8rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop sm:right-6">
           <div className="flex items-center gap-2.5 px-4 py-3 text-white" style={{ background: 'linear-gradient(120deg, #0F5A54, #127A71)' }}>
             <InstellaMark size={26} />
             <div className="min-w-0 flex-1"><div className="text-[14px] font-semibold">Instella Assistant</div><div className="text-[11.5px] text-white/75">Usually answers instantly</div></div>
@@ -204,7 +230,7 @@ export function AssistantLauncher() {
         </div>
       )}
       <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? 'Close Instella Assistant' : 'Open Instella Assistant'} aria-expanded={open}
-        className="fixed bottom-5 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-pop transition hover:scale-105 sm:right-6"
+        className="fixed bottom-[calc(1.25rem+var(--cookie-consent-height,0px))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-pop transition hover:scale-105 sm:right-6"
         style={{ background: 'linear-gradient(135deg, #127A71, #0B4440)' }}>
         {open ? <X size={22} /> : <MessageCircle size={24} />}
         {!open && <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#F08A70]" aria-hidden />}

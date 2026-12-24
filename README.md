@@ -143,3 +143,7 @@ A few internal identifiers keep legacy names for compatibility (see `documentati
 ## Status
 
 **Version 1.0.0-rc.1 — release candidate.** The proposed final tag is `v1.0.0`. See the [release checklist](documentation/V1_RELEASE_CHECKLIST.md) for current staging evidence and open release gates, and the [architecture guide](documentation/ARCHITECTURE.md) for the workspace and service layout.
+
+## Quality verification
+
+The current repair branch has disposable SQLite and PostgreSQL regression coverage, browser checks at 320–1440 px and synthetic Docker-context and release-packaging checks. See [verification evidence](documentation/RELEASE_VERIFICATION.md) for exact results and limits. Production approval still depends on the target environment and legal/institutional sign-off.

@@ -258,12 +258,12 @@ export function AppShell() {
           <Breadcrumbs />
           <div className="ml-auto flex items-center gap-1"><NotificationMenu /><UserMenu /></div>
         </header>
-        <main id="main" key={loc.pathname} className="kp-rise mx-auto w-full max-w-content px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+        <main id="main" key={loc.pathname} className="kp-rise mx-auto w-full max-w-content px-4 pb-24 pt-6 sm:px-6 lg:px-8">
           <Outlet />
         </main>
-        <footer className="mx-auto w-full max-w-content border-t border-line px-4 py-5 sm:px-6 lg:px-8"><LegalLinks /></footer>
+        <footer className="mx-auto w-full max-w-content border-t border-line px-4 pb-24 pt-5 sm:px-6 lg:px-8"><LegalLinks /></footer>
       </div>
-      <AssistantLauncher />
+      <AssistantLauncher hidden={mobileOpen} />
     </div>
   );
 }

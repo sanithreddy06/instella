@@ -220,8 +220,6 @@ def get_opportunities(
 ):
     """List job and internship opportunities with eligibility criteria."""
     opps = PlacementService.list_opportunities(db, opportunity_type, status_filter, search)
-    if not opps:
-        opps = PlacementService.seed_canonical_opportunities(db)
 
     return [opportunity_to_response(o) for o in opps]
 

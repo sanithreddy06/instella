@@ -36,7 +36,7 @@ export const alertEvidence = (a: { observed_display?: string | null; observed_va
   return `${a.observed_display || a.observed_value}${limit ? ` · alert when ${limit}` : ''}`;
 };
 export const titleCase = (s?: string | null) => (s || '').toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-export const initials = (name?: string) => (name || '?').replace(/\[.*?\]/g, '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+export const initials = (name?: string) => (name || '?').replace(/\[.*?\]/g, '').replace(/^(?:(?:dr|prof|mr|mrs|ms)\.?\s+)+/i, '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 export const cleanName = (name?: string | null) => (name || '').replace(/\s*\[Synthetic Demo\]\s*/g, '').trim();
 
 export const MODULES: Record<string, { name: string; short: string; summary: string }> = {

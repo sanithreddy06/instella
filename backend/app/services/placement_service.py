@@ -664,6 +664,13 @@ def opportunity_requirements(opportunity: PlacementOpportunity) -> List[Dict[str
     ]
 
 
+def effective_opportunity_status(opportunity: PlacementOpportunity) -> str:
+    status = (opportunity.status or "OPEN").upper()
+    if status == "OPEN" and opportunity.application_deadline < datetime.now(timezone.utc).date():
+        return "CLOSED"
+    return status
+
+
 def opportunity_fields(opportunity: PlacementOpportunity) -> Dict[str, Any]:
     """Fields shared by every opportunity response (listing and per-student matching)."""
     return {
@@ -684,7 +691,7 @@ def opportunity_fields(opportunity: PlacementOpportunity) -> Dict[str, Any]:
         "application_deadline": opportunity.application_deadline,
         "open_positions": opportunity.open_positions,
         "description": opportunity.description,
-        "status": opportunity.status,
+        "status": effective_opportunity_status(opportunity),
         "requirements": opportunity_requirements(opportunity),
         "application_count": len(opportunity.applications),
         "created_at": opportunity.created_at,
@@ -1300,7 +1307,14 @@ class PlacementService:
         if opportunity_type:
             q = q.filter(PlacementOpportunity.opportunity_type == opportunity_type)
         if status:
-            q = q.filter(PlacementOpportunity.status == status)
+            today = datetime.now(timezone.utc).date()
+            if status == "OPEN":
+                q = q.filter(PlacementOpportunity.status == "OPEN", PlacementOpportunity.application_deadline >= today)
+            elif status == "CLOSED":
+                q = q.filter(or_(PlacementOpportunity.status == "CLOSED",
+                                (PlacementOpportunity.status == "OPEN") & (PlacementOpportunity.application_deadline < today)))
+            else:
+                q = q.filter(PlacementOpportunity.status == status)
         if search:
             s = f"%{search}%"
             q = q.filter(
@@ -1319,7 +1333,10 @@ class PlacementService:
             raise ValueError(f"Student {student_id} not found")
 
         dept_code = student.department.code if student.department else "CSE"
-        opps = db.query(PlacementOpportunity).filter(PlacementOpportunity.status == "OPEN").all()
+        opps = db.query(PlacementOpportunity).filter(
+            PlacementOpportunity.status == "OPEN",
+            PlacementOpportunity.application_deadline >= datetime.now(timezone.utc).date(),
+        ).all()
         applications = db.query(StudentApplication).filter(StudentApplication.student_id == student_id).all()
         app_map = {app.opportunity_id: app.status for app in applications}
 
@@ -1399,7 +1416,7 @@ class PlacementService:
         opp = db.query(PlacementOpportunity).filter(PlacementOpportunity.id == opportunity_id).first()
         if not opp:
             raise ValueError("Placement opportunity not found.")
-        if (opp.status or "OPEN").upper() != "OPEN":
+        if effective_opportunity_status(opp) != "OPEN":
             raise ValueError("This opportunity is no longer accepting applications.")
         match = next(
             (m for m in PlacementService.get_matching_opportunities_for_student(db, student_id) if m.id == opp.id), None

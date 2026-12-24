@@ -502,3 +502,13 @@ Changed files: frontend/src/pages/public.tsx, backend/app/api/v1/auth.py, backen
 ## Persistent local demo settings
 
 Demo enablement and its private password are now typed backend settings loaded automatically from the ignored backend/.env on normal startup. The password uses SecretStr and is excluded from settings dumps. The development, loopback and synthetic-account guards remain active. Restarted the local backend without exported demo variables and verified all six accounts authenticated successfully using saved settings. Focused disposable-SQLite demo regression passed 1 test with 19 warnings; targeted Ruff passed. The local app continues to use its separate synthetic demo database; original data is preserved. README updated. Persistent demo settings follow-up is approved for commit and push. Private backend/.env and local demo data are excluded.
+
+## Quality/security repair mission checkpoint
+
+Working branch repair/quality-security-review from 8e9d113 contains uncommitted fixes and verification. See INSTELLA_REPAIR_HANDOFF.md for exact changes, file list, initial failures and next steps. Full final SQLite and PostgreSQL 16/pgvector suites each passed 247 tests with 19 warnings. Backend Ruff, frontend locked install/typecheck/lint/build, both database migration drift checks, Python/npm dependency audits, Chrome six-viewport regression, six-role login, Docker-context and release-packaging tests passed. Current production images built and passed disposable TLS/Redis/configuration/backup smoke checks. Historical research results and existing data were preserved.
+
+Verified fixes cover expired-placement eligibility/status, unintended GET seeding, silent mentor student-data egress, demo test isolation, avatar initials, focus containment, mobile spacing/launcher behavior, click-to-open authorized citations, Docker context privacy and portable release generation. WebKit, full screen-reader/concurrency/load evaluation, concurrent application uniqueness and staged setup transaction review remain open. Legal/institutional/provider approvals and final owner review are required. No commit, push, version bump, release tag or external deployment was made for this mission.
+
+## Repair publication approval
+
+The owner authorized committing the verified repair changes and pushing them to GitHub main, with the current local Instella checkout aligned to main. Private backend/.env, demo credentials, local databases and temporary artifacts remain excluded. The earlier uncommitted repair notes describe the verification checkpoint before this approval.
