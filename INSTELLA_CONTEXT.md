@@ -655,3 +655,7 @@ real-provider quality/latency and target infrastructure remain unverified. Impor
 standard row imports intentionally report partial completion. See FINAL_STABILISATION.md for full limits.
 
 Verification-only servers and Docker containers were stopped after testing. Their synthetic databases, backups and logs were retained under `/tmp/instella-final-verification/` with private directory permissions. The normal local frontend and restarted backend both returned HTTP 200.
+
+### Final stabilisation publication approval
+
+The owner authorized publishing the verified stabilisation commits to GitHub main and aligning the local Instella checkout with main. Earlier no-push statements describe the verification checkpoint before this approval. Publish the two verified engineering/deployment commits without rewriting history. Private environment settings, demo credentials, local databases and temporary verification artifacts remain excluded; the public production example template is included. This approval does not create a release tag or claim that instella.cv is deployed.
