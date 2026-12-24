@@ -96,6 +96,8 @@ def unscoped(session: Session) -> Iterator[Session]:
 def _confidential_classes():
     """Academic / personal records Instella staff must never read without a grant."""
     from app.models import (
+        AttendanceMark,
+        AttendanceSession,
         Certification,
         Conversation,
         Hackathon,
@@ -121,7 +123,7 @@ def _confidential_classes():
         SubjectResult,
     )
     return [
-        Student, StudentSemesterRecord, SubjectResult, SubjectAttendance, StudentAssessment,
+        AttendanceMark, AttendanceSession, Student, StudentSemesterRecord, SubjectResult, SubjectAttendance, StudentAssessment,
         StudentSkill, Certification, Project, Internship, Hackathon, RiskAlert, RiskEvaluation,
         RiskAlertHistory, Recommendation, RecommendationProgress, RecommendationFeedback,
         SkillEvidence, StudentApplication, Intervention, InterventionNote, InterventionFollowup,
@@ -131,6 +133,7 @@ def _confidential_classes():
 
 def _student_owned_classes():
     from app.models import (
+        AttendanceMark,
         Certification,
         Hackathon,
         Internship,
@@ -149,7 +152,7 @@ def _student_owned_classes():
         SubjectResult,
     )
     return [
-        StudentSemesterRecord, SubjectResult, SubjectAttendance, StudentAssessment, StudentSkill,
+        AttendanceMark, StudentSemesterRecord, SubjectResult, SubjectAttendance, StudentAssessment, StudentSkill,
         Certification, Project, Internship, Hackathon, RiskAlert, RiskEvaluation, Recommendation,
         SkillEvidence, StudentApplication, Intervention, StudentMentorAssignment,
     ]

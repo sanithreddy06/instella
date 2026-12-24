@@ -56,6 +56,7 @@ const onboardingPages = () => import('./pages/onboarding');
 const OnboardingListPage = lazy(() => onboardingPages().then((m) => ({ default: m.OnboardingListPage })));
 const OnboardingWizardPage = lazy(() => onboardingPages().then((m) => ({ default: m.OnboardingWizardPage })));
 const InstellaAssistantPage = lazy(() => import('./components/assistant').then((m) => ({ default: m.InstellaAssistantPage })));
+const FacultyAttendancePage = lazy(() => import('./pages/faculty-attendance'));
 const CareerPage = lazy(() => import('./pages/career').then((m) => ({ default: m.CareerPage })));
 const SaathiPage = lazy(() => import('./pages/saathi').then((m) => ({ default: m.SaathiPage })));
 const SmartSetupPage = lazy(() => import('./pages/setup').then((m) => ({ default: m.SmartSetupPage })));
@@ -128,6 +129,7 @@ export default function App() {
 
       <Route path="/app" element={<RequireAuth roles={UNI}><AppShell /></RequireAuth>}>
         <Route index element={<UniversityHome />} />
+        <Route path="attendance" element={<Only roles={['faculty']}><FacultyAttendancePage /></Only>} />
         <Route path="academics" element={<Only roles={['student']}><StudentAcademics /></Only>} />
         <Route path="support" element={<Only roles={['student']}><ModuleGate module="risk_identification" name="Early warning"><StudentSupport /></ModuleGate></Only>} />
         <Route path="plan" element={<Only roles={['student']}><ModuleGate module="recommendations" name="Recommendations"><StudentPlan /></ModuleGate></Only>} />

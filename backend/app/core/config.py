@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     INSTELLA_DEMO_LOGIN: bool = False
     KAMPPRO_DEMO_PASSWORD: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
 
+    FACULTY_ATTENDANCE_EDIT_WINDOW_HOURS: int = Field(default=24, ge=1, le=168)
+
     PROJECT_NAME: str = "Instella"
     VERSION: str = "1.0.0-rc.1"
     ENVIRONMENT: str = "development"  # development | test | production

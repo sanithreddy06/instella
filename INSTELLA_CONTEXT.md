@@ -532,3 +532,40 @@ Final follow-up verification: the last placement privacy guard also covers gener
 ## Live assistant publication approval
 
 The owner approved committing the verified live-data assistant upgrade, pushing it to GitHub main and aligning the current local Instella checkout with main. Earlier uncommitted/no-push notes above describe the verification checkpoint before this approval. Private backend/.env, demo credentials, local databases and temporary verification artifacts remain excluded.
+
+## Faculty subject-wise attendance — implementation checkpoint
+
+Implemented on `feature/faculty-attendance`; no commit or push. Faculty navigation now exposes `/app/attendance`. The page loads only the signed-in faculty member's teaching assignments, selects a class/date/session, displays its active roster, supports searchable individual marks and Present All/Absent All, requires review, and loads previously submitted sessions (latest 100). Loading, empty, saved, permission and API-error states are included.
+
+Authorization is enforced again on every read/write: active university authentication, faculty role, current assignment ownership, tenant, subject/semester agreement and academic year. Enrollment follows the existing curriculum rule: subject department, current semester and section; general student-access grants do not confer attendance write permission. Submissions must contain the complete eligible roster exactly once. A session submitted by another faculty member cannot be read or corrected through this workflow. Removing the assignment revokes access.
+
+The additive Alembic revision `0006_faculty_attendance` adds `attendance_sessions` and `attendance_marks`; it does not alter legacy tables or backfill fictional history. Database uniqueness protects tenant/class/date/session and student/session pairs. Canonical session labels are trimmed and uppercase. New marks increment existing `SubjectAttendance` counts once; corrections change attended counts only. Legacy baseline totals are preserved. Optimistic session versions prevent stale corrections; retries with identical marks are idempotent. Summary updates, marks and per-student AuditLog entries commit atomically. Audit entries include actor/time, student/session/class/date, previous/new status and correction reason. New models participate in tenant/confidential/student scoping.
+
+No existing attendance-status policy or edit-window setting was found. Supported statuses are Present/Absent, consistent with the existing count representation. `FACULTY_ATTENDANCE_EDIT_WINDOW_HOURS` defaults to 24, configurable from 1–168 hours, measured from the class date's UTC midnight. Future dates and dates outside the assigned semester are rejected. Changed saved marks require a reason of at least five characters. Expired edits require administrator approval; an approval-request workflow is not implemented. All initial submissions also obey the window. There is no automatic risk-alert recalculation or alteration of existing stored student snapshot fields.
+
+Files changed/added:
+- `backend/app/api/v1/academics.py`
+- `backend/app/core/config.py`, `backend/app/core/tenancy.py`
+- `backend/app/models/__init__.py`, `backend/app/models/faculty_attendance.py`
+- `backend/app/schemas/faculty_attendance.py`, `backend/app/services/faculty_attendance.py`
+- `backend/alembic/versions/0006_faculty_attendance.py`
+- `backend/tests/test_faculty_attendance.py`, `backend/tests/test_faculty_attendance_migration.py`
+- `frontend/src/App.tsx`, `frontend/src/components/shell.tsx`, `frontend/src/pages/faculty-attendance.tsx`
+- `INSTELLA_CONTEXT.md`
+
+Verification actually executed:
+- Initial focused attendance run: 16 passed, 0 failed.
+- Expanded first regression run: 48 passed, 1 failed (test-only detached ORM object); fixed by retaining the scalar ID before session close.
+- Final focused attendance/migration/student-intelligence/multitenancy run: **51 passed, 0 failed, 19 warnings**. Includes 21 new attendance/migration tests.
+- Full backend suite on a fresh disposable SQLite database: **290 passed, 0 failed, 19 warnings**, 41.46 seconds. Providers disabled. Existing administrator attendance import execution and faculty denial are covered.
+- Fresh SQLite Alembic upgrade to head and `alembic check` passed. Upgrading a disposable copy from revision 0005 preserved all legacy attendance rows unchanged.
+- Targeted Ruff across all changed backend files, frontend TypeScript, full ESLint, production build and `git diff --check`: passed.
+- Authenticated headless Chrome smoke passed against a separate synthetic SQLite database/backend on port 8016, with requests routed from the existing Vite frontend. Verified class/roster selection, bulk and individual marking, review, save, reasoned correction to version 2 and saved-session reopening. Desktop 1440px and mobile 390px had no horizontal overflow or page errors. Temporary browser selectors were corrected after initial harness failures. Screenshots/logs are outside the repository under `/tmp/instella-attendance-browser/`.
+
+Limitations/operation: PostgreSQL migration execution, locking/concurrency stress, WebKit and screen-reader testing were not performed for this feature. Cross-listing, elective enrollment and frozen historical rosters are not modeled; the existing cohort rule is used. Enrollment changes can require administrator intervention; no approval UI exists. Existing administrator imports retain their prior cumulative-count semantics and should not re-import totals that already include these dated sessions. Local backend/settings/databases were not restarted, migrated or overwritten. For Alembic-managed deployments apply `alembic upgrade head`; local AUTO_CREATE_SCHEMA startup can create the two new tables. Ensure teaching assignments and semester dates are current before marking today's classes. Only the disposable browser copy had its synthetic semester end dates extended for testing. Private `.env`, demo credentials and personal data remain unchanged.
+
+Next action: owner review and local acceptance of this bounded feature. No additional milestone, publication or release task has started.
+
+### Attendance publication approval
+
+The owner authorized publishing the verified attendance feature and synchronizing the local checkout with GitHub main. The requested commit message is `Initial commit`; this creates a new commit and preserves prior history. The earlier no-commit/no-push checkpoint above predates this approval. Only the listed feature files and this handoff are included. Private environment settings, credentials, local databases and temporary browser artifacts are excluded. No application restart or personal database migration is part of this publication.

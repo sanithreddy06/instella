@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Any, List
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -18,6 +19,7 @@ from app.schemas.academic import (
     SubjectOut,
     TeachingAssignmentCreate,
 )
+from app.schemas.faculty_attendance import AttendanceSubmission
 
 router = APIRouter(prefix="/academics", tags=["Academic Structure"])
 
@@ -170,3 +172,56 @@ def delete_course_assignment(
     AuditRepository(db).log(action="TEACHING_ASSIGNMENT_REMOVED", user_id=current_user.id,
                             resource_type="teaching_assignment", resource_id=str(assignment_id), commit=False)
     db.commit()
+
+
+# Faculty writes deliberately require a teaching assignment, not a general student-access grant.
+@router.get('/attendance/assignments')
+def attendance_assignments(
+    current_user: User = Depends(require_role(UserRole.FACULTY.value)),
+    db: Session = Depends(get_db),
+):
+    from app.core.clock import utcnow
+    from app.services.faculty_attendance import FacultyAttendanceService
+
+    service = FacultyAttendanceService(db, current_user)
+    return {'today': utcnow().date(), 'assignments': [
+        {'id': row.id, 'subject': row.subject.name, 'code': row.subject.code,
+         'section': row.section, 'semester': row.semester.name,
+         'start_date': row.semester.start_date, 'end_date': row.semester.end_date}
+        for row in service.assignments() if row.subject and row.semester]}
+
+
+@router.get('/attendance/{assignment_id}/sessions')
+def attendance_sessions(
+    assignment_id: int,
+    current_user: User = Depends(require_role(UserRole.FACULTY.value)),
+    db: Session = Depends(get_db),
+):
+    from app.services.faculty_attendance import FacultyAttendanceService
+
+    return [{'class_date': row.class_date, 'slot': row.slot, 'version': row.version}
+            for row in FacultyAttendanceService(db, current_user).sessions(assignment_id)]
+
+
+@router.get('/attendance/{assignment_id}')
+def attendance_register(
+    assignment_id: int, class_date: 'date', slot: str = '1',
+    current_user: User = Depends(require_role(UserRole.FACULTY.value)),
+    db: Session = Depends(get_db),
+):
+    from app.services.faculty_attendance import FacultyAttendanceService
+
+    if not 1 <= len(slot.strip()) <= 32:
+        raise HTTPException(422, 'Session must contain between 1 and 32 characters.')
+    return FacultyAttendanceService(db, current_user).read(assignment_id, class_date, slot)
+
+
+@router.put('/attendance/{assignment_id}')
+def submit_attendance(
+    assignment_id: int, body: 'AttendanceSubmission',
+    current_user: User = Depends(require_role(UserRole.FACULTY.value)),
+    db: Session = Depends(get_db),
+):
+    from app.services.faculty_attendance import FacultyAttendanceService
+
+    return FacultyAttendanceService(db, current_user).submit(assignment_id, body)

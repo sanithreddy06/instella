@@ -37,6 +37,7 @@ export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
     case 'faculty':
       return [{ items: [
         { to: '/app', label: 'Overview', icon: I(LayoutGrid), end: true },
+        { to: '/app/attendance', label: 'Attendance', icon: I(Users) },
         { to: '/app/students', label: 'My students', icon: I(Users) },
         { to: '/app/alerts', label: 'Early alerts', icon: I(FlagTriangleRight), module: 'risk_identification' },
         { to: '/app/interventions', label: 'Interventions', icon: I(HeartHandshake), module: 'interventions' },

@@ -181,3 +181,5 @@ __all__ = [
     "LegalAcceptance",
     "LegalDocument",
 ]
+
+from app.models.faculty_attendance import AttendanceMark, AttendanceSession  # noqa: F401
