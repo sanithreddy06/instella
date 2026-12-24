@@ -9,6 +9,7 @@ import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { cx } from './ui';
 import { InstellaMark } from './brand';
+import { AnalyticsResults, type LiveAnalysis } from './assistant-analytics';
 
 type Kind = 'data' | 'guide' | 'ai' | 'documents' | 'fallback' | 'greeting';
 interface AssistantSource { title: string; section?: string | null; document_id?: number; chunk_id?: number; index_version?: string; document_version?: string }
@@ -37,7 +38,7 @@ function SourcePreview({ source, number }: { source: AssistantSource; number: nu
   </details>;
 }
 
-interface Reply { answer: string; kind: Kind; took_ms: number; links: { label: string; to: string }[]; sources: AssistantSource[] }
+interface Reply { analytics?: LiveAnalysis; answer: string; kind: Kind; took_ms: number; links: { label: string; to: string }[]; sources: AssistantSource[] }
 interface Msg { id: number; role: 'user' | 'assistant'; content: string; reply?: Reply; error?: boolean }
 
 const KIND: Record<Kind, { label: string; icon: ReactNode; cls: string } | null> = {
@@ -146,6 +147,7 @@ export function InstellaChat({ compact = false, onNavigate }: { compact?: boolea
                 <div className="min-w-0 flex-1">
                   <div className={cx('rounded-2xl rounded-tl-md border px-4 py-3 shadow-card', m.error ? 'border-danger/30 bg-danger-soft' : 'border-line bg-surface')}>
                     <ChatMarkdown text={m.content} />
+                    {m.reply?.analytics && <AnalyticsResults analysis={m.reply.analytics} />}
                     {!!m.reply?.links.length && (
                       <div className="mt-2.5 flex flex-wrap gap-1.5">
                         {m.reply.links.map((l) => <Link key={l.to + l.label} to={l.to} onClick={onNavigate} className="rounded-full border border-forest/30 bg-forest-soft/60 px-2.5 py-1 text-[12px] font-medium text-forest hover:bg-forest-soft">{l.label} →</Link>)}

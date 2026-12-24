@@ -65,7 +65,7 @@ class InstellaAssistant:
                     .join(User, User.id == Student.user_id).all()) if not self.platform else []
             open_alerts = dict(self.db.query(RiskAlert.student_id, func.count(RiskAlert.id))
                                .filter(RiskAlert.status.notin_(CLOSED_ALERTS))
-                               .group_by(RiskAlert.student_id).all()) if not self.platform else {}
+                               .group_by(RiskAlert.student_id).all()) if not self.platform and self.role != "placement_officer" else {}
             self._students = [{
                 "id": s.id, "name": clean(n), "usn": s.usn, "dept_id": s.department_id, "semester": s.current_semester,
                 "section": s.section, "cgpa": round(s.cgpa or 0, 2), "attendance": round(s.attendance_percentage or 0, 1),
@@ -165,6 +165,8 @@ class InstellaAssistant:
                 f"- Attendance: **{s['attendance']:.1f}%**" + (f" (below the {self.min_attendance():.0f}% rule)" if low else ""),
                 f"- Open alerts: **{s['open_alerts']}**" if s["open_alerts"] else "- Open alerts: none",
             ]
+            if self.role == "placement_officer":
+                lines = [line for line in lines if not line.startswith("- Open alerts:")]
         return "\n".join(lines)
 
     def answer_mentor_of(self, studs: List[Dict[str, Any]]) -> str:
@@ -246,6 +248,12 @@ class InstellaAssistant:
         if self.platform:
             a = self.platform_answer(q)
             return (a, []) if a else None
+        if self.role == "placement_officer" and re.search(r"\b(alerts?|risk|interventions?|cases?)\b", q):
+            from app.services.assistant_analytics import DOCUMENT
+            if DOCUMENT.search(q):
+                return None  # Public institutional knowledge retains the document access policy.
+            return ("Your role permits placement workflows. Individual risk alerts and interventions are restricted.",
+                    [{"label": "Placement readiness", "to": "/app/readiness"}])
         links: List[Dict[str, str]] = []
         staff = self.role in ("admin", "faculty", "mentor", "placement_officer")
 
@@ -403,9 +411,9 @@ class InstellaAssistant:
         t0 = time.perf_counter()
         q = re.sub(r"\s+", " ", question.lower().replace("’", "'")).strip()
 
-        def done(answer: str, kind: str, links=None, sources=None) -> Dict[str, Any]:
+        def done(answer: str, kind: str, links=None, sources=None, analytics=None) -> Dict[str, Any]:
             return {"answer": answer, "kind": kind, "links": links or [], "sources": sources or [],
-                    "took_ms": int((time.perf_counter() - t0) * 1000)}
+                    "took_ms": int((time.perf_counter() - t0) * 1000), **({"analytics": analytics} if analytics is not None else {})}
 
         if re.fullmatch(r"(hi|hello|hey|hii+|good (morning|afternoon|evening))[!. ]*", q):
             return done(f"Hi {clean(self.user.full_name).split(' ')[0]}! Ask me about your students, alerts, mentors "
@@ -426,6 +434,48 @@ class InstellaAssistant:
                             "exercises that help when you feel low. It's private to you.", "wellbeing", links=saathi)
             return done("That sounds hard. Please be kind to yourself, and consider talking to someone you trust or your "
                         "university's counselling service.", "wellbeing")
+
+        from app.services.assistant_analytics import AssistantAnalytics, classify
+
+        intent = classify(q)
+        if intent:
+            department_id = None
+            named_ids = None
+            if self.role in {"admin", "mentor", "faculty", "student"}:
+                if "my department" in q:
+                    department_id = self.user.department_id
+                elif "department" in q or re.search(r"\b(cse|ece|mech)\b", q):
+                    department = self.find_dept(q)
+                    department_id = department["id"] if department else None
+            analytics = AssistantAnalytics(self.db, self.user).answer(q, intent, department_id, named_ids)
+            links = [{"label": f"Open {row['name']}", "to": "/app/academics" if self.role == "student"
+                      else f"/app/students/{row['student_id']}"} for row in analytics["items"][:5]]
+            if intent["operation"] == "placement":
+                links = []
+                if "placement_readiness" not in self.modules():
+                    analytics["summary"] = "Placement readiness is unavailable in this workspace."
+                elif self.role in {"admin", "placement_officer", "student"}:
+                    links = [{"label": "Career readiness" if self.role == "student" else "Placement readiness",
+                              "to": "/app/career" if self.role == "student" else "/app/readiness"}]
+                elif self.role in {"faculty", "mentor"}:
+                    links = [{"label": "Student readiness profiles", "to": "/app/students"}]
+            sources = []
+            text = analytics["summary"]
+            if intent["mixed"] and not self.platform and "ai_assistant" in self.modules():
+                from app.services.ai_assistant_service import AIAssistantService
+
+                # Project to public topic terms. Names, identifiers and live measurements never reach generation.
+                topics = re.findall(r"\b(attendance|condonation|academic|examination|placement|backlog|intervention|assessment)\b", q)
+                policy_query = "university " + " ".join(dict.fromkeys(topics)) + " policy"
+                policy = AIAssistantService.answer_documents(self.db, self.user, policy_query, top_k=3)
+                sources = [
+                    {"title": citation["document_title"], "section": citation["section"], "page_number": citation["page"],
+                     **{key: citation[key] for key in ("document_id", "document_version", "index_version", "chunk_index", "chunk_id", "locator")}}
+                    for citation in policy.citations
+                ]
+                text += "\n\n**Authorized policy evidence**\n" + policy.content if sources else (
+                    "\n\nNo authorized policy evidence was available. The live-data results remain separate from policy interpretation.")
+            return done(text, "data", links=links, sources=sources, analytics=analytics)
 
         howto = bool(HOWTO.search(q))
         guide = match_guide(q, self.role)
@@ -497,50 +547,28 @@ class InstellaAssistant:
         return (f"Continue “{case['title']}”: " + tip[0].lower() + tip[1:]) if case else tip
 
     def priorities(self, limit: int = 6) -> Dict[str, Any]:
-        """Who needs this mentor most today, why, and what to do. Ranked from live data on every call."""
+        """Keep the co-pilot interface while sharing the assistant's evidence-aware ranking."""
+        from app.services.assistant_analytics import AssistantAnalytics
+
         t0 = time.perf_counter()
-        st = self.students()
-        alerts = self._open_alerts_by_student()
-        cases = self._open_cases_by_student()
-        rule = self.min_attendance()
-        weight = {"CRITICAL": 18, "HIGH": 10, "MODERATE": 5}
-        ranked = []
-        for s in st:
-            al = alerts.get(s["id"], [])
-            score = sum(weight.get(a["severity"], 2) for a in al)
-            if s["attendance"] and s["attendance"] < rule:
-                score += (rule - s["attendance"]) * 1.2
-            if s["cgpa"] and s["cgpa"] < 6:
-                score += (6 - s["cgpa"]) * 8
-            if score <= 0:
+        analysis = AssistantAnalytics(self.db, self.user).answer("", {"operation": "priority", "mixed": False})
+        alerts = self._open_alerts_by_student() if analysis.get("generated_at") else {}
+        cases = self._open_cases_by_student() if analysis.get("generated_at") else {}
+        items = []
+        for row in analysis["items"]:
+            if row["score"] == 1:
                 continue
-            crit = sum(1 for a in al if a["severity"] == "CRITICAL")
-            why = []
-            if s["attendance"]:
-                why.append(f"{s['attendance']:.0f}% attendance")
-            if s["cgpa"]:
-                why.append(f"CGPA {s['cgpa']:.2f}")
-            if al:
-                why.append(plural(len(al), "open alert") + (f" ({crit} critical)" if crit else ""))
-            ranked.append({
-                "student_id": s["id"], "name": s["name"], "usn": s["usn"], "semester": s["semester"],
-                "attendance": s["attendance"], "cgpa": s["cgpa"], "score": round(score, 1),
-                "level": "critical" if crit or (s["attendance"] and s["attendance"] < 65) else "high" if score >= 20 else "watch",
-                "why": " · ".join(why), "alerts": al[:3], "case": cases.get(s["id"]),
-                "suggestion": self._suggest(s, al, cases.get(s["id"])),
+            items.append({
+                "student_id": row["student_id"], "name": row["name"], "usn": row["identifier"], "semester": row["semester"],
+                "attendance": row["indicators"]["attendance"], "cgpa": row["indicators"]["cgpa"], "score": row["score"],
+                "level": "critical" if row["category"] == "urgent" else "high" if row["category"] == "high" else "watch",
+                "why": " · ".join(item["detail"] for item in row["evidence"]) or "Recorded evidence needs review.",
+                "suggestion": row["recommendation"], "alerts": alerts.get(row["student_id"], [])[:3],
+                "case": cases.get(row["student_id"]),
             })
-        ranked.sort(key=lambda r: -r["score"])
-        top = ranked[:limit]
-        noun = "mentees" if self.role == "mentor" else "students"
-        if top:
-            lead = top[0]
-            n = len(ranked)
-            brief = (f"{n} {noun[:-1] if n == 1 else noun} need{'s' if n == 1 else ''} you this week. "
-                     f"Start with {lead['name']}: {lead['why']}.")
-        else:
-            brief = f"All your {noun} are on track. Nothing needs you today."
-        return {"brief": brief, "need_support": len(ranked), "total": len(st), "items": top,
-                "open_cases": len([c for sid, c in cases.items() if any(s['id'] == sid for s in st)]),
+        return {"brief": analysis["summary"], "need_support": analysis.get("attention_count", 0),
+                "total": analysis.get("reviewed_count", 0), "items": items[:max(0, min(limit, 10))],
+                "open_cases": analysis.get("open_case_students_count", 0), "analytics": analysis,
                 "took_ms": int((time.perf_counter() - t0) * 1000)}
 
     def prep(self, student_id: int) -> Optional[Dict[str, Any]]:

@@ -119,6 +119,14 @@ review. Every step writes an `enquiry_activities` row and an audit record.
 * `EMBEDDING_PROVIDER=lexical` is a hashed term-frequency vector: **keyword retrieval, not semantic**. Real
   embeddings are used when an embedding provider is configured; reindex documents after switching provider.
 
+## Assistant live analytics
+
+The existing /assistant/ask route keeps its response contract and adds an optional analytics object. assistant_analytics.py classifies reusable analytical intent families and computes read-only snapshots under the authenticated SQLAlchemy tenant/student scope. It validates principal/session identity, restricts eligible students before scoring and uses select-in loading for academic evidence. RiskService.preview_rule_matches reuses configured observers without writing alerts. Open alerts and active interventions contribute only within enabled modules and existing role permissions. Placement officers and platform staff receive no academic attention ranking.
+
+The shared engine also feeds /assistant/priorities, retaining existing keys and legacy priority labels. Missing numeric observations can be null. The frontend renders structured rankings and expandable evidence. Document-only questions retain the grounded pipeline. Mixed requests project to a fixed public topic vocabulary before retrieval/generation; live student facts are kept out of provider input. Rules, snapshot comparisons and explanations run locally.
+
+The methodology version, point contributions, critical-review floor, missing-data conditions, record timestamps and human-review caveat travel with the result. CGPA is a snapshot; grade trends refer to adjacent SGPA records. Current and prior attendance counts permit a term comparison, with within-term history explicitly unavailable. Responses display at most ten students and clarify the authorized cohort. The engine still loads that eligible cohort to compute a complete ranking; representative large-cohort latency and memory need measurement before a different design.
+
 ## Career intelligence
 
 The authenticated student Career page selects saved roles or public job listings. Tenant-scoped catalogue matching separates required and preferred skills, unknown requirements, related evidence and verified versus declared skills. Role and job roadmaps turn mapped gaps into local learning objectives, completion criteria and vetted catalogue links. Resume preview is local and returns mentions without saving evidence. The optional career summary uses a separately enabled HTTPS provider only after per-request student approval. The default is the local summary. See the [deployment guide](DEPLOYMENT_GUIDE.md) and [research index](../research/README.md).

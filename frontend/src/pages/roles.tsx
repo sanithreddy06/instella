@@ -76,7 +76,7 @@ export function FacultyOverview() {
 
 /* ------------------------------------------------------------------ mentor */
 interface Priority {
-  student_id: number; name: string; usn: string; semester: number; attendance: number; cgpa: number;
+  student_id: number; name: string; usn: string; semester: number; attendance: number | null; cgpa: number | null;
   level: 'critical' | 'high' | 'watch'; why: string; suggestion: string;
   case: { id: number; title: string; status: string } | null;
 }
@@ -175,7 +175,7 @@ export function MentorOverview() {
       <div className="mb-6"><AttendanceWatch /></div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Panel title={<span className="flex items-center gap-2">Today’s priorities <Badge tone="olive" className="bg-violet-soft text-violet"><Sparkles size={11} />AI-ranked</Badge></span>}
+        <Panel title={<span className="flex items-center gap-2">Today’s priorities <Badge tone="olive" className="bg-violet-soft text-violet"><Sparkles size={11} />Live priorities</Badge></span>}
           description="Who needs you most, why, and one suggested next step. Updated from live records every time you open this page." padded={false}>
           <Async state={p}>{(x) => x.items.length ? (
             <ul className="divide-y divide-line">{x.items.map((it) => (

@@ -147,3 +147,11 @@ A few internal identifiers keep legacy names for compatibility (see `documentati
 ## Quality verification
 
 The current repair branch has disposable SQLite and PostgreSQL regression coverage, browser checks at 320–1440 px and synthetic Docker-context and release-packaging checks. See [verification evidence](documentation/RELEASE_VERIFICATION.md) for exact results and limits. Production approval still depends on the target environment and legal/institutional sign-off.
+
+## Live assistant analytics
+
+The authenticated assistant handles attention rankings, attendance concerns, adjacent-term SGPA changes, multiple unresolved alerts, comparisons and department problem summaries using permitted live records. Ask “Rank my mentees by urgency” or “Show students whose performance has improved.” Result cards include evidence, score contributions, data limitations, update times and student-profile links. The existing mentor priority panel shares the same calculation.
+
+Attention scores are a disclosed 1–10 review heuristic using configured institutional rules and stored review state. They do not predict outcomes or make support decisions. Missing evidence can produce an unscored result. CGPA history is unavailable, so performance-change answers explicitly use SGPA. Placement comparisons request a common target role through existing readiness workflows.
+
+Policy questions retain document retrieval. Mixed questions retrieve authorized policy evidence separately using public topic terms; student records and names are excluded from that document-generation query. No additional model or provider is required.
