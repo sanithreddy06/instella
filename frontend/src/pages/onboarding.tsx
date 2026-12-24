@@ -24,7 +24,7 @@ import type { EnquiryDetail, OnboardingItem, OnboardingStepKey, PlatformEmployee
 const STEPS: { key: OnboardingStepKey; label: string; hint: string; icon: ReactNode }[] = [
   { key: 'details', label: 'University details', hint: 'Who they are, who to talk to', icon: <Building2 size={16} /> },
   { key: 'agreement', label: 'Plan & agreement', hint: 'Pick the features they bought', icon: <FileSignature size={16} /> },
-  { key: 'workspace', label: 'Create workspace', hint: 'Their private space on KampPro', icon: <ClipboardCheck size={16} /> },
+  { key: 'workspace', label: 'Create workspace', hint: 'Their private space on Instella', icon: <ClipboardCheck size={16} /> },
   { key: 'admin', label: 'Invite their admin', hint: 'The person who runs it for them', icon: <UserPlus size={16} /> },
   { key: 'live', label: 'Go live', hint: 'Switch it on for everyone', icon: <Rocket size={16} /> },
 ];
@@ -122,7 +122,7 @@ export function OnboardingListPage() {
   return (
     <div>
       <SectionTabs section="onboarding" />
-      <PageHeader title="Onboarding" lede="Every university you're bringing onto KampPro, and the one thing each needs next."
+      <PageHeader title="Onboarding" lede="Every university you're bringing onto Instella, and the one thing each needs next."
         actions={<Link to="/platform/onboarding/new"><Button variant="primary" icon={<Plus size={15} />}>Onboard a university</Button></Link>} />
 
       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Filter by next step">
@@ -203,7 +203,7 @@ export function OnboardingWizardPage() {
     <div>
       <Link to="/platform/onboarding" className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted hover:text-forest"><ArrowLeft size={14} />All onboardings</Link>
       <PageHeader title={x ? x.name : 'Onboard a university'}
-        lede={current === 'done' ? 'This university is live on KampPro.' : `Step ${Math.min(stepIndex(current) + 1, 5)} of 5 · ${stepLabel(current)}. Your progress is saved after every step, so you can leave and come back.`}
+        lede={current === 'done' ? 'This university is live on Instella.' : `Step ${Math.min(stepIndex(current) + 1, 5)} of 5 · ${stepLabel(current)}. Your progress is saved after every step, so you can leave and come back.`}
         actions={x?.university_id ? <Link to={`/platform/universities/${x.university_id}`}><Button icon={<ExternalLink size={14} />}>Open university</Button></Link> : undefined} />
 
       {id && item.error ? <Notice tone="danger" title="This onboarding could not be loaded">{item.error}</Notice> : (
@@ -363,7 +363,7 @@ function AgreementForm({ e, onDone }: { e: EnquiryDetail; onDone: () => void }) 
       footer={<><span className="mr-auto text-[12.5px] text-muted">{mods.length} of 6 selected</span><Button variant="primary" disabled={!mods.length} loading={busy} onClick={save} icon={<Check size={14} />}>Approve and continue</Button></>}>
       <ModulePicker value={mods} onChange={setMods} />
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <Field label="Agreement reference" hint="Leave empty and we'll create one, e.g. KampPro-SA-2026-0007."><Input value={ref} onChange={(ev) => setRef(ev.target.value)} placeholder="Optional" /></Field>
+        <Field label="Agreement reference" hint="Leave empty and we'll create one, e.g. Instella-SA-2026-0007."><Input value={ref} onChange={(ev) => setRef(ev.target.value)} placeholder="Optional" /></Field>
         <Field label="Notes"><Input value={notes} onChange={(ev) => setNotes(ev.target.value)} placeholder="e.g. 1-year contract, starts July" /></Field>
       </div>
     </StepCard>
@@ -400,13 +400,13 @@ function WorkspaceForm({ e, isAdmin, onDone }: { e: EnquiryDetail; isAdmin: bool
     } catch (er) { toast(errorMessage(er), 'error'); } finally { setBusy(false); }
   };
   return (
-    <StepCard title="Create their workspace" lede="Their own private space on KampPro. We've filled this in from what you entered, so just check it."
+    <StepCard title="Create their workspace" lede="Their own private space on Instella. We've filled this in from what you entered, so just check it."
       footer={<Button variant="primary" disabled={!ready} loading={busy} onClick={save} icon={<Building2 size={14} />}>Create workspace</Button>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Short name" hint="Shown in their sidebar, e.g. REVA."><Input value={f.short_name} onChange={(ev) => setF({ ...f, short_name: ev.target.value })} /></Field>
         <Field label="Workspace ID" hint="Lowercase letters, numbers and hyphens. Must be unique."><Input value={f.slug} onChange={(ev) => setF({ ...f, slug: slugify(ev.target.value) })} /></Field>
         <Field label="Email domain" hint="Only people with this email ending can be invited."><Input value={f.domain} onChange={(ev) => setF({ ...f, domain: ev.target.value })} placeholder="university.edu.in" /></Field>
-        <Field label="Their KampPro contact" hint="Your team member who looks after them."><Select value={employee} onChange={(ev) => setF({ ...f, employee: ev.target.value })}>{active.map((t) => <option key={t.id} value={t.id}>{t.full_name}{t.id === me?.id ? ' (you)' : ''}</option>)}</Select></Field>
+        <Field label="Their Instella contact" hint="Your team member who looks after them."><Select value={employee} onChange={(ev) => setF({ ...f, employee: ev.target.value })}>{active.map((t) => <option key={t.id} value={t.id}>{t.full_name}{t.id === me?.id ? ' (you)' : ''}</option>)}</Select></Field>
       </div>
       <div className="mt-5 rounded-lg bg-sunken/60 p-3.5 text-[12.5px] text-muted">
         We also set up sensible defaults for them: early-warning rules, a recommendations catalogue and a 75% attendance rule. They can change all of it.
@@ -418,7 +418,7 @@ function WorkspaceSummary({ u }: { u: UniversityDetail }) {
   return (
     <StepCard title="Workspace" lede={<>Created {relTime(u.created_at)}. <Link className="link" to={`/platform/universities/${u.id}`}>Open its settings</Link></>}>
       <KeyValues items={[['Name', u.name], ['Short name', u.short_name], ['Workspace ID', u.slug], ['Email domain', u.domains.map((d) => d.domain).join(', ') || '—'],
-        ['KampPro contact', u.primary_employee?.full_name || '—'], ['Status', <StatusBadge status={u.status} />]]} />
+        ['Instella contact', u.primary_employee?.full_name || '—'], ['Status', <StatusBadge status={u.status} />]]} />
     </StepCard>
   );
 }

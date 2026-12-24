@@ -1,0 +1,27 @@
+{
+  "fixture": "career-v1",
+  "profiles": 4,
+  "postings": 8,
+  "strategies": {
+    "lexical": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 0.896582950947632,
+      "precision_at_5": 0.6,
+      "consistent_runs": 400,
+      "explanations_reconciled": 0,
+      "rerank_only_p50_ms": 4.202593117952347e-05,
+      "rerank_only_p95_ms": 8.300412446260452e-05
+    },
+    "relationships": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 0.9737497505307544,
+      "precision_at_5": 0.6,
+      "consistent_runs": 400,
+      "explanations_reconciled": 32,
+      "rerank_only_p50_ms": 0.03522948827594519,
+      "rerank_only_p95_ms": 0.0375829404219985
+    }
+  }
+}

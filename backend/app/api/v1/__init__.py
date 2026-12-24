@@ -28,10 +28,10 @@ api_v1_router = APIRouter()
 api_v1_router.include_router(public_router)
 api_v1_router.include_router(auth_router)
 
-# KampPro internal platform administration (platform accounts only)
+# Instella internal platform administration (platform accounts only)
 api_v1_router.include_router(platform_router)
 
-# KampPro Assistant: every signed-in user; university users pass their workspace checks inside the route
+# Instella Assistant: every signed-in user; university users pass their workspace checks inside the route
 api_v1_router.include_router(assistant_router)
 
 # University workspaces — every route is tenant-guarded, module-gated and student-scope checked

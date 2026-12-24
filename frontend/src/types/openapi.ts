@@ -1544,7 +1544,7 @@ export interface paths {
         };
         /**
          * List Legal Documents
-         * @description Every version of every legal document, newest first. Visible to the whole KampPro team.
+         * @description Every version of every legal document, newest first. Visible to the whole Instella team.
          */
         get: operations["list_legal_documents_api_v1_platform_legal_documents_get"];
         put?: never;
@@ -1861,7 +1861,7 @@ export interface paths {
         put?: never;
         /**
          * Submit Contact
-         * @description Store a contact-form message for the KampPro team and acknowledge it by email.
+         * @description Store a contact-form message for the Instella team and acknowledge it by email.
          */
         post: operations["submit_contact_api_v1_public_contact_post"];
         delete?: never;

@@ -38,13 +38,9 @@ from app.models.platform import (  # noqa: E402
     ALL_MODULES, EmployeeAssignment, EmployeeProfile, Enquiry, EnquiryActivity, EnquiryStatus, University,
     UniversityDomain, AccountProvisioningRequest,
 )
+from demo_accounts import demo_password  # noqa: E402
 
-DEMO_PASSWORDS = {
-    "admin": "AdminPass123!", "faculty": "FacultyPass123!", "mentor": "MentorPass123!",
-    "placement_officer": "PlacementPass123!", "student": "StudentPass123!",
-}
-PLATFORM_PASSWORD = "PlatformPass123!"
-_HASHES: dict = {}
+_HASHES: dict[str, str] = {}
 
 
 def pw(raw: str) -> str:
@@ -77,7 +73,7 @@ def seed_roles(db):
 
 def seed_platform(db):
     def mk(email, name, role, title, phone, code, perms=None):
-        u = User(email=email, full_name=name, role=role, title=title, phone=phone, hashed_password=pw(PLATFORM_PASSWORD),
+        u = User(email=email, full_name=name, role=role, title=title, phone=phone, hashed_password=pw(demo_password("platform")),
                  is_active=True, is_verified=True, university_id=None, is_synthetic=True)
         db.add(u)
         db.flush()
@@ -155,7 +151,7 @@ def seed_generic(uni_id, domain, cfg, rng):
 
             def user(email, name, role, dept=None, title=None):
                 u = User(email=f"{email}@{domain}", full_name=name, role=role, role_id=roles[role],
-                         department_id=dept.id if dept else None, title=title, hashed_password=pw(DEMO_PASSWORDS[role]),
+                         department_id=dept.id if dept else None, title=title, hashed_password=pw(demo_password(role)),
                          is_active=True, is_verified=True, is_synthetic=True)
                 db.add(u)
                 db.flush()
@@ -372,7 +368,7 @@ def seed_enquiries(db, sa, e1, e2, reva, northfield, deccan):
         return e
 
     e = enquiry("ENQ-2607-A1B2C3", "active", "REVA University", "Dr. Anitha Rao",
-                "anitha.rao@reva.in", list(ALL_MODULES), e1, university=reva,
+                "anitha.rao@reva.example", list(ALL_MODULES), e1, university=reva,
                 extra={"agreement_reference": "ACD-SA-2026-001", "agreed_modules": list(ALL_MODULES)},
                 activities=[("meeting", "Discovery meeting held with the academic office.", None),
                             ("agreement", "Service agreement ACD-SA-2026-001 recorded.", None)])
@@ -421,7 +417,6 @@ def seed_enquiries(db, sa, e1, e2, reva, northfield, deccan):
 def main():
     from app.core.config import settings
     if settings.is_production:
-        # The sample universities sign in with published demonstration passwords.
         sys.exit("Refusing to load sample data: ENVIRONMENT=production. Use an empty database in production.")
     if "--if-empty" in sys.argv:
         from sqlalchemy import inspect, text
@@ -430,6 +425,7 @@ def main():
                 if c.execute(text("select count(*) from universities")).scalar():
                     print(">>> Database already contains universities — skipping demo seed.")
                     return
+    demo_password("platform")  # validate before schema creation or reset
     rng = random.Random(2026)
     db_path = engine.url.database if engine.url.drivername.startswith("sqlite") else None
     if "--if-empty" in sys.argv:
@@ -443,8 +439,9 @@ def main():
     set_session_scope(db, TenantScope(bypass=True))
     seed_roles(db)
     sa, e1, e2, e3 = seed_platform(db)
+    reva_domain = "reva.in" if settings.ENVIRONMENT == "test" else "reva.example"
     reva = make_tenant(db, name="REVA University", short="REVA", slug="reva",
-                       domains=["reva.in"], employee=e1, actor=sa, status="active", sample=False,
+                       domains=[reva_domain], employee=e1, actor=sa, status="active", sample=settings.ENVIRONMENT != "test",
                        location="Bengaluru, Karnataka", color="#3F5A40",
                        tagline="Student success, early support and placement readiness in one workspace")
     northfield = make_tenant(db, name="Northfield University", short="Northfield", slug="northfield",
@@ -468,7 +465,7 @@ def main():
 
     db = SessionLocal()
     set_session_scope(db, TenantScope(bypass=True))
-    db.query(User).filter(User.university_id.in_(ids[1:])).update({User.is_synthetic: True}, synchronize_session=False)
+    db.query(User).filter(User.university_id.in_(ids[1:] if settings.ENVIRONMENT == "test" else ids)).update({User.is_synthetic: True}, synchronize_session=False)
     unis = {u.id: u for u in db.query(University).all()}
     sa, e1, e2 = (db.query(User).filter(User.email == e).first() for e in
                   ("superadmin@acedra.example", "arjun.rao@acedra.example", "fatima.sheikh@acedra.example"))

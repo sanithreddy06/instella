@@ -6,7 +6,7 @@ allowed to see by passing ``student_id``; only the student changes their own cho
 from typing import Any, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_active_user
@@ -78,10 +78,47 @@ def jobs(role_id: Optional[int] = None, student_id: Optional[int] = None, where:
 
 
 @router.get("/coach")
-def coach(role_id: Optional[int] = None, student_id: Optional[int] = None, where: Optional[str] = Query(None, max_length=60),
-          db: Session = Depends(get_db), user: User = Depends(get_current_active_user)) -> Any:
+def coach(response: Response, role_id: Optional[int] = None, student_id: Optional[int] = None,
+          where: Optional[str] = Query(None, max_length=60), db: Session = Depends(get_db),
+          user: User = Depends(get_current_active_user)) -> Any:
     svc = CareerService(db, _student(db, user, student_id))
-    return svc.coach(svc.role(role_id), where)
+    response.headers["Cache-Control"] = "private, no-store"
+    return svc.coach(svc.role(role_id), where) | {
+        "external_provider": svc.coach_provider_origin() if user.role == "student" else None,
+    }
+
+
+class CoachApproval(BaseModel):
+    role_id: int
+    where: Optional[str] = Field(None, max_length=60)
+    approve_external: StrictBool
+    provider_origin: str = Field(max_length=300)
+
+
+@router.post("/coach")
+def approved_coach(body: CoachApproval, response: Response, db: Session = Depends(get_db),
+                   user: User = Depends(get_current_active_user)) -> Any:
+    svc = CareerService(db, _student(db, user, None, write=True))
+    response.headers["Cache-Control"] = "private, no-store"
+    origin = body.provider_origin if body.approve_external else None
+    return svc.coach(svc.role(body.role_id), body.where, approved_provider=origin)
+
+
+@router.get("/coach/roadmap")
+def roadmap(
+    response: Response,
+    role_id: Optional[int] = None,
+    student_id: Optional[int] = None,
+    where: Optional[str] = Query(None, max_length=60),
+    job_id: Optional[str] = Query(None, min_length=1, max_length=160),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_active_user),
+) -> Any:
+    svc = CareerService(db, _student(db, user, student_id))
+    plan = svc.roadmap(svc.role(role_id), where, job_id)
+    response.headers["Cache-Control"] = "private, no-store"
+    return plan
+
 
 @router.post("/resume/preview")
 def resume_preview(

@@ -1,4 +1,4 @@
-"""KampPro internal platform administration. Never reachable by university accounts (404)."""
+"""Instella internal platform administration. Never reachable by university accounts (404)."""
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -21,8 +21,8 @@ from app.models.platform import (
     EmailMessage,
     EmployeeAssignment,
     EmployeeProfile,
-    EnquiryActivity,
     Enquiry,
+    EnquiryActivity,
     EnquiryStatus,
     ProvisioningStatus,
     StudentDataAccessGrant,
@@ -247,7 +247,7 @@ def create_tenant_from_enquiry(enquiry_id: int, body: CreateTenantFromEnquiry, d
 
 
 class StaffEnquiryIn(BaseModel):
-    """A university added by KampPro staff (phone call, referral, meeting) rather than the public website form."""
+    """A university added by Instella staff (phone call, referral, meeting) rather than the public website form."""
     university_name: str = Field(..., min_length=3, max_length=255)
     official_website: Optional[str] = Field(None, max_length=255)
     institution_type: str = Field(..., min_length=2, max_length=80)
@@ -366,7 +366,7 @@ def calendar(start: datetime, end: datetime, db: Session = Depends(get_db)) -> A
                        (f"/platform/universities/{e.university_id}" if e and e.university_id else None)})
     for u in db.query(University).filter(University.activated_at >= start, University.activated_at < end).all():
         events.append({"id": f"u{u.id}", "type": "go_live", "at": _dt(u.activated_at), "title": u.name,
-                       "note": "Went live on KampPro", "link": f"/platform/universities/{u.id}"})
+                       "note": "Went live on Instella", "link": f"/platform/universities/{u.id}"})
     for e in db.query(Enquiry).filter(Enquiry.created_at >= start, Enquiry.created_at < end).all():
         events.append({"id": f"e{e.id}", "type": "enquiry", "at": _dt(e.created_at), "title": e.university_name,
                        "note": f"New enquiry from {e.contact_name}", "link": f"/platform/onboarding/{e.id}"})
@@ -814,7 +814,7 @@ def platform_meta(user: User = Depends(require_platform_user)) -> Any:
             "provisioning_statuses": ProvisioningStatus.ALL, "role": user.role}
 
 
-# ------------------------------------------------------------------ legal documents (global KampPro terms)
+# ------------------------------------------------------------------ legal documents (global Instella terms)
 def _legal_out(doc: LegalDocument, current_ids: set) -> LegalDocumentAdminOut:
     out = LegalDocumentAdminOut.model_validate(doc)
     out.approved_by_name = doc.approved_by.full_name if doc.approved_by else None
@@ -825,7 +825,7 @@ def _legal_out(doc: LegalDocument, current_ids: set) -> LegalDocumentAdminOut:
 
 @router.get("/legal-documents", response_model=List[LegalDocumentAdminOut])
 def list_legal_documents(db: Session = Depends(get_db)) -> Any:
-    """Every version of every legal document, newest first. Visible to the whole KampPro team."""
+    """Every version of every legal document, newest first. Visible to the whole Instella team."""
     current = {legal_service.current_document(db, t).id for t in LEGAL_DOCUMENT_TYPES}
     docs = db.query(LegalDocument).order_by(LegalDocument.doc_type, LegalDocument.created_at.desc()).all()
     return [_legal_out(d, current) for d in docs]

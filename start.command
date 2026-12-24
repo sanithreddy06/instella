@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# ACEDRA - start the local demo (macOS: double-click this file; Linux: ./start.command)
+# Instella - start the local demo (macOS: double-click this file; Linux: ./start.command)
 #
 # First run: creates backend/.venv, installs the Python and Node packages, and loads the sample universities
 # if there is no database yet. Every run: starts the API on http://localhost:8000 and the web app on
@@ -32,7 +32,7 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(
 
 port_in_use() { (echo >"/dev/tcp/127.0.0.1/$1") >/dev/null 2>&1; }
 for port in $API_PORT $WEB_PORT; do
-    port_in_use "$port" && fail "Port $port is already in use. ACEDRA may already be running (open http://localhost:$WEB_PORT), or close the program using that port."
+    port_in_use "$port" && fail "Port $port is already in use. Instella may already be running (open http://localhost:$WEB_PORT), or close the program using that port."
 done
 
 # ---------------------------------------------------------------- backend setup
@@ -54,7 +54,11 @@ fi
 say "2/4  Database"
 if [ ! -f acedra.db ]; then
     echo "No database yet: loading the sample universities (REVA University and two others)..."
-    "$VENV/python" database/seeds/seed_all.py > /dev/null || fail "could not create the sample database"
+    if [ -z "${KAMPPRO_DEMO_PASSWORD:-}" ]; then
+        read -r -s -p "Choose an isolated demo password (at least 16 characters): " KAMPPRO_DEMO_PASSWORD
+        echo
+    fi
+    KAMPPRO_DEMO_PASSWORD="$KAMPPRO_DEMO_PASSWORD" "$VENV/python" database/seeds/seed_all.py --if-empty > /dev/null || fail "could not create the sample database"
 fi
 echo "Using $ROOT/acedra.db"
 
@@ -69,11 +73,11 @@ if [ ! -f "$LOCK_STAMP" ] || [ "$(cat "$LOCK_STAMP")" != "$LOCK_WANT" ]; then
 fi
 
 # ---------------------------------------------------------------- run
-say "4/4  Starting ACEDRA"
+say "4/4  Starting Instella"
 mkdir -p .run
 API_PID=""; WEB_PID=""
 stop() {
-    echo; echo "Stopping ACEDRA..."
+    echo; echo "Stopping Instella..."
     [ -n "$WEB_PID" ] && kill "$WEB_PID" 2>/dev/null
     [ -n "$API_PID" ] && kill "$API_PID" 2>/dev/null
     wait 2>/dev/null
@@ -102,15 +106,18 @@ echo "Web app ready  http://localhost:$WEB_PORT"
 
 cat <<INFO
 
-  ACEDRA is running. Sign in at http://localhost:$WEB_PORT/login
+  Instella is running. Sign in at http://localhost:$WEB_PORT/login
 
-    Administrator      anitha.rao@reva.in        AdminPass123!
-    Faculty            kavya.menon@reva.in       FacultyPass123!
-    Mentor             suresh.hegde@reva.in      MentorPass123!
-    Placement officer  rahul.deshpande@reva.in   PlacementPass123!
-    Student            aarav.sharma@reva.in      StudentPass123!
-    Platform team      superadmin@acedra.example PlatformPass123!
+  Synthetic demo accounts (isolated local development only; rejected in production):
+    Administrator      anitha.rao@reva.example
+    Faculty            kavya.menon@reva.example
+    Mentor             suresh.hegde@reva.example
+    Placement officer  rahul.deshpande@reva.example
+    Student            aarav.sharma@reva.example
+    Platform team      superadmin@acedra.example
 
+  Use the operator-supplied KAMPPRO_DEMO_PASSWORD you entered during setup.
+  Production deployments disable demo seeding and require invited real accounts.
   Keep this window open. Press Ctrl+C here to stop.
 
 INFO

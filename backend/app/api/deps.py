@@ -49,7 +49,7 @@ def resolve_user_from_token(db: Session, token: str) -> User:
         raise _credentials_error() from None
     set_session_scope(db, TenantScope(bypass=True))
     user = db.query(User).filter(User.id == user_id).first()
-    if user is None:
+    if user is None or (settings.is_production and user.is_synthetic):
         raise _credentials_error()
     if payload.get("ver", 0) != (user.token_version or 0):
         raise _credentials_error("Session has ended. Please sign in again.")
@@ -111,13 +111,13 @@ def get_university_user(request: Request, current_user: User = Depends(get_curre
                         db: Session = Depends(get_db)) -> User:
     """Guard for every university-workspace router.
 
-    * rejects platform (KampPro internal) accounts — they use /platform
+    * rejects platform (Instella internal) accounts — they use /platform
     * blocks modules the university has not enabled
     * verifies any student_id in the path or query is within the caller's authorised scope
     """
     if current_user.role in PLATFORM_ROLES:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                            detail="KampPro platform accounts cannot use university workspaces.")
+                            detail="Instella platform accounts cannot use university workspaces.")
     _require_legal_acceptance(db, current_user)
 
     path = request.url.path.split("/api/v1", 1)[-1]

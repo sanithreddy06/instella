@@ -16,8 +16,6 @@ from app.models.student_intelligence import StudentSkill
 from app.models.user import User, UserRole
 from app.schemas.dashboard import RoleDashboardResponse
 
-
-
 # An alert is "active" until it is resolved or closed (stored statuses are FLAGGED, UNDER_REVIEW,
 # ACKNOWLEDGED, ...). Same rule as RiskService.list_alerts(status="ACTIVE").
 CLOSED_ALERT_STATUSES = ("RESOLVED", "CLOSED")

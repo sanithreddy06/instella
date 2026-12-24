@@ -2,13 +2,13 @@
 
 ## 1. About these terms
 
-These Terms and Conditions govern access to and use of the KampPro platform ("KampPro", "the platform"), a university intelligence and student-success service operated by [To be confirmed: legal name of the KampPro operating entity] ("we", "us").
+These Terms and Conditions govern access to and use of the Instella platform ("Instella", "the platform"), a university intelligence and student-success service operated by [To be confirmed: legal name of the Instella operating entity] ("we", "us").
 
-KampPro is provided to universities and colleges ("institutions") under a separate written service agreement. If anything in these terms conflicts with an institution's service agreement, the service agreement prevails for that institution and its users.
+Instella is provided to universities and colleges ("institutions") under a separate written service agreement. If anything in these terms conflicts with an institution's service agreement, the service agreement prevails for that institution and its users.
 
 ## 2. Acceptance and eligibility
 
-You may use KampPro only if your institution has invited you. There is no public registration. By accepting your invitation, or by accepting these terms when asked after signing in, you agree to them on your own behalf.
+You may use Instella only if your institution has invited you. There is no public registration. By accepting your invitation, or by accepting these terms when asked after signing in, you agree to them on your own behalf.
 
 Signing in does not, by itself, count as accepting a new version of these terms. When the terms change in a way that requires your agreement, you will be asked to review and accept the new version before continuing.
 
@@ -16,9 +16,9 @@ Signing in does not, by itself, count as accepting a new version of these terms.
 
 ## 3. Authorised institutional access
 
-Each institution has its own separate workspace. Your access is limited to the workspace of the institution that invited you and to the records your role permits. Accounts are created by your institution's administrator, or for an institution's first administrator by the KampPro team, on email addresses from domains the institution has approved.
+Each institution has its own separate workspace. Your access is limited to the workspace of the institution that invited you and to the records your role permits. Accounts are created by your institution's administrator, or for an institution's first administrator by the Instella team, on email addresses from domains the institution has approved.
 
-The KampPro team configures workspaces on an institution's behalf. Configuration access does not include access to student records. Any KampPro team access to student records requires a specific, time-limited grant that the institution has approved, and each such access is recorded in an audit log.
+The Instella team configures workspaces on an institution's behalf. Configuration access does not include access to student records. Any Instella team access to student records requires a specific, time-limited grant that the institution has approved, and each such access is recorded in an audit log.
 
 ## 4. Your account
 
@@ -33,7 +33,7 @@ What you can see and do depends on the role your institution gives you:
 - Mentors see the students assigned to them and the support cases they manage.
 - University administrators manage their institution's users, structure, rules and data within their own workspace.
 - Placement officers see placement-related information for their institution.
-- KampPro team members configure workspaces and handle onboarding; they do not see student records without an approved grant.
+- Instella team members configure workspaces and handle onboarding; they do not see student records without an approved grant.
 
 ## 6. Acceptable use
 
@@ -52,7 +52,7 @@ Early-warning alerts, recommendations and readiness scores are aids to support c
 
 Your institution keeps all rights in the academic records, documents and other content it or its users provide. We use that content only to provide the service to that institution, as described in the Privacy Policy and the institution's service agreement.
 
-The KampPro software, design and documentation belong to us or our licensors. You receive a limited, non-transferable right to use them while your institution's agreement is in force.
+The Instella software, design and documentation belong to us or our licensors. You receive a limited, non-transferable right to use them while your institution's agreement is in force.
 
 ## 8. AI assistant and generated content
 
@@ -60,9 +60,9 @@ The assistant answers from your institution's approved documents and, in persona
 
 ## 9. Availability and service limitations
 
-We aim to keep KampPro available but do not promise uninterrupted or error-free service. Planned maintenance and unexpected outages may occur. Service levels, if any, are set out in your institution's service agreement.
+We aim to keep Instella available but do not promise uninterrupted or error-free service. Planned maintenance and unexpected outages may occur. Service levels, if any, are set out in your institution's service agreement.
 
-KampPro does not create email mailboxes for institutions. Where an institution requests help with email accounts, that is handled as a separate provisioning request under its agreement.
+Instella does not create email mailboxes for institutions. Where an institution requests help with email accounts, that is handled as a separate provisioning request under its agreement.
 
 ## 10. Third-party services
 
@@ -88,6 +88,6 @@ We may update these terms. Each version is numbered and dated, earlier versions 
 
 ## 15. Contact
 
-Questions about these terms can be sent through the contact form on the KampPro website. Your institution's administrator is your first point of contact for questions about your account.
+Questions about these terms can be sent through the contact form on the Instella website. Your institution's administrator is your first point of contact for questions about your account.
 
 > To be confirmed: the operating entity's registered address and a designated contact email for legal notices.

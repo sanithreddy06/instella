@@ -7,7 +7,7 @@ notification that links to their alerts.
 
 Reads go through the normal permission scope: a mentor only ever sees and alerts their own mentees.
 """
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session

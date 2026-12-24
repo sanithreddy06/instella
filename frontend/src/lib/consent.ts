@@ -1,5 +1,5 @@
 /**
- * Browser-storage consent. KampPro sets no cookies and loads no trackers; the only optional item is the saved
+ * Browser-storage consent. Instella sets no cookies and loads no trackers; the only optional item is the saved
  * appearance (`acedra-theme`). The choice itself is strictly necessary storage (see the Cookie Policy).
  */
 export const CONSENT_KEY = 'acedra.cookie-consent';

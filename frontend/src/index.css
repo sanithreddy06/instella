@@ -62,7 +62,7 @@
   color-scheme: dark;
 }
 
-/* KampPro platform workspace (super admin and staff): a soft butter-yellow canvas so it is unmistakably
+/* Instella platform workspace (super admin and staff): a soft butter-yellow canvas so it is unmistakably
    the internal console, with white cards that lift off it. University workspaces keep the neutral canvas. */
 .theme-platform {
   --paper: 255 250 230;
@@ -87,7 +87,7 @@
 .kp-sidebar .kp-wordmark .text-forest { color: #9EE0D6; }
 .kp-sidebar .kp-divider { border-color: rgb(255 255 255 / 0.1); }
 
-/* ---------------------------------------------------------------- KampPro mark motion */
+/* ---------------------------------------------------------------- Instella mark motion */
 .kp-mark { overflow: visible; transition: transform 220ms ease; }
 .kp-mark .kp-ripple, .kp-mark .kp-dot { transform-box: fill-box; transform-origin: center; }
 .kp-mark .kp-ripple { opacity: 0; }

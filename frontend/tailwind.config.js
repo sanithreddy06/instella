@@ -1,4 +1,4 @@
-/** ACEDRA design tokens — colours resolve to CSS variables so light and dark themes share one system. */
+/** Instella design tokens — colours resolve to CSS variables so light and dark themes share one system. */
 const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],

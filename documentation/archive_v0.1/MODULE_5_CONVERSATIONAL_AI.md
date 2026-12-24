@@ -1,4 +1,4 @@
-> **Archived — prototype v0.1 (historical).** This document describes the retired single-institution prototype and is not current ACEDRA documentation. Current documentation is one folder up, in `documentation/`.
+> **Archived — prototype v0.1 (historical).** This document describes the retired single-institution prototype and is not current INSTELLA documentation. Current documentation is one folder up, in `documentation/`.
 
 # MODULE 5 — CONVERSATIONAL AI ASSISTANT
 
@@ -150,7 +150,7 @@ The platform automated verification suite was executed across all 5 modules:
 ```
 ============================= test session starts ==============================
 platform darwin -- Python 3.14.8, pytest-9.2.0, pluggy-1.7.0
-rootdir: /Users/sanith/Documents/RIO/RIO Prototype v0.1/backend
+rootdir: <repo>/backend
 collected 44 items
 
 backend/tests/test_auth.py ......                                        [ 13%]

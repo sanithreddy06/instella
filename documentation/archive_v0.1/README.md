@@ -3,7 +3,7 @@
 > **Historical record. Not current product documentation.**
 
 These documents describe the original single-institution prototype, then called "Smart Campus Intelligence"
-(later developed as RIO, now **ACEDRA**). They are kept for project history only and are **out of date**:
+(later developed as RIO, now **INSTELLA**). They are kept for project history only and are **out of date**:
 v0.1 had no multi-tenancy, allowed anonymous chatbot use, described hashed-token retrieval as "semantic
 embeddings" and shipped incomplete migrations. Screenshots in `screenshots/` show the retired v0.1 interface.
 

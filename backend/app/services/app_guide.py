@@ -1,4 +1,4 @@
-"""What KampPro Assistant knows about using KampPro itself: short how-to answers, matched by keywords.
+"""What Instella Assistant knows about using Instella itself: short how-to answers, matched by keywords.
 
 Each entry lists the roles it applies to ("*" = everyone). Keep answers short and point to the exact screen.
 """
@@ -76,7 +76,7 @@ GUIDE: List[Dict] = [
         "title": "Setting up your university",
         "answer": (
             "Use **People → Set up university**. Drop all your files together (departments, subjects, teachers, "
-            "students) as CSV or one Excel workbook, in any order. KampPro:\n\n"
+            "students) as CSV or one Excel workbook, in any order. Instella:\n\n"
             "- recognises each file from its columns,\n"
             "- links everyone to the right department (\"CSE\", \"Computer Science\" or \"C.S.E.\" all work) and offers "
             "to create new departments,\n"
@@ -96,7 +96,7 @@ GUIDE: List[Dict] = [
             "- **Students**: everyone, with search and department filters.\n"
             "- **Alerts & support**: early alerts and support cases.\n"
             "- **People**: invite people, assign mentors, import students.\n"
-            "- **KampPro Assistant**: me.\n"
+            "- **Instella Assistant**: me.\n"
             "- **Settings**: university details, departments and subjects, alert rules, recommendations, knowledge "
             "base, reports and the activity log."
         ),
@@ -110,7 +110,7 @@ GUIDE: List[Dict] = [
             "- **Mentees / My students**: the students you can see.\n"
             "- **Interventions**: support cases you're running.\n"
             "- **Early alerts**: alerts for your students.\n"
-            "- **KampPro Assistant**: ask me about any of your students."
+            "- **Instella Assistant**: ask me about any of your students."
         ),
     },
     {
@@ -146,7 +146,7 @@ GUIDE: List[Dict] = [
     {
         "id": "team", "roles": ["platform_admin"],
         "keywords": ["team member", "invite staff", "add employee", "kamppro team", "permission"],
-        "title": "KampPro team",
+        "title": "Instella team",
         "answer": (
             "**Team → Invite team member**, fill in their details and send. Copy the sign-in link from the box that "
             "appears. The **Configure** and **Coordinate** switches control what each person may do."
@@ -173,9 +173,9 @@ GUIDE: List[Dict] = [
     {
         "id": "about", "roles": ["*"],
         "keywords": ["what is kamppro", "about kamppro", "what does kamppro do", "kamppro"],
-        "title": "About KampPro",
+        "title": "About Instella",
         "answer": (
-            "KampPro helps universities spot students who are falling behind and help them early. It brings marks and "
+            "Instella helps universities spot students who are falling behind and help them early. It brings marks and "
             "attendance together, raises clear alerts, lets mentors run support cases, and gives every student a plan."
         ),
     },

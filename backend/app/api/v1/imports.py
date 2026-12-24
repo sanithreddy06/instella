@@ -112,7 +112,7 @@ def smart_setup_template(current_user: User = Depends(require_role(UserRole.ADMI
     from app.services.smart_setup import template_workbook
     return Response(content=template_workbook(),
                     media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": "attachment; filename=kamppro_setup_template.xlsx"})
+                    headers={"Content-Disposition": "attachment; filename=instella_setup_template.xlsx"})
 
 
 async def _smart_files(files: List[UploadFile]) -> list:

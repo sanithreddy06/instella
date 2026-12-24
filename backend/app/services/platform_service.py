@@ -1,4 +1,4 @@
-"""KampPro internal operations: enquiry workflow, tenant onboarding, employee assignment, data grants."""
+"""Instella internal operations: enquiry workflow, tenant onboarding, employee assignment, data grants."""
 import hashlib
 import re
 import secrets
@@ -40,7 +40,7 @@ def estimate_email_service(accounts: Optional[int]) -> Dict[str, Any]:
         "accounts": n,
         "unit_cost_inr_per_year": EMAIL_SERVICE_UNIT_COST_INR,
         "estimated_total_inr_per_year": round(n * EMAIL_SERVICE_UNIT_COST_INR, 2),
-        "note": "Indicative estimate for the optional KampPro-assisted email service. Not included in the standard "
+        "note": "Indicative estimate for the optional Instella-assisted email service. Not included in the standard "
                 "service; final pricing is agreed in the service agreement. No mailboxes are created by this build.",
     }
 
@@ -95,7 +95,7 @@ class PlatformService:
 
     def require(self, perm: str):
         if not has_permission(self.actor, perm):
-            raise HTTPException(status_code=403, detail="Your KampPro role does not include this permission.")
+            raise HTTPException(status_code=403, detail="Your Instella role does not include this permission.")
 
     def is_assigned(self, university_id: int) -> bool:
         return self.db.query(EmployeeAssignment).filter(
@@ -124,7 +124,7 @@ class PlatformService:
         self.db.add(enquiry)
         self.db.flush()
         self.db.add(EnquiryActivity(enquiry_id=enquiry.id, kind="system", to_status=EnquiryStatus.NEW,
-                                    body="Enquiry submitted through the public KampPro website."))
+                                    body="Enquiry submitted through the public Instella website."))
         # Notify the platform team (logged in development).
         for admin in self.db.query(User).filter(User.role == PlatformRole.SUPER_ADMIN.value, User.is_active.is_(True)).all():
             EmailService(self.db).send(
@@ -134,7 +134,7 @@ class PlatformService:
                 template="enquiry_internal")
         EmailService(self.db).send(
             enquiry.contact_email, f"We received your enquiry ({ref})",
-            f"Dear {enquiry.contact_name},\n\nThank you for your interest in KampPro. Our team will review the "
+            f"Dear {enquiry.contact_name},\n\nThank you for your interest in Instella. Our team will review the "
             f"details for {enquiry.university_name} and contact you by your preferred method.\n\nReference: {ref}\n",
             template="enquiry_ack")
         return enquiry
@@ -266,7 +266,7 @@ class PlatformService:
                                          User.role.in_([PlatformRole.EMPLOYEE.value, PlatformRole.SUPER_ADMIN.value]),
                                          User.is_active.is_(True)).first()
         if not emp:
-            raise HTTPException(status_code=422, detail="Primary contact must be an active KampPro employee.")
+            raise HTTPException(status_code=422, detail="Primary contact must be an active Instella employee.")
         return emp
 
     def _assign_primary(self, uni: University, employee: User, notes: Optional[str] = None):
@@ -281,7 +281,7 @@ class PlatformService:
 
     def assign_primary_employee(self, uni: University, employee_id: int, notes: Optional[str]) -> University:
         if self.actor.role != PlatformRole.SUPER_ADMIN.value:
-            raise HTTPException(status_code=403, detail="Only a super administrator can change the primary KampPro employee.")
+            raise HTTPException(status_code=403, detail="Only a super administrator can change the primary Instella employee.")
         emp = self._get_employee(employee_id)
         self._assign_primary(uni, emp, notes)
         self.log("PRIMARY_EMPLOYEE_ASSIGNED", "university", uni.id, {"employee_id": emp.id}, university_id=uni.id)
@@ -333,7 +333,7 @@ class PlatformService:
         domains = self.db.query(UniversityDomain).filter(UniversityDomain.university_id == uni.id).count()
         admins = self.db.query(User).filter(User.university_id == uni.id, User.role == UserRole.ADMIN.value).count()
         checks = [
-            {"key": "primary_employee", "label": "Dedicated KampPro employee assigned", "done": uni.primary_employee_id is not None},
+            {"key": "primary_employee", "label": "Dedicated Instella employee assigned", "done": uni.primary_employee_id is not None},
             {"key": "domains", "label": "Institutional email domain configured", "done": domains > 0},
             {"key": "modules", "label": "At least one module enabled", "done": bool(uni.enabled_modules)},
             {"key": "admin", "label": "Initial university administrator provisioned", "done": admins > 0},
@@ -412,7 +412,7 @@ class PlatformService:
             raise HTTPException(status_code=409, detail="This university already has a workspace.")
         if enquiry.status in EnquiryStatus.TERMINAL:
             raise HTTPException(status_code=422, detail="Reopen this enquiry before approving it.")
-        ref = (reference or "").strip() or f"KampPro-SA-{utcnow():%Y}-{enquiry.id:04d}"
+        ref = (reference or "").strip() or f"Instella-SA-{utcnow():%Y}-{enquiry.id:04d}"
         self.record_agreement(enquiry, ref, agreed_modules, notes)
         if enquiry.status != EnquiryStatus.APPROVED:
             self.change_enquiry_status(enquiry, EnquiryStatus.APPROVED, "Approved during onboarding.")

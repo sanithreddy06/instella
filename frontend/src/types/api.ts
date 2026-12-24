@@ -1,5 +1,5 @@
 /**
- * Domain types for the KampPro API.
+ * Domain types for the Instella API.
  *
  * Where the backend declares a response schema, the type is an alias of the generated OpenAPI type
  * (`src/types/openapi.ts`, regenerate with `npm run gen:api` after changing backend schemas), so the

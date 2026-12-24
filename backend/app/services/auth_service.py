@@ -45,6 +45,8 @@ class AuthService:
     def authenticate_user(self, email: str, password: str, ip_address: Optional[str] = None,
                           user_agent: Optional[str] = None) -> User:
         user = self._get_by_email(email)
+        if user and settings.is_production and user.is_synthetic:
+            user = None
         now = utcnow()
         if user and user.locked_until and user.locked_until > now:
             burn_password_check(password)
@@ -164,7 +166,8 @@ class AuthService:
         except (TypeError, ValueError):
             raise HTTPException(status_code=401, detail="Invalid or expired refresh token") from None
         user = self.db.query(User).filter(User.id == user_id).first()
-        if not user or not user.is_active or payload.get("ver", 0) != (user.token_version or 0):
+        if (not user or not user.is_active or (settings.is_production and user.is_synthetic)
+                or payload.get("ver", 0) != (user.token_version or 0)):
             raise ended
         record = self.db.query(AuthToken).filter(AuthToken.token_hash == hash_token(payload["jti"]),
                                                  AuthToken.purpose == "refresh",
@@ -200,7 +203,7 @@ class AuthService:
             "email": inv.email,
             "full_name": inv.user.full_name if inv.user else None,
             "role": inv.role,
-            "university_name": uni.name if uni else "KampPro",
+            "university_name": uni.name if uni else "Instella",
             "expires_at": inv.expires_at.isoformat(),
         }
 
@@ -230,8 +233,8 @@ class AuthService:
                               expires_at=utcnow() + timedelta(minutes=settings.PASSWORD_RESET_TTL_MINUTES)))
         link = f"{settings.PUBLIC_APP_URL}/reset-password?token={token}"
         EmailService(self.db).send(
-            user.email, "Reset your KampPro password",
-            f"Hello {user.full_name},\n\nA password reset was requested for your KampPro account.\n"
+            user.email, "Reset your Instella password",
+            f"Hello {user.full_name},\n\nA password reset was requested for your Instella account.\n"
             f"Use this link within {settings.PASSWORD_RESET_TTL_MINUTES} minutes:\n{link}\n\n"
             "If you did not request this, you can ignore this email.",
             template="password_reset", university_id=user.university_id,

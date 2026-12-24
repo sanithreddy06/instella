@@ -15,6 +15,7 @@ import json
 import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import HTTPException
@@ -25,7 +26,12 @@ from app.models.department import Department
 from app.models.placement import CareerRole, RoleSkill
 from app.models.platform import University
 from app.models.profile import Student
+from app.models.recommendation import RecommendationCatalogue
 from app.models.student_intelligence import Skill, StudentSkill
+from app.services.career_ranking import lexical_job_key, rank_jobs
+from app.services.career_roadmap import build_roadmap, catalogue_resources
+from app.services.job_requirements import description_text, extract_requirements
+from app.services.skill_normalization import catalogue_patterns
 
 LEVELS = ["Beginner", "Intermediate", "Advanced", "Expert"]
 LEVEL_RANK = {lv.lower(): i + 1 for i, lv in enumerate(LEVELS)}
@@ -56,10 +62,7 @@ def skill_patterns(name: str) -> List[str]:
 
 def mentions(text: str, skill: str) -> bool:
     t = text.lower()
-    for p in skill_patterns(skill):
-        if re.search(rf"(?<![a-z0-9]){p}(?![a-z0-9])", t):
-            return True
-    return False
+    return any(re.search(rf"(?<![a-z0-9]){p}(?![a-z0-9])", t) for p in skill_patterns(skill))
 
 
 def strip_html(s: str) -> str:
@@ -84,19 +87,21 @@ def _adzuna(query: str, where: Optional[str]) -> List[Dict[str, Any]]:
         out.append({"id": f"adzuna-{j.get('id')}", "title": j.get("title", ""), "company": (j.get("company") or {}).get("display_name", ""),
                     "location": (j.get("location") or {}).get("display_name", "India"), "salary": sal,
                     "posted": j.get("created"), "url": j.get("redirect_url"), "source": "Adzuna",
+                    "description": description_text(j.get("description", "")),
                     "text": strip_html(j.get("title", "") + " " + j.get("description", ""))})
     return out
 
 
 def _remotive(query: str) -> List[Dict[str, Any]]:
     r = httpx.get("https://remotive.com/api/remote-jobs", params={"search": query, "limit": 40}, timeout=10,
-                  headers={"User-Agent": "KampPro career readiness"})
+                  headers={"User-Agent": "Instella career readiness"})
     r.raise_for_status()
     out = []
     for j in r.json().get("jobs", []):
         out.append({"id": f"remotive-{j.get('id')}", "title": j.get("title", ""), "company": j.get("company_name", ""),
                     "location": j.get("candidate_required_location") or "Remote", "salary": j.get("salary") or None,
                     "posted": j.get("publication_date"), "url": j.get("url"), "source": "Remotive",
+                    "description": description_text(j.get("description", "")),
                     "text": strip_html(" ".join([j.get("title", ""), " ".join(j.get("tags") or []), j.get("description", "")]))[:6000]})
     return out
 
@@ -112,7 +117,7 @@ def fetch_jobs(role_title: str, fallback_query: Optional[str], where: Optional[s
     for name, fn in (("Adzuna India", lambda: _adzuna(role_title, where)), ("Remotive", lambda: _remotive(role_title))):
         try:
             got = fn()
-        except Exception:
+        except Exception:  # noqa: BLE001 — one feed failure must not stop the other feed
             got = []
         if got:
             jobs += got
@@ -125,7 +130,7 @@ def fetch_jobs(role_title: str, fallback_query: Optional[str], where: Optional[s
             jobs += [j for j in extra if j["id"] not in {x["id"] for x in jobs}]
             if extra and "Remotive" not in sources:
                 sources.append("Remotive")
-        except Exception:
+        except Exception:  # noqa: BLE001 — retain listings already collected
             pass
     label = " + ".join(sources) or "unavailable"
     if jobs:
@@ -241,6 +246,8 @@ class CareerService:
         skills = self.role_skills(role)
         top = next((s["name"] for s in skills if s["core"]), skills[0]["name"] if skills else None)
         raw, source, cached = fetch_jobs(role.title, top, where)
+        catalogue = catalogue_patterns(self.db.query(Skill).filter(Skill.university_id == self.student.university_id).all())
+        evidence = self.my_skills()
         have = {s["name"] for s in skills if s["level"]}
         demand = {s["name"]: 0 for s in skills}
         generic = {"engineer", "developer", "analyst", "solutions", "specialist", "associate", "senior", "junior"}
@@ -259,17 +266,70 @@ class CareerService:
             # Match = share of the role's skills this job asks for that the student already has.
             score = round(100 * len(matched) / len(asked)) if len(asked) >= 2 or (asked and title_fit) else None
             jobs.append({k: j[k] for k in ("id", "title", "company", "location", "salary", "posted", "url", "source")}
-                        | {"matched": matched, "missing": missing, "match": score, "relevant": relevant, "title_fit": title_fit})
-        jobs.sort(key=lambda x: (not x["relevant"], not x["title_fit"], -len(x["matched"]), -(x["match"] or 0)))
+                        | {"matched": matched, "missing": missing, "match": score, "relevant": relevant, "title_fit": title_fit,
+                           "requirements": extract_requirements(j.get("description", ""), catalogue, evidence)})
+        jobs.sort(key=lexical_job_key)
+        eligible = [job for job in jobs if job["relevant"]] or jobs
+        owned = [
+            (skill.name, "institution_verified" if evidence[skill.id].is_verified else "student_declared")
+            for skill, _ in catalogue.values() if skill.id in evidence
+        ]
+        ranked, ranking = rank_jobs(eligible, owned, settings.CAREER_RELATIONSHIP_RANKING)
         n = len(raw) or 1
         market = sorted([{"skill": k, "jobs": v, "share": round(100 * v / n), "you_have": k in have}
                          for k, v in demand.items()], key=lambda x: -x["jobs"])
         return {"role": role.title, "source": source, "cached": cached, "total": len(raw),
-                "jobs": [j for j in jobs if j["relevant"]][:20] or jobs[:20], "market": market,
+                "jobs": ranked[:20], "market": market, "ranking": ranking,
                 "took_ms": int((time.perf_counter() - t0) * 1000)}
 
+    def roadmap(self, role: CareerRole, where: Optional[str] = None, job_id: Optional[str] = None) -> Dict[str, Any]:
+        skills = self.role_skills(role)
+        target = {"type": "role", "id": role.id, "title": role.title}
+        if job_id is not None:
+            job = next((item for item in self.jobs(role, where)["jobs"] if item["id"] == job_id), None)
+            if job is None:
+                raise HTTPException(status_code=404, detail="Job is unavailable in this career feed.")
+            target = {"type": "job", **{key: job[key] for key in ("id", "title", "source", "posted")}}
+            requirements = job["requirements"]
+        else:
+            requirements = {"required": [], "preferred": [], "unknown": []}
+            for skill in skills:
+                group = "required" if skill["core"] else "preferred"
+                requirements[group].append({
+                    "name": skill["name"], "skill_id": skill["skill_id"],
+                    "evidence": ("institution_verified" if skill["verified"] else "student_declared")
+                    if skill["level"] else None,
+                })
+        evidence = self.my_skills()
+        catalogue = catalogue_patterns(self.db.query(Skill).filter(Skill.university_id == self.student.university_id).all())
+        owned = [
+            (skill.name, "institution_verified" if evidence[skill.id].is_verified else "student_declared")
+            for skill, _ in catalogue.values() if skill.id in evidence
+        ]
+        entries = self.db.query(RecommendationCatalogue).filter(
+            RecommendationCatalogue.university_id == self.student.university_id,
+            RecommendationCatalogue.status == "Active",
+            RecommendationCatalogue.required_skill.is_not(None),
+        ).order_by(RecommendationCatalogue.id).all()
+        return {"target": target, **build_roadmap(requirements, owned, skills if job_id is None else [],
+                                                   catalogue_resources(entries))}
+
     # AI career coach ---------------------------------------------------------
-    def coach(self, role: CareerRole, where: Optional[str] = None) -> Dict[str, Any]:
+    @staticmethod
+    def coach_provider_origin() -> Optional[str]:
+        if not (settings.CAREER_COACH_ALLOW_EGRESS and settings.LLM_PROVIDER == "openai_compatible"
+                and settings.LLM_API_KEY and settings.ASSISTANT_LLM_MODELS.strip()):
+            return None
+        try:
+            url = urlsplit(settings.LLM_BASE_URL or "")
+            if url.scheme != "https" or not url.hostname or url.username or url.password or url.query or url.fragment:
+                return None
+            return f"https://{url.netloc}"
+        except ValueError:
+            return None
+
+    def coach(self, role: CareerRole, where: Optional[str] = None,
+              *, approved_provider: Optional[str] = None) -> Dict[str, Any]:
         from app.services.placement_service import PlacementService  # existing readiness engine
         t0 = time.perf_counter()
         skills = self.role_skills(role)
@@ -283,7 +343,7 @@ class CareerService:
         learn = sorted(gaps, key=lambda g: (-(unlock.get(g["skill"], 0) * 3 + g["jobs"])))[:3]
         try:  # the same score the readiness table shows (self-reported skills count half until verified)
             score = PlacementService.calculate_placement_readiness(self.db, self.student.id, role.id).readiness_score
-        except Exception:
+        except Exception:  # noqa: BLE001 — keep the existing readiness fallback
             score = None
         if score is None:
             core = [s for s in skills if s["core"]] or skills
@@ -298,9 +358,10 @@ class CareerService:
                 + (f"Learn {steps[0]['skill']} next: it appears in {steps[0]['share']}% of the {live['total']} live jobs we found." if steps
                    else "You cover the skills these listings ask for. Start applying and get your skills verified."))
         kind = "template"
-        if settings.LLM_PROVIDER == "openai_compatible" and settings.LLM_API_KEY:
+        origin = self.coach_provider_origin()
+        if origin and origin == approved_provider:
             facts = {"role": role.title, "readiness_percent": round(score), "skills_you_have": sorted(s["name"] for s in skills if s["level"]),
-                     "live_market": live["market"][:8], "jobs_found": live["total"], "learn_next": steps}
+                     "jobs_found": live["total"], "learn_next": steps}
             prompt = ("You are a friendly career coach for a university student in India. Using ONLY these facts, write 2-3 "
                       "short sentences: how ready they are, what is already strong, and the single most valuable skill to "
                       "learn next and why (cite the % of live jobs). No bullet points, no invented numbers.\n\n" + json.dumps(facts))
@@ -308,6 +369,7 @@ class CareerService:
             for model in [m.strip() for m in settings.ASSISTANT_LLM_MODELS.split(",") if m.strip()]:
                 try:
                     r = httpx.post(f"{base}/chat/completions", timeout=settings.ASSISTANT_LLM_TIMEOUT_SECONDS,
+                                   trust_env=False, follow_redirects=False,
                                    headers={"Authorization": f"Bearer {settings.LLM_API_KEY}"},
                                    json={"model": model, "temperature": 0.4, "max_tokens": 220,
                                          "messages": [{"role": "user", "content": prompt}]})
@@ -316,7 +378,7 @@ class CareerService:
                         if out:
                             text, kind = out, "ai"
                             break
-                except Exception:
+                except Exception:  # noqa: BLE001 — try the next configured coach model
                     continue
         return {"role": role.title, "readiness": round(score), "summary": text, "kind": kind, "learn_next": steps,
                 "strengths": strong, "jobs_found": live["total"], "source": live["source"],

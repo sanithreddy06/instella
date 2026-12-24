@@ -16,14 +16,17 @@ sys.path.insert(0, os.path.join(ROOT, "database", "seeds"))
 import pytest
 import seed_all
 
+PASSWORDS = {"admin": "AdminPass123!", "faculty": "FacultyPass123!", "mentor": "MentorPass123!",
+             "placement": "PlacementPass123!", "student": "StudentPass123!"}
+for _role, _password in PASSWORDS.items():
+    os.environ[f"KAMPPRO_TEST_DEMO_{_role.upper()}"] = _password
+os.environ["KAMPPRO_TEST_DEMO_PLATFORM"] = "Platform" + PASSWORDS["admin"].removeprefix("Admin")
 seed_all.main()
 
 from fastapi.testclient import TestClient
 
 from app.main import app
 
-PASSWORDS = {"admin": "AdminPass123!", "faculty": "FacultyPass123!", "mentor": "MentorPass123!",
-             "placement": "PlacementPass123!", "student": "StudentPass123!"}
 # REVA University accounts are named after people; the first account of each role is used in the tests.
 REVA = {"admin": "anitha.rao@reva.in", "faculty": "kavya.menon@reva.in", "mentor": "suresh.hegde@reva.in",
         "placement": "rahul.deshpande@reva.in", "student": "aarav.sharma@reva.in"}

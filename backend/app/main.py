@@ -48,7 +48,7 @@ async def lifespan(_: FastAPI):
         added = add_missing_columns()
         if added:
             log.info("Development schema updated: added %s", ", ".join(added))
-    log.info("KampPro API started (environment=%s, llm=%s, embeddings=%s, email=%s)", settings.ENVIRONMENT,
+    log.info("Instella API started (environment=%s, llm=%s, embeddings=%s, email=%s)", settings.ENVIRONMENT,
              settings.LLM_PROVIDER, settings.EMBEDDING_PROVIDER, settings.EMAIL_PROVIDER)
     retry_task = asyncio.create_task(_email_retry_loop()) if settings.EMAIL_PROVIDER == "smtp" else None
     yield
@@ -68,9 +68,9 @@ async def _email_retry_loop() -> None:
 
 
 app = FastAPI(
-    title="KampPro API",
+    title="Instella API",
     version=settings.VERSION,
-    description="KampPro — University Intelligence. Connected. Multi-tenant API for student analytics, early warning, "
+    description="Instella — One intelligence. An entire institution. Multi-tenant API for student analytics, early warning, "
                 "recommendations, placement readiness, AI assistance and intervention tracking.",
     # The interactive docs and the machine-readable schema are development aids; neither is served in production.
     openapi_url=None if settings.is_production else f"{settings.API_V1_PREFIX}/openapi.json",

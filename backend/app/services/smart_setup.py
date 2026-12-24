@@ -74,7 +74,7 @@ def _rows_from_table(header: List[Any], body) -> List[Dict[str, Any]]:
     for r in body:
         if not any(v not in (None, "") for v in r):
             continue
-        out.append({k: (str(v).strip() if v is not None else "") for k, v in zip(keys, r) if k})
+        out.append({k: (str(v).strip() if v is not None else "") for k, v in zip(keys, r, strict=False) if k})
     return out
 
 
@@ -242,7 +242,7 @@ class SmartSetup:
             return to_create[key]
 
         # 1. departments file (explicit names/HODs win)
-        for src, row, r in T.get("departments", []):
+        for src, _row, r in T.get("departments", []):
             # In a departments table a plain "name" column is the department's name (read as full_name).
             label = (r.get("name") or r.get("full_name") or r.get("department") or r.get("code") or "").strip()
             code = (r.get("code") or (r.get("department") if (r.get("name") or r.get("full_name")) else "") or "").strip()
@@ -344,7 +344,8 @@ class SmartSetup:
             if email in seen_emails or emp in seen_emp:
                 err(src, row, "This teacher appears twice in the upload.")
                 continue
-            seen_emails.add(email); seen_emp.add(emp)
+            seen_emails.add(email)
+            seen_emp.add(emp)
             if ref is None or (not create_departments and not isinstance(ref, Department)):
                 continue
             user = self.db.query(User).filter(User.email == email).first()
@@ -456,7 +457,11 @@ class SmartSetup:
                 self.db.flush()
 
         # 5. mentor allocation
-        alloc = self._allocate(planned_students, mentors_by_dept, apply and allocate_mentors) if allocate_mentors else {"departments": [], "assigned": 0, "unassigned": 0}
+        alloc = (
+            self._allocate(planned_students, mentors_by_dept, apply and allocate_mentors)
+            if allocate_mentors
+            else {"departments": [], "assigned": 0, "unassigned": 0}
+        )
 
         result = {
             "files": got["files"], "unrecognised": got["unknown"],
@@ -540,7 +545,10 @@ def template_workbook() -> bytes:
     wb = openpyxl.Workbook()
     sheets = {
         "Departments": (["code", "department_name", "hod"],
-                        [["CSE", "Computer Science & Engineering", "Dr. Ramesh Kulkarni"], ["ECE", "Electronics & Communication Engineering", "Dr. Padmini Iyengar"]]),
+                        [
+                            ["CSE", "Computer Science & Engineering", "Dr. Ramesh Kulkarni"],
+                            ["ECE", "Electronics & Communication Engineering", "Dr. Padmini Iyengar"],
+                        ]),
         "Subjects": (["course_code", "course_name", "department", "semester", "credits", "type"],
                      [["CS501", "Operating Systems", "CSE", 5, 4, "Theory"], ["EC301", "Signals & Systems", "ECE", 3, 4, "Theory"]]),
         "Teachers": (["employee_id", "full_name", "email", "department", "role", "designation"],

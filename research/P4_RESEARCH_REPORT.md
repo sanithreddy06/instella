@@ -1,4 +1,4 @@
-# KampPro P4 research evaluation
+# Instella P4 research evaluation
 
 ## Research questions
 
@@ -11,7 +11,7 @@
 
 The [frozen dataset](synthetic_universities_v1.json) contains **4 synthetic universities, 40 single-passage documents and 56 labeled questions**. It uses seed `40731`, version `kamp-pro-research-v1` and SHA-256 `f3c63f30399a5776701151e0de284c13643f285b0e6d0a2575dd2a03da2bf8a5`. The generator first assigns institutions to the split, then derives synthetic policy values. Alder is the development institution. Birch, Cedar and Dogwood form the holdout and were not used for tuning. Institutions share question and document templates, with different policy values and desk names. The holdout separates institutions, and its near-identical wording limits generalization.
 
-The corpus covers academic regulations, attendance, examinations, placement, department procedures and student support. Markdown and plain-text documents span four departments and the existing public, signed-in, faculty and admin document levels. Department fields describe the corpus and do not add a permission rule. Student, faculty, placement-officer and admin principals use KampPro's real document scope filters against the synthetic SQLite index. The security suite separately tests mentor and faculty student-assignment rules. Document cases include an inactive attendance predecessor, concurrent conflicting examination guidance, irrelevant context, ambiguity and a restricted document. Labels identify the relevant published chunk using `document#0` and binary relevance grades.
+The corpus covers academic regulations, attendance, examinations, placement, department procedures and student support. Markdown and plain-text documents span four departments and the existing public, signed-in, faculty and admin document levels. Department fields describe the corpus and do not add a permission rule. Student, faculty, placement-officer and admin principals use Instella's real document scope filters against the synthetic SQLite index. The security suite separately tests mentor and faculty student-assignment rules. Document cases include an inactive attendance predecessor, concurrent conflicting examination guidance, irrelevant context, ambiguity and a restricted document. Labels identify the relevant published chunk using `document#0` and binary relevance grades.
 
 The runner uses the P1 chunker and indexing service. It fixes top-k at 5, per-branch candidate limit at 20, RRF constant at 60 and rerank head at 12. The lexical relevance threshold for the legacy scorer is 0.28. The answer stage uses 0.34 term coverage, at most four evidence passages and 650 characters per excerpt. These settings were fixed before held-out measurement. We corrected fixture transport and expected offline labels on the development run before freezing the dataset. No ranking thresholds or labels were changed after viewing the holdout.
 
@@ -70,7 +70,7 @@ No retrieval exceptions occurred in 108 attempts. All 54 hybrid requests fell ba
 
 ## Reproduce
 
-Use KampPro's existing backend and test dependencies. From `backend/`:
+Use Instella's existing backend and test dependencies. From `backend/`:
 
 ```sh
 export PYTHONHASHSEED=0

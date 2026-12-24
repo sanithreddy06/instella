@@ -4,7 +4,7 @@ from app.main import app
 
 client = TestClient(app)
 
-# --- KampPro: the assistant is a private, authenticated feature; AI calls run as the demo student ---
+# --- Instella: the assistant is a private, authenticated feature; AI calls run as the demo student ---
 _ai = TestClient(app)
 _ai_login = _ai.post("/api/v1/auth/login", json={"email": "aarav.sharma@reva.in", "password": "StudentPass123!"})
 _ai.headers.update({"Authorization": f"Bearer {_ai_login.json()['access_token']}"})
@@ -45,7 +45,7 @@ def test_public_general_educational_question():
     assert msg_res.status_code == 200
     data = msg_res.json()
     assert data["role"] == "assistant"
-    # KampPro is not a general-purpose chatbot: with no LLM configured it never invents an answer.
+    # Instella is not a general-purpose chatbot: with no LLM configured it never invents an answer.
     assert data["generation_mode"] == "offline_fallback"
     assert "def " not in data["content"]
     assert data["processing_time_ms"] >= 0

@@ -11,11 +11,11 @@ import type { NotificationInbox } from '../types/api';
 import { getTheme, setTheme } from '../lib/theme';
 import { relTime, ROLE_LABEL } from '../lib/format';
 import { Avatar, cx, IconButton, Menu, MenuItem } from './ui';
-import { KampProMark, KampProWordmark, BRAND } from './brand';
+import { InstellaMark, InstellaWordmark, BRAND } from './brand';
 import { LegalLinks } from './legal';
 import { AssistantLauncher } from './assistant';
 
-export { KampProMark as AcedraMark };
+export { InstellaMark as AcedraMark };
 
 
 /** `match` lists extra path prefixes that keep the item highlighted (pages grouped under one entry); `badge` names a live count. */
@@ -31,7 +31,7 @@ export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
         { to: '/app/support', label: 'Support & alerts', icon: I(LifeBuoy), module: 'risk_identification' },
         { to: '/app/plan', label: 'My plan', icon: I(ListChecks), module: 'recommendations' },
         { to: '/app/career', label: 'Career readiness', icon: I(Compass), module: 'placement_readiness' },
-        { to: '/app/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
+        { to: '/app/assistant', label: 'Instella Assistant', icon: I(Sparkles) },
         { to: '/app/saathi', label: 'Saathi', icon: I(Heart) },
       ] }];
     case 'faculty':
@@ -40,7 +40,7 @@ export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
         { to: '/app/students', label: 'My students', icon: I(Users) },
         { to: '/app/alerts', label: 'Early alerts', icon: I(FlagTriangleRight), module: 'risk_identification' },
         { to: '/app/interventions', label: 'Interventions', icon: I(HeartHandshake), module: 'interventions' },
-        { to: '/app/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
+        { to: '/app/assistant', label: 'Instella Assistant', icon: I(Sparkles) },
       ] }];
     case 'mentor':
       // Mentor: four places. Alerts and support cases share one section (tabs).
@@ -48,7 +48,7 @@ export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
         { to: '/app', label: 'Home', icon: I(LayoutGrid), end: true },
         { to: '/app/students', label: 'My mentees', icon: I(Users) },
         { to: '/app/alerts', label: 'Alerts & support', icon: I(FlagTriangleRight), module: 'risk_identification', match: ['/app/interventions'] },
-        { to: '/app/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
+        { to: '/app/assistant', label: 'Instella Assistant', icon: I(Sparkles) },
       ] }];
     case 'placement_officer':
       return [{ items: [
@@ -57,7 +57,7 @@ export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
         { to: '/app/opportunities', label: 'Opportunities', icon: I(Briefcase), module: 'placement_readiness' },
         { to: '/app/applications', label: 'Applications', icon: I(ClipboardList), module: 'placement_readiness' },
         { to: '/app/roles', label: 'Career roles', icon: I(Network), module: 'placement_readiness' },
-        { to: '/app/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
+        { to: '/app/assistant', label: 'Instella Assistant', icon: I(Sparkles) },
       ] }];
     case 'admin':
       // University administrator: six destinations. Related screens are tabs inside them (see SECTION_TABS):
@@ -67,7 +67,7 @@ export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
         { to: '/app/students', label: 'Students', icon: I(GraduationCap) },
         { to: '/app/alerts', label: 'Alerts & support', icon: I(FlagTriangleRight), module: 'risk_identification', match: ['/app/interventions'] },
         { to: '/app/people', label: 'People', icon: I(Users), match: ['/app/import', '/app/setup'] },
-        { to: '/app/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
+        { to: '/app/assistant', label: 'Instella Assistant', icon: I(Sparkles) },
         { to: '/app/settings', label: 'Settings', icon: I(Settings), match: ['/app/structure', '/app/rules', '/app/catalogue', '/app/documents', '/app/reports', '/app/audit'] },
       ] }];
     default:
@@ -80,7 +80,7 @@ export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
           { to: '/platform/universities', label: 'Universities', icon: I(Building2) },
           { to: '/platform/calendar', label: 'Calendar', icon: I(CalendarDays) },
           { to: '/platform/team', label: 'Team', icon: I(Users) },
-          { to: '/platform/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
+          { to: '/platform/assistant', label: 'Instella Assistant', icon: I(Sparkles) },
           { to: '/platform/audit', label: 'Activity log', icon: I(ScrollText) },
         ] },
       ];
@@ -112,15 +112,15 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <div className="kp-divider border-b border-line px-4 pb-4 pt-5">
         {uni ? (
           <div className="flex items-center gap-2.5">
-            <KampProMark />
+            <InstellaMark />
             <div className="min-w-0 leading-tight">
               <div className="truncate text-[13.5px] font-semibold">{uni.short_name}</div>
               <div className="truncate text-[11.5px] text-muted">on {BRAND.name}</div>
             </div>
           </div>
         ) : (
-          <Link to="/platform" className="block" aria-label="KampPro home">
-            <KampProWordmark size={30} />
+          <Link to="/platform" className="block" aria-label="Instella home">
+            <InstellaWordmark size={30} />
             <div className="kp-brand-sub mt-1.5 pl-[40px] text-[11.5px] text-muted">Super admin console</div>
           </Link>
         )}
@@ -270,7 +270,7 @@ export function AppShell() {
 
 const CRUMB: Record<string, string> = {
   app: 'Home', platform: 'Home', academics: 'Academics', support: 'Support & alerts', plan: 'My plan', career: 'Career readiness',
-  assistant: 'KampPro Assistant', students: 'Students', alerts: 'Early alerts', interventions: 'Support cases', people: 'People',
+  assistant: 'Instella Assistant', students: 'Students', alerts: 'Early alerts', interventions: 'Support cases', people: 'People',
   structure: 'Departments & subjects', import: 'Import marks & attendance', setup: 'Set up university', rules: 'Alert rules', catalogue: 'Recommendations',
   documents: 'Knowledge base', reports: 'Reports', audit: 'Activity log', settings: 'Settings', readiness: 'Student readiness',
   opportunities: 'Opportunities', applications: 'Applications', roles: 'Career roles', enquiries: 'Enquiries',

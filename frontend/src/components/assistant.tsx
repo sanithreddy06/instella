@@ -1,5 +1,5 @@
 /**
- * KampPro Assistant chat. Answers come from `/assistant/ask`: live data and how-to answers are instant, free-form
+ * Instella Assistant chat. Answers come from `/assistant/ask`: live data and how-to answers are instant, free-form
  * questions use the language model. The conversation is kept for this browser tab only (sessionStorage).
  */
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react';
@@ -8,7 +8,7 @@ import { ArrowUp, BookMarked, Check, Copy, Database, Lightbulb, MessageCircle, R
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { cx } from './ui';
-import { KampProMark } from './brand';
+import { InstellaMark } from './brand';
 
 type Kind = 'data' | 'guide' | 'ai' | 'documents' | 'fallback' | 'greeting';
 interface Reply { answer: string; kind: Kind; took_ms: number; links: { label: string; to: string }[]; sources: { title: string; section?: string | null }[] }
@@ -60,7 +60,7 @@ export function ChatMarkdown({ text }: { text: string }) {
 }
 
 /* ------------------------------------------------------------------ the chat */
-export function KampProChat({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
+export function InstellaChat({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
   const { me } = useAuth();
   const store = `kp.assistant.${me?.id ?? 'anon'}`;
   const [msgs, setMsgs] = useState<Msg[]>(() => { try { return JSON.parse(sessionStorage.getItem(store) || '[]'); } catch { return []; } });
@@ -98,9 +98,9 @@ export function KampProChat({ compact = false, onNavigate }: { compact?: boolean
       <div className={cx('min-h-0 flex-1 overflow-y-auto', compact ? 'px-4 py-4' : 'px-5 py-6 sm:px-8')}>
         {!msgs.length ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <KampProMark size={compact ? 44 : 56} />
+            <InstellaMark size={compact ? 44 : 56} />
             <h2 className={cx('mt-4 font-semibold text-ink', compact ? 'text-[16px]' : 'text-[20px]')}>Hi {first}, how can I help?</h2>
-            <p className="mt-1 max-w-sm text-[13px] text-muted">I know your live numbers, who mentors whom, and how everything in KampPro works.</p>
+            <p className="mt-1 max-w-sm text-[13px] text-muted">I know your live numbers, who mentors whom, and how everything in Instella works.</p>
             <div className={cx('mt-5 grid w-full gap-2', compact ? 'grid-cols-1' : 'max-w-xl sm:grid-cols-2')}>
               {suggest.map((s) => (
                 <button key={s} type="button" onClick={() => send(s)}
@@ -116,7 +116,7 @@ export function KampProChat({ compact = false, onNavigate }: { compact?: boolean
               </div>
             ) : (
               <div key={m.id} className="kp-rise flex gap-2.5">
-                <KampProMark size={28} animated={false} className="mt-0.5 shrink-0" />
+                <InstellaMark size={28} animated={false} className="mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className={cx('rounded-2xl rounded-tl-md border px-4 py-3 shadow-card', m.error ? 'border-danger/30 bg-danger-soft' : 'border-line bg-surface')}>
                     <ChatMarkdown text={m.content} />
@@ -145,8 +145,8 @@ export function KampProChat({ compact = false, onNavigate }: { compact?: boolean
             ))}
             {busy && (
               <div className="flex items-center gap-2.5">
-                <KampProMark size={28} animated={false} />
-                <div className="flex gap-1 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3.5 shadow-card" aria-label="KampPro Assistant is typing">
+                <InstellaMark size={28} animated={false} />
+                <div className="flex gap-1 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3.5 shadow-card" aria-label="Instella Assistant is typing">
                   {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-forest/60" style={{ animationDelay: `${d}ms` }} />)}
                 </div>
               </div>
@@ -159,7 +159,7 @@ export function KampProChat({ compact = false, onNavigate }: { compact?: boolean
       <form onSubmit={submit} className={cx('border-t border-line bg-surface', compact ? 'p-3' : 'px-5 py-4 sm:px-8')}>
         <div className={cx('flex items-end gap-2 rounded-2xl border border-line-strong bg-paper p-1.5 pl-3.5 transition focus-within:border-forest focus-within:ring-2 focus-within:ring-forest/15', !compact && 'mx-auto max-w-3xl')}>
           <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} rows={1} maxLength={1000}
-            placeholder="Ask about a student, your alerts, or how to do something…" aria-label="Message KampPro Assistant"
+            placeholder="Ask about a student, your alerts, or how to do something…" aria-label="Message Instella Assistant"
             className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent py-2 text-[13.5px] text-ink outline-none placeholder:text-faint" />
           {!!msgs.length && <button type="button" onClick={() => setMsgs([])} title="New chat" aria-label="New chat" className="flex h-9 w-9 items-center justify-center rounded-xl text-faint hover:bg-sunken hover:text-ink"><RotateCcw size={15} /></button>}
           <button type="submit" disabled={!text.trim() || busy} aria-label="Send"
@@ -172,14 +172,14 @@ export function KampProChat({ compact = false, onNavigate }: { compact?: boolean
 }
 
 /* ------------------------------------------------------------------ full page */
-export function KampProAssistantPage() {
+export function InstellaAssistantPage() {
   return (
     <div className="-mx-4 -mb-10 -mt-6 flex h-[calc(100vh-56px)] flex-col sm:-mx-6 lg:-mx-8">
       <div className="flex items-center gap-3 border-b border-line bg-surface px-5 py-3 sm:px-8">
-        <KampProMark size={30} />
-        <div><h1 className="text-[16px] font-semibold text-ink">KampPro Assistant</h1><p className="text-[12px] text-muted">Live answers about your university, and help with anything in KampPro</p></div>
+        <InstellaMark size={30} />
+        <div><h1 className="text-[16px] font-semibold text-ink">Instella Assistant</h1><p className="text-[12px] text-muted">Live answers about your university, and help with anything in Instella</p></div>
       </div>
-      <div className="min-h-0 flex-1"><KampProChat /></div>
+      <div className="min-h-0 flex-1"><InstellaChat /></div>
     </div>
   );
 }
@@ -196,14 +196,14 @@ export function AssistantLauncher() {
       {open && (
         <div className="animate-in fixed bottom-24 right-4 z-40 flex h-[min(620px,calc(100vh-8rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop sm:right-6">
           <div className="flex items-center gap-2.5 px-4 py-3 text-white" style={{ background: 'linear-gradient(120deg, #0F5A54, #127A71)' }}>
-            <KampProMark size={26} />
-            <div className="min-w-0 flex-1"><div className="text-[14px] font-semibold">KampPro Assistant</div><div className="text-[11.5px] text-white/75">Usually answers instantly</div></div>
+            <InstellaMark size={26} />
+            <div className="min-w-0 flex-1"><div className="text-[14px] font-semibold">Instella Assistant</div><div className="text-[11.5px] text-white/75">Usually answers instantly</div></div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close assistant" className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"><X size={16} /></button>
           </div>
-          <div className="min-h-0 flex-1 bg-paper"><KampProChat compact onNavigate={() => setOpen(false)} /></div>
+          <div className="min-h-0 flex-1 bg-paper"><InstellaChat compact onNavigate={() => setOpen(false)} /></div>
         </div>
       )}
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? 'Close KampPro Assistant' : 'Open KampPro Assistant'} aria-expanded={open}
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? 'Close Instella Assistant' : 'Open Instella Assistant'} aria-expanded={open}
         className="fixed bottom-5 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-pop transition hover:scale-105 sm:right-6"
         style={{ background: 'linear-gradient(135deg, #127A71, #0B4440)' }}>
         {open ? <X size={22} /> : <MessageCircle size={24} />}

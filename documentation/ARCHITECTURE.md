@@ -1,13 +1,13 @@
-# ACEDRA architecture
+# INSTELLA architecture
 
-ACEDRA is one application serving many universities. Each university is a **tenant** with its own configuration,
-users and records. The ACEDRA team (the company operating the platform) works in a separate **platform** workspace.
+INSTELLA is one application serving many universities. Each university is a **tenant** with its own configuration,
+users and records. The INSTELLA team (the company operating the platform) works in a separate **platform** workspace.
 
 ```
                        ┌──────────────────────────── React + Vite (TypeScript, Tailwind) ────────────────────────────┐
  Public website  ───▶  │  /  /enquire  /login  /accept-invitation  /reset-password                                    │
  University users ───▶ │  /app/*       role workspaces: student · faculty · mentor · admin · placement officer        │
- ACEDRA staff ───────▶ │  /platform/*  enquiries · universities · team · grants · audit · email outbox                 │
+ INSTELLA staff ───────▶ │  /platform/*  enquiries · universities · team · grants · audit · email outbox                 │
                        └───────────────────────────────────────┬────────────────────────────────────────────────────┘
                                                                │ /api/v1 (JWT bearer)
                        ┌───────────────────────────────────────▼────────────────────────────────────────────────────┐
@@ -49,14 +49,14 @@ users and records. The ACEDRA team (the company operating the platform) works in
 
 ## Two administration levels
 
-| | Platform (ACEDRA team) | University administrator |
+| | Platform (INSTELLA team) | University administrator |
 |---|---|---|
 | Routes | `/platform/*` | `/tenant/*`, `/users/*`, module admin endpoints |
 | Accounts | `platform_admin`, `platform_employee` (`university_id` is NULL) | `admin` in one university |
-| Can | manage enquiries, create tenants, configure identity, domains, modules and academic structure, assign the primary ACEDRA employee, provision the first administrator, activate or suspend, record data grants | invite users, assign roles, manage departments, mentors, shared access, rules, catalogue, documents, imports, reports, and settings within their authority |
-| Cannot | read student records without a grant | see other universities, use platform routes, change the ACEDRA contact, assign platform roles, change identity, domains or modules |
+| Can | manage enquiries, create tenants, configure identity, domains, modules and academic structure, assign the primary INSTELLA employee, provision the first administrator, activate or suspend, record data grants | invite users, assign roles, manage departments, mentors, shared access, rules, catalogue, documents, imports, reports, and settings within their authority |
+| Cannot | read student records without a grant | see other universities, use platform routes, change the INSTELLA contact, assign platform roles, change identity, domains or modules |
 
-ACEDRA employee permissions are split into **configure** (`tenant.configure`, only for universities they are
+INSTELLA employee permissions are split into **configure** (`tenant.configure`, only for universities they are
 assigned to) and **coordinate** (`tenant.coordinate`: enquiries, notes, provisioning). Student-data access is
 never a standing permission. Each university's primary employee is stored in `universities.primary_employee_id`,
 with full history in `employee_assignments`.
@@ -81,7 +81,7 @@ with full history in `employee_assignments`.
 
 `public/enquiries` → `new` → under review → contacted → meeting scheduled → requirements gathering →
 proposal/agreement (agreement reference and modules recorded) → approved → **create tenant** (sets onboarding,
-seeds default rules and catalogue, assigns the ACEDRA employee, records any ACEDRA-assisted email request as a
+seeds default rules and catalogue, assigns the INSTELLA employee, records any INSTELLA-assisted email request as a
 chargeable provisioning request) → configure → **invite administrator** → **activate** (blocked until the
 checklist is complete; sets the enquiry to active). Rejected and closed are terminal, with reopening to under
 review. Every step writes an `enquiry_activities` row and an audit record.
@@ -99,7 +99,7 @@ review. Every step writes an `enquiry_activities` row and an audit record.
   returns to draft and publishes; every action is audited.
 * Routes: `GET /public/legal[/{type}[/history]]`, `POST /public/contact`; `GET /auth/legal-status`,
   `POST /auth/legal-acceptances`, `accepted_versions` on `POST /auth/invitations/accept`;
-  `/platform/legal-documents` (read: ACEDRA team; write: super administrators) and `/platform/contact-messages`.
+  `/platform/legal-documents` (read: INSTELLA team; write: super administrators) and `/platform/contact-messages`.
 * `api/deps.py::_require_legal_acceptance` returns 428 from the university and platform guards when
   `LEGAL_ACCEPTANCE_ENFORCED` is on and documents are pending.
 * Frontend: `components/legal.tsx` (legal links, cookie banner and preferences dialog, Markdown renderer, the
@@ -115,11 +115,15 @@ review. Every step writes an `enquiry_activities` row and an audit record.
   and the caller's role, then drops passages that do not cover the question's content terms.
 * **Personal mode** grounds answers in `StudentContextService`. Students get only themselves; staff must name a
   student inside their scope.
-* `LLM_PROVIDER` = `openai_compatible` | `anthropic` | `ollama` generates answers from sanitised passages. With
-  `none` (the default), ACEDRA returns extractive passages or a structured summary of verified records, flagged
+* `LLM_PROVIDER` = `openai_compatible` | `anthropic` | `ollama` | `gemini` generates answers from sanitised passages (`gemini` additionally requires `GEMINI_ALLOW_EGRESS=true` and approved document entries). With
+  `none` (the default), INSTELLA returns extractive passages or a structured summary of verified records, flagged
   `generation_mode = "offline_fallback"`. The interface labels it "Offline answer · no language model used".
 * `EMBEDDING_PROVIDER=lexical` is a hashed term-frequency vector: **keyword retrieval, not semantic**. Real
   embeddings are used when an embedding provider is configured; reindex documents after switching provider.
+
+## Career intelligence
+
+The authenticated student Career page selects saved roles or public job listings. Tenant-scoped catalogue matching separates required and preferred skills, unknown requirements, related evidence and verified versus declared skills. Role and job roadmaps turn mapped gaps into local learning objectives, completion criteria and vetted catalogue links. Resume preview is local and returns mentions without saving evidence. The optional career summary uses a separately enabled HTTPS provider only after per-request student approval. The default is the local summary. See the [deployment guide](DEPLOYMENT_GUIDE.md) and [research index](../research/README.md).
 
 ## Backend layout and conventions
 

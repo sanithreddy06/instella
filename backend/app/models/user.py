@@ -17,7 +17,7 @@ class UserRole(str, enum.Enum):
 
 
 class PlatformRole(str, enum.Enum):
-    """KampPro internal team roles. Platform users have university_id = NULL."""
+    """Instella internal team roles. Platform users have university_id = NULL."""
     SUPER_ADMIN = "platform_admin"
     EMPLOYEE = "platform_employee"
 

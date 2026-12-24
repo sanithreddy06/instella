@@ -65,7 +65,7 @@ function HowItWorks() {
   return (
     <section className="mb-6 rounded-xl border border-forest/20 bg-forest-soft/50 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-forest"><Lightbulb size={15} />How a university joins KampPro</h2>
+        <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-forest"><Lightbulb size={15} />How a university joins Instella</h2>
         <button type="button" aria-label="Hide this guide" onClick={() => { setHidden(true); try { localStorage.setItem(GUIDE_KEY, '1'); } catch { /* storage unavailable */ } }}
           className="rounded p-1 text-muted hover:bg-surface hover:text-ink"><X size={14} /></button>
       </div>
@@ -122,7 +122,7 @@ export function PlatformOverview() {
             <ActionCard to="/platform/onboarding?step=live" tone="violet" icon={<PartyPopper size={18} />} value={readyToLaunch}
               label="Ready to go live" hint="Everything done but the switch" />
             <ActionCard to="/platform/universities" tone="green" icon={<Building2 size={18} />} value={x.tenants_by_status?.active || 0}
-              label="Live universities" hint="Using KampPro today" />
+              label="Live universities" hint="Using Instella today" />
           </div>
 
           <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_1fr]">
@@ -159,7 +159,7 @@ export function PlatformOverview() {
           </div>
 
           <p className="flex items-center gap-1.5 text-[12.5px] text-muted"><ShieldCheck size={14} className="text-forest" />
-            KampPro staff see counts only. Student records stay private to each university.</p>
+            Instella staff see counts only. Student records stay private to each university.</p>
         </div>
       )}</Async>
     </div>
@@ -191,7 +191,7 @@ export function EnquiriesPage() {
   return (
     <div>
       <SectionTabs section="onboarding" />
-      <PageHeader title="Enquiries" lede="Universities that asked about KampPro through the website. Click a row to call them, log notes and move them forward." />
+      <PageHeader title="Enquiries" lede="Universities that asked about Instella through the website. Click a row to call them, log notes and move them forward." />
       <Panel padded={false}>
         <Toolbar>
           <SearchInput value={search} onChange={setSearch} placeholder="Search institution, reference or contact" className="w-full sm:w-80" />
@@ -263,8 +263,8 @@ export function EnquiryDetailPage() {
             </Panel>
             <Panel title="Student email accounts">
               {x.email_provisioning === 'rio_assisted' ? (
-                <Notice tone="attention" title={`KampPro-assisted creation requested for ${x.accounts_required?.toLocaleString('en-IN') ?? '—'} accounts`}>
-                  Additional chargeable service.{x.email_service_estimate ? ` Indicative estimate ₹${x.email_service_estimate.estimated_total_inr_per_year?.toLocaleString('en-IN')} per year.` : ''} Mailboxes are not created by KampPro automatically.
+                <Notice tone="attention" title={`Instella-assisted creation requested for ${x.accounts_required?.toLocaleString('en-IN') ?? '—'} accounts`}>
+                  Additional chargeable service.{x.email_service_estimate ? ` Indicative estimate ₹${x.email_service_estimate.estimated_total_inr_per_year?.toLocaleString('en-IN')} per year.` : ''} Mailboxes are not created by Instella automatically.
                 </Notice>
               ) : <p className="text-[13px]">The university will provide existing institutional addresses{x.has_student_emails ? '' : ' (they indicated students do not yet have addresses)'}.</p>}
             </Panel>
@@ -310,7 +310,7 @@ export function EnquiryDetailPage() {
           <Dialog open onClose={() => setAgreement(null)} title="Record service agreement" footer={<><Button onClick={() => setAgreement(null)}>Cancel</Button>
             <Button variant="primary" disabled={agreement.reference.length < 3 || !agreement.agreed_modules.length} onClick={async () => { if (await run(() => api.post(`/platform/enquiries/${id}/agreement`, agreement), 'Agreement recorded')) setAgreement(null); }}>Save agreement</Button></>}>
             <div className="space-y-4">
-              <Field label="Agreement reference"><Input value={agreement.reference} onChange={(ev) => setAgreement({ ...agreement, reference: ev.target.value })} placeholder="e.g. KampPro-SA-2026-014" /></Field>
+              <Field label="Agreement reference"><Input value={agreement.reference} onChange={(ev) => setAgreement({ ...agreement, reference: ev.target.value })} placeholder="e.g. Instella-SA-2026-014" /></Field>
               <div><span className="label mb-2 block">Agreed modules</span><div className="space-y-2">{Object.entries(MODULES).map(([k, m]) => (
                 <Checkbox key={k} label={m.name} checked={agreement.agreed_modules.includes(k)} onChange={(c) => setAgreement({ ...agreement, agreed_modules: c ? [...agreement.agreed_modules, k] : agreement.agreed_modules.filter((v: string) => v !== k) })} />
               ))}</div></div>
@@ -319,14 +319,14 @@ export function EnquiryDetailPage() {
           </Dialog>
         )}
         {tenant && (
-          <Dialog open onClose={() => setTenant(null)} title="Create university workspace" description="Creates the tenant with the agreed modules, default rules and catalogue, and assigns the dedicated KampPro employee."
+          <Dialog open onClose={() => setTenant(null)} title="Create university workspace" description="Creates the tenant with the agreed modules, default rules and catalogue, and assigns the dedicated Instella employee."
             footer={<><Button onClick={() => setTenant(null)}>Cancel</Button><Button variant="primary" disabled={!tenant.short_name || !tenant.slug || !tenant.primary_employee_id}
               onClick={async () => { try { const u = await api.post<UniversitySummary>(`/platform/enquiries/${id}/create-tenant`, { short_name: tenant.short_name, slug: tenant.slug, domains: tenant.domain ? [tenant.domain] : [], primary_employee_id: Number(tenant.primary_employee_id) }); toast('Workspace created'); nav(`/platform/universities/${u.id}`); } catch (er) { toast(errorMessage(er), 'error'); } }}>Create workspace</Button></>}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Short name"><Input value={tenant.short_name} onChange={(ev) => setTenant({ ...tenant, short_name: ev.target.value, slug: tenant.slug || ev.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-') })} /></Field>
               <Field label="Workspace slug" hint="Lowercase letters, digits and hyphens"><Input value={tenant.slug} onChange={(ev) => setTenant({ ...tenant, slug: ev.target.value.toLowerCase() })} /></Field>
               <Field label="Primary email domain"><Input value={tenant.domain} onChange={(ev) => setTenant({ ...tenant, domain: ev.target.value })} /></Field>
-              <Field label="Dedicated KampPro employee"><Select value={tenant.primary_employee_id} onChange={(ev) => setTenant({ ...tenant, primary_employee_id: ev.target.value })}><option value="">Choose…</option>{team.data?.filter((t) => t.is_active).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}</Select></Field>
+              <Field label="Dedicated Instella employee"><Select value={tenant.primary_employee_id} onChange={(ev) => setTenant({ ...tenant, primary_employee_id: ev.target.value })}><option value="">Choose…</option>{team.data?.filter((t) => t.is_active).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}</Select></Field>
             </div>
           </Dialog>
         )}
@@ -340,7 +340,7 @@ export function UniversitiesPage() {
   const list = useApi<UniversitySummary[]>('/platform/universities');
   return (
     <div>
-      <PageHeader title="Universities" lede="Every university on KampPro. Each one is its own private workspace. Click a card to manage it."
+      <PageHeader title="Universities" lede="Every university on Instella. Each one is its own private workspace. Click a card to manage it."
         actions={<Link to="/platform/onboarding/new"><Button variant="primary" icon={<Plus size={15} />}>Onboard a university</Button></Link>} />
       <Async state={list}>{(rows) => <UniversityCards list={rows} showFilter />}</Async>
     </div>
@@ -447,9 +447,9 @@ export function UniversityDetailPage() {
     <Async state={u}>{(x) => (
       <div>
         <PageHeader meta={<span className="inline-flex items-center gap-2"><StatusBadge status={x.status} />{x.is_synthetic && <Badge>Synthetic demo data</Badge>}<span>{x.slug}</span></span>} title={x.name}
-          lede={x.primary_employee ? `Dedicated KampPro contact: ${x.primary_employee.full_name}` : 'No dedicated KampPro contact assigned'}
+          lede={x.primary_employee ? `Dedicated Instella contact: ${x.primary_employee.full_name}` : 'No dedicated Instella contact assigned'}
           actions={isAdmin && <StatusActions x={x} run={run} />} />
-        <Tabs value={tab} onChange={setTab} className="mb-5" tabs={[{ id: 'setup', label: 'Overview' }, { id: 'config', label: 'Settings' }, { id: 'team', label: 'KampPro contact' }]} />
+        <Tabs value={tab} onChange={setTab} className="mb-5" tabs={[{ id: 'setup', label: 'Overview' }, { id: 'config', label: 'Settings' }, { id: 'team', label: 'Instella contact' }]} />
         {tab === 'setup' && <SetupTab x={x} run={run} />}
         {tab === 'config' && <ConfigTab x={x} run={run} />}
         {tab === 'team' && <TeamTab x={x} team={team.data || []} run={run} isAdmin={isAdmin} />}
@@ -509,7 +509,7 @@ function SetupTab({ x, run }: { x: UniversityDetail; run: RunAction }) {
           <Button className="mt-3" variant="primary" disabled={!admin.email || admin.full_name.length < 2}
             onClick={async () => { let res: unknown = null; const email = admin.email; if (await run(async () => { res = await api.post(`/platform/universities/${x.id}/admins`, admin); return res; }, 'Invitation sent to the administrator')) { setAdmin({ email: '', full_name: '', title: '' }); setInvite(inviteFrom(email, res)); } }}>Invite administrator</Button>
         </Panel>
-        <Panel title="Accounts in this workspace" description="Counts only — KampPro staff don’t see individual student records.">
+        <Panel title="Accounts in this workspace" description="Counts only — Instella staff don’t see individual student records.">
           <div className="flex flex-wrap gap-x-8 gap-y-2">{['admin', 'faculty', 'mentor', 'placement_officer', 'student'].map((r) => <Stat key={r} label={titleCase(r)} value={x.user_counts?.[r] || 0} />)}</div>
         </Panel>
       </div>
@@ -567,7 +567,7 @@ function ConfigTab({ x, run }: { x: UniversityDetail; run: RunAction }) {
           <div className="mt-4"><Checkbox label="Require an approved domain for every invitation" checked={f.enforce_email_domains} onChange={(v) => setF({ ...f, enforce_email_domains: v })} /></div>
         </Panel>
         <Panel title="Student email accounts">
-          <Select value={f.student_email_mode} onChange={(e) => setF({ ...f, student_email_mode: e.target.value })} aria-label="Student email mode"><option value="existing">University provides existing addresses</option><option value="rio_assisted">KampPro-assisted creation (additional service)</option></Select>
+          <Select value={f.student_email_mode} onChange={(e) => setF({ ...f, student_email_mode: e.target.value })} aria-label="Student email mode"><option value="existing">University provides existing addresses</option><option value="rio_assisted">Instella-assisted creation (additional service)</option></Select>
         </Panel>
       </div>
     </div>
@@ -578,7 +578,7 @@ function TeamTab({ x, team, run, isAdmin }: { x: UniversityDetail; team: Platfor
   const [emp, setEmp] = useState(''); const [notes, setNotes] = useState('');
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-      <Panel title="Dedicated KampPro employee" description="The university’s point of contact for onboarding, requirements and changes. Assignment grants configuration — never student-record — access.">
+      <Panel title="Dedicated Instella employee" description="The university’s point of contact for onboarding, requirements and changes. Assignment grants configuration — never student-record — access.">
         {x.primary_employee ? <KeyValues cols={1} items={[['Name', x.primary_employee.full_name], ['Role', x.primary_employee.title], ['Email', x.primary_employee.email], ['Phone', x.primary_employee.phone]]} /> : <Notice tone="attention">No dedicated employee assigned.</Notice>}
         {isAdmin && (
           <div className="mt-5 space-y-3 border-t border-line pt-4">
@@ -616,7 +616,7 @@ export function TeamPage() {
   };
   return (
     <div>
-      <PageHeader title="KampPro team" lede="Internal staff and their permissions. Configuration and coordination are separate permissions; student-data access is never a standing permission."
+      <PageHeader title="Instella team" lede="Internal staff and their permissions. Configuration and coordination are separate permissions; student-data access is never a standing permission."
         actions={isAdmin && <Button variant="primary" icon={<Plus size={14} />} onClick={() => setOpen(true)}>Invite team member</Button>} />
       <Panel padded={false}>
         <Async state={team}>{(rows) => <DataTable rows={rows} columns={[
@@ -632,7 +632,7 @@ export function TeamPage() {
         ]} />}</Async>
       </Panel>
       <InviteLinkDialog invite={invite} onClose={() => setInvite(null)} />
-      <Dialog open={open} onClose={() => setOpen(false)} title="Invite a KampPro team member" footer={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" disabled={!f.email || f.full_name.length < 2} onClick={save}>Send invitation</Button></>}>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Invite an Instella team member" footer={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" disabled={!f.email || f.full_name.length < 2} onClick={save}>Send invitation</Button></>}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Full name" className="sm:col-span-2"><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
           <Field label="Email" className="sm:col-span-2"><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
@@ -651,7 +651,7 @@ export function OutboxPage() {
   const [open, setOpen] = useState<OutboxMessage | null>(null);
   return (
     <div>
-      <PageHeader title="Emails sent" lede="Every email KampPro sends: invitations, password resets and replies to enquiries." />
+      <PageHeader title="Emails sent" lede="Every email Instella sends: invitations, password resets and replies to enquiries." />
       <Async state={o}>{(d) => (
         <>
           <div className="mb-5"><Notice tone={d.provider === 'log' ? 'attention' : 'info'} title={d.provider === 'log' ? 'Test mode: emails are saved here instead of being delivered' : `Delivered through ${d.provider.toUpperCase()}`}>

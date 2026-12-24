@@ -1,7 +1,6 @@
-# Research index
+# Instella research index
 
-- [P4 retrieval, grounding, security, and scale](P4_RESEARCH_REPORT.md) contains the synthetic evaluation protocol and reproduction commands.
-- [P5A explainable student intelligence](P5A_STUDENT_RISK_REPORT.md) contains the dataset method, model comparisons, and reproduction commands.
-- [Synthetic university corpus](synthetic_universities_v1.json) and [structured results](results/) preserve the research fixtures and measured outputs.
-- [Human review template](human_review_template.csv) provides a blank rubric sheet.
-- [Engineering handoff](../KAMPPRO_CONTEXT.md) records milestone history and verification scope.
+- [Campus retrieval, grounding and security](P4_RESEARCH_REPORT.md) covers synthetic document retrieval, scripted grounding checks and SQLite scale. The experiment does not measure live Gemini or production latency.
+- [Student risk evaluation](P5A_STUDENT_RISK_REPORT.md) covers rules and trained models on disjoint synthetic cohorts. The experimental model is a gated preview. Operational alerts use rules.
+- [Career workflow evaluation](P5B_CAREER_WORKFLOW_REPORT.md) covers synthetic resume extraction, lexical and curated relationship ranking, and roadmap priorities. The relationship graph uses fixed rules and the rankings reuse labeled examples.
+- [Machine-readable results](results/) contain measurements and fixed artifacts.

@@ -1,0 +1,59 @@
+{
+  "fixture": "career-workflow-v1",
+  "sha256": "599ae11a6710156d673a1d88b68604f0d9f056ec290ab427bc699a06331cb703",
+  "environment": {
+    "python": "3.14.8",
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "resume": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "true_positives": 8,
+    "predicted": 8,
+    "expected": 8,
+    "samples": 400,
+    "p50_ms": 2.4686664692126215,
+    "p95_ms": 2.977917087264359
+  },
+  "requirements": {
+    "exact_cases": 32,
+    "cases": 32,
+    "samples": 3200,
+    "p50_ms": 0.004875008016824722,
+    "p95_ms": 0.0076249707490205765
+  },
+  "roadmap": {
+    "correct_priority_cases": 32,
+    "cases": 32,
+    "samples": 3200,
+    "p50_ms": 0.005625071935355663,
+    "p95_ms": 0.009832903742790222
+  },
+  "explanations": {
+    "valid": 32,
+    "evaluated": 32
+  },
+  "ranking": {
+    "lexical": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 0.896582950947632,
+      "precision_at_5": 0.6,
+      "consistent_runs": 400,
+      "samples": 400,
+      "p50_ms": 0.0007919734343886375,
+      "p95_ms": 0.0008749775588512421
+    },
+    "relationships": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 0.9737497505307544,
+      "precision_at_5": 0.6,
+      "consistent_runs": 400,
+      "samples": 400,
+      "p50_ms": 0.03541703335940838,
+      "p95_ms": 0.04091602750122547
+    }
+  }
+}

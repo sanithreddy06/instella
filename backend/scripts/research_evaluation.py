@@ -20,8 +20,6 @@ from unittest.mock import patch
 
 import httpx
 from fastapi import HTTPException
-from scripts.benchmark_retrieval import overlap_proxy
-from scripts.research_dataset import DATASET, ROOT, SEED, build_dataset
 from sqlalchemy import create_engine, func
 from sqlalchemy.orm import Session
 
@@ -35,6 +33,8 @@ from app.services.embedding_service import LEXICAL_PROFILE, EmbeddingService
 from app.services.grounded_generation import answer_from_evidence, gemini_configured
 from app.services.hybrid_search import chunk_item
 from app.services.retrieval import fuse_candidates, keyword_candidates, rerank_candidates, vector_candidates
+from scripts.benchmark_retrieval import overlap_proxy
+from scripts.research_dataset import DATASET, ROOT, SEED, build_dataset
 
 LIMIT, TOP_K, RRF_CONSTANT, RERANK_LIMIT = 20, 5, 60, 12
 RESULTS = ROOT / "research" / "results"

@@ -1,13 +1,13 @@
 #!/bin/bash
 # ==============================================================================
-# Build a clean ACEDRA release directory and archive from the committed state of the repository.
+# Build a clean INSTELLA release directory and archive from the committed state of the repository.
 #
 #   ./scripts/make_release.sh [version]        (default: the VERSION in backend/app/core/config.py)
 #
 # Output (in ./release, which is git-ignored):
-#   release/acedra-<version>/            the release tree
-#   release/acedra-<version>/MANIFEST.txt   every file with its SHA-256
-#   release/acedra-<version>.tar.gz      the same tree as one archive, plus its .sha256
+#   release/instella-<version>/            the release tree
+#   release/instella-<version>/MANIFEST.txt   every file with its SHA-256
+#   release/instella-<version>.tar.gz      the same tree as one archive, plus its .sha256
 #
 # Only files tracked by Git are included, so nothing ignored can leak in: no .git, databases, backups,
 # recovery archives, caches, node_modules, .env files, TLS material or .DS_Store. The v0.1 documentation
@@ -23,7 +23,7 @@ if [ -n "$(git status --porcelain)" ]; then
     exit 1
 fi
 
-NAME="acedra-$VERSION"
+NAME="instella-$VERSION"
 OUT="release/$NAME"
 mkdir -p release
 if [ -e "$OUT" ] || [ -e "release/$NAME.tar.gz" ]; then
@@ -44,7 +44,7 @@ if [ -n "$FORBIDDEN" ]; then
 fi
 
 {
-    echo "ACEDRA $VERSION"
+    echo "INSTELLA $VERSION"
     echo "Commit: $(git rev-parse HEAD)"
     echo "Built:  $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo

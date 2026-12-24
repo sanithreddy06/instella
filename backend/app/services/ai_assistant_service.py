@@ -432,7 +432,7 @@ class AIAssistantService:
         title: Optional[str] = "New Conversation",
     ) -> Conversation:
         if user is None:
-            raise HTTPException(status_code=401, detail="Sign in to use the KampPro assistant.")
+            raise HTTPException(status_code=401, detail="Sign in to use the Instella assistant.")
         new_session_id = str(uuid.uuid4())  # never adopt a client-supplied id (prevents session hijack)
         conv = Conversation(
             session_id=new_session_id,

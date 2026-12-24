@@ -3,6 +3,7 @@ import json
 import sys
 
 import pytest
+
 from scripts.research_dataset import DATASET, build_dataset
 from scripts.research_evaluation import main, rank_metrics
 

@@ -1,4 +1,4 @@
-> **Archived — prototype v0.1 (historical).** This document describes the retired single-institution prototype and is not current ACEDRA documentation. Current documentation is one folder up, in `documentation/`.
+> **Archived — prototype v0.1 (historical).** This document describes the retired single-institution prototype and is not current INSTELLA documentation. Current documentation is one folder up, in `documentation/`.
 
 # MODULE 2 — AI-ASSISTED RISK IDENTIFICATION & EARLY WARNING SYSTEM
 
@@ -103,7 +103,7 @@ When early warnings with `CRITICAL` or `HIGH` severities are triggered or escala
 
 ## 7. Testing & Verification Matrix
 
-The test suite in [`backend/tests/test_risk_intelligence.py`](file:///Users/sanith/Documents/RIO/RIO Prototype v0.1/backend/tests/test_risk_intelligence.py) verifies:
+The test suite in `backend/tests/test_risk_intelligence.py` verifies:
 
 | Test Case | Verified Behavior | Status |
 | :--- | :--- | :---: |

@@ -194,7 +194,7 @@ def _validate_selection(output: ProviderOutput, units: dict, passages: dict, que
 
 def blocked_question(question: str) -> GroundedAnswer | None:
     if LLMService.detect_prompt_injection(question):
-        return GroundedAnswer("**Security Notice**: KampPro can answer only from authorized university documents.")
+        return GroundedAnswer("**Security Notice**: Instella can answer only from authorized university documents.")
     if _SENSITIVE.search(question):
         return GroundedAnswer("This question may contain personal information. Use Academic records for personal questions.")
     return None

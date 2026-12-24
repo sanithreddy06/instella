@@ -1,6 +1,7 @@
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_active_user, require_role
@@ -368,15 +369,11 @@ def mark_notification_read(
 
 
 # --- Mentor-raised alerts ---------------------------------------------------------------------------
-from pydantic import BaseModel as _BaseModel  # noqa: E402
-from pydantic import Field as _Field
-
-
-class MentorAlertIn(_BaseModel):
+class MentorAlertIn(BaseModel):
     student_id: int
     subject_id: Optional[int] = None
     severity: Optional[str] = None  # defaults from the attendance: below the condonation floor is critical
-    message: str = _Field(..., min_length=5, max_length=1500)
+    message: str = Field(..., min_length=5, max_length=1500)
 
 
 @router.get("/attendance-watch")

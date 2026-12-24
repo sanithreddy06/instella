@@ -1,4 +1,4 @@
-# KampPro research handoff
+# Instella research handoff
 
 ## Status
 
@@ -27,7 +27,7 @@ P0 through P4 are complete. P5A added a read-only student advisory, an explicitl
 - `backend/app/services/ai_assistant_service.py` requires an active principal and matching tenant, user and role session scope. A shared SQL policy filters by document tenant, active status and the existing permission matrix. Retrieval also checks the chunk tenant, then removes the vector from its returned payload.
 - `backend/app/api/v1/ai_assistant.py` uses the shared policy for document list and detail, diagnostic search, conversation detail, previews, and outgoing message and SSE views. An answer with an unavailable source is replaced with an access notice and its citations are withheld. Restricted turns are excluded from provider history. New generated follow-ups retain internal document IDs for sources inherited from earlier turns.
 - `backend/app/services/kamppro_assistant.py` passes the authenticated principal to shared retrieval and forwards only client-supplied user turns to the model. Client-supplied assistant turns lack trusted source IDs for reauthorization.
-- `backend/tests/test_multitenancy_and_roles.py` and `backend/tests/test_conversational_ai.py` cover all five campus roles, cross-tenant and inactive documents, filtering before limits and ranking, diagnostics, both prompt paths, citation revocation, previews, and follow-up history and SSE. `KAMPPRO_CONTEXT.md` records the milestone.
+- `backend/tests/test_multitenancy_and_roles.py` and `backend/tests/test_conversational_ai.py` cover all five campus roles, cross-tenant and inactive documents, filtering before limits and ranking, diagnostics, both prompt paths, citation revocation, previews, and follow-up history and SSE. `INSTELLA_CONTEXT.md` records the milestone.
 
 ## P0 verification
 
@@ -47,7 +47,7 @@ Department ACL rows still need an explicit enforcement and compatibility decisio
 - `backend/app/services/ai_assistant_service.py` prepares embeddings before publication, changes the current generation only if the prior generation still matches, and atomically inserts new chunks and removes superseded chunks. A competing rebuild returns 409. Shared SQL filters cover tenant, active status, role, and current generation before either detail or ranking reads chunk content. Failed extraction or embedding leaves published content available.
 - `backend/app/services/embedding_service.py`, `backend/app/core/config.py`, `docker-compose.yml`, and `docker-compose.prod.yml` use a provider/model/revision/dimension profile. The local default remains lexical hashing v1. A compatible local OpenAI-style or Ollama service can provide BGE-small-en-v1.5 vectors at 384 dimensions. Set `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_MODEL_REVISION`, `EMBEDDING_DIMENSIONS`, and the provider endpoint as applicable. Revision is an operator-declared pinned artifact identity. Non-loopback endpoints also require `EMBEDDING_ALLOW_REMOTE=true`. Proxies and redirects are disabled for embedding calls. A mixed, incomplete, malformed or unavailable semantic index falls back to one local lexical space for the full authorized corpus. Index writes with an explicitly configured but failing provider return 503.
 - `backend/app/schemas/ai_assistant.py`, `backend/app/api/v1/ai_assistant.py`, `backend/app/services/llm_service.py`, and `backend/app/services/kamppro_assistant.py` expose versioned locators in authorized responses and citations. New non-PDF citations omit page numbers. Access revocation still applies through P0.
-- `backend/tests/test_document_provenance.py` adds synthetic parser, reindex, concurrent publication, stale-generation, citation, and embedding tests. `backend/scripts/benchmark_retrieval.py` contains the synthetic labeled corpus and repeatable benchmark. `KAMPPRO_CONTEXT.md` records the milestone.
+- `backend/tests/test_document_provenance.py` adds synthetic parser, reindex, concurrent publication, stale-generation, citation, and embedding tests. `backend/scripts/benchmark_retrieval.py` contains the synthetic labeled corpus and repeatable benchmark. `INSTELLA_CONTEXT.md` records the milestone.
 
 ## P1 measured baselines and verification
 
@@ -237,3 +237,254 @@ The current P0–P5B resume-preview tree was staged on top of the existing GitHu
 Publication verification: 224 tests passed on disposable SQLite, SQLite migrations reached head, and frontend typecheck, lint and build passed. Backend Ruff reported 21 findings outside the cleanup scope. The staged filename and credential-pattern review and the existing history scanner found no credential matches requiring removal. This is a heuristic review. History was preserved, so older public revisions may still contain previously published files. No production database or deployment was verified.
 
 The source publication commit was pushed to GitHub main by fast-forward. This follow-up preserves the previously tracked executable bits for launch and maintenance scripts. The local workspace and safety archive were retained.
+
+Verified GitHub main at 721f17c0abf035ece2b9009b263386265856f2c1 against both the remote ref and the fetched tree.
+
+## P5B Task 1 — Shared skill normalization and structured job requirements
+
+`backend/app/services/skill_normalization.py` now owns exact alias and tenant catalogue matching. `resume_preview.py` reuses it, retaining transient `resume_preview` provenance. `job_requirements.py` classifies explicit requirement headings and qualifiers, deduplicates mapped IDs, and returns unclassified or unmatched fragments under `unknown`. Required wins when the same ID appears in both groups. `career_service.py` adds the structured `requirements` field to job results and labels evidence from the student's exact catalogue ID as declared, institutionally verified, or absent. It retains the existing broad lexical ranker separately, provider source and posting timestamps, and feed cache behavior. No new writes, resume egress, schema changes or frontend changes were introduced.
+
+Limits: the parser uses English lexical cues and provider-supplied descriptions. Plain text without cues, ambiguous clauses, and unmapped fragments need review. It neither resolves alternatives as satisfied requirements nor transfers verification between catalogue IDs. The existing ranking continues to use its legacy lexical heuristics. No semantic ranking or roadmap was implemented.
+
+Verification and regression cases live in `backend/tests/test_job_requirements.py`, alongside the existing resume, placement, recommendation, multitenancy and production-hardening suites. The next task is a separately configurable semantic ranking experiment in the existing career service with lexical fallback, fixed labeled synthetic job fixtures and explainable evidence-based scoring.
+
+Final focused run on disposable SQLite: 67 passed, 0 failed, 18 warnings. Targeted Ruff passed for the new extraction, normalization and test files and the updated resume preview. The existing career service still reports five pre-existing Ruff findings in its lexical loop and broad exception handlers. No live providers were called. No commit or push was made.
+
+## P5B Task 2 — Explainable job reranking
+
+`backend/app/core/config.py` adds `CAREER_RELATIONSHIP_RANKING`, off by default. `backend/app/services/career_ranking.py` reranks the existing eligible pool with a small curated local skill-relationship graph. It uses Task 1 catalogue identities and the saved student's evidence. Each required skill has two possible points and each preferred skill has one. Verified exact evidence earns full credit and unverified exact evidence earns half. Related evidence earns one quarter of the equivalent exact credit, marked as related and never treated as requirement satisfaction. Unknown text stays in `requirements.unknown`. The score is a normalized heuristic. It does not affect eligibility or placement readiness.
+
+`backend/app/services/career_service.py` retains provider queries, cache, source fields and legacy relevance filtering. Disabled, empty, failed, unusable or entirely zero-score ranking preserves the lexical order. Equal scores preserve lexical order and unscorable listings keep their slots. No learned model, external requests for ranking, resume egress, schema or frontend changes were introduced.
+
+Offline benchmark: run `python -m scripts.benchmark_career_ranking` from `backend/`. The runner contains four frozen synthetic profiles and eight postings with graded labels. `research/results/career_ranking_v1.json` reports lexical versus relationship Precision@5 .600/.600, Recall@5 1.000/1.000, nDCG@5 .897/.974. Each strategy repeated 400 identical orders, and 32 relationship explanations reconciled with their scores. Incremental reranking p50/p95 was about .035/.038 ms, excluding extraction, baseline ranking, database and providers. This is a small curated smoke test, with no learned semantic model inference or evidence of generalization.
+
+Next P5B task: implement a structured, evidence-aware career roadmap in the existing coach workflow, using role requirements and vetted catalogue resources, with measurable milestones and regression coverage. Roadmaps have not started.
+
+Verification: 53 tests passed, 0 failed, 18 warnings on disposable SQLite across career ranking, requirements, resume preview, placement, recommendations and tenancy. Targeted Ruff passed for the ranking module, config, two career test files and benchmark. Existing career service lint findings were left as-is. No frontend files were changed. No commit or push was made.
+
+## P5B Task 3 — Evidence-aware career roadmaps
+
+`GET /api/v1/career/coach/roadmap` extends the existing coach API using the same tenant, module, role and student guards. It accepts the selected `role_id` (or the student's existing default) and optionally `job_id` from that role's current jobs response. Role roadmaps require no provider calls. Job roadmaps reuse the existing public listing query and cache, with no resume or student records sent. The roadmap never uses an LLM or writes a plan, progress, or skills.
+
+`backend/app/api/v1/career.py` exposes the route. `backend/app/services/career_service.py` uses the same role skills, saved skill evidence, tenant catalogue normalization and job requirements as existing workflows. `backend/app/services/career_roadmap.py` uses the relationship matcher to separate exact, related and missing skills and show verification status. Ordered objectives cover required gaps before preferred gaps, including exact role matches below the required level. They give a work sample and measurable checks. Unknown requirements remain visible and produce no objectives. Links come from active, exact-skill, same-tenant catalogue entries with no eligibility conditions, and missing links leave the work sample usable on its own. Existing coach response, placement readiness and recommendation persistence remain unchanged.
+
+`backend/tests/test_career_roadmap.py` covers complete and sparse profiles, mandatory and optional gaps, related versus exact matches, verified and declared evidence, safe resource selection, deterministic ordering, job selection and tenant isolation. Existing resume-preview tests verify that mentions are not saved. No frontend files changed. The current Career page does not display roadmaps.
+
+Limitations: job roadmaps only accept jobs currently returned by the role feed (including its existing cache and result limits). The parser may leave requirements unclassified. Work samples use generic, skill-specific instructions, and catalogue links are checked structurally but not fetched or independently verified. There is no progress tracking. Exact next task: P5B evaluation of extraction, ranking and roadmap quality on frozen synthetic fixtures. No evaluation or release preparation started.
+
+Verification: disposable SQLite focused run 57 passed, 0 failed, 18 warnings. Full backend run 237 passed, 0 failed, 18 warnings. Targeted Ruff passed for the roadmap module, route and tests. The career service retains five pre-existing lint findings. No frontend files changed, so TypeScript was not rerun. No commit or push was made.
+
+## P5B Task 4 — Career workflow integration, evaluation and security review
+
+The student-only Career page at `/app/career` now has a **Roadmap** tab. The active saved role supplies the role target, and **View job roadmap** selects a listing directly from **Live jobs** using the current role and location. The page calls the existing authenticated roadmap endpoint and renders required and preferred skills, exact and related matches, verification and declaration status, ordered objectives, exercises, completion criteria, catalogue links and unmapped requirements. Shared async UI handles loading and retries. The component remounts on target changes to clear stale data. Choosing another role resets the job target. The route still requires the placement-readiness module.
+
+The roadmap API retains the existing workspace and student scope, adds `Cache-Control: private, no-store`, and stays read-only. The mixed qualifier case `Required: Python, Docker preferred` now preserves Python as required. The career service lexical-loop cleanup preserves its matching behavior. Its four broad catches remain deliberate provider or readiness fallbacks, with local Ruff justifications.
+
+The integration test exercises saved profile → local resume preview → explicit declaration → requirements and ranked results → roadmap. It verifies the transient preview, absence of SQL writes during read operations, saved skill ownership, relationship evidence without exact credit, verified level protection, unknown requirements, unchanged placement readiness, provider failure and Remotive fallback, cache expiry, posted timestamps, and tenant/staff denials. Provider spies receive only role, public catalogue fallback skill and requested location fields. Existing suites cover tenant-wide authentication, assistant authorization and citations, document ingestion, academic risk, recommendations and placement. No live provider or production database was used.
+
+The existing optional AI career-coach summary can send saved skill names and readiness facts to its configured OpenAI-compatible endpoint. The roadmap and resume preview use no such endpoint. A deployment that prohibits this data egress should keep that coach configuration disabled until the egress is explicitly approved or removed. The README still contains demo account references whose ownership and public suitability were outside this review. Confirm synthetic demo accounts use reserved addresses and that bundled demo credentials cannot authenticate in staging or production.
+
+### Research and verification
+
+`career-workflow-v1` reuses Task 2’s four profiles, eight postings and graded relevance labels. It adds four labeled synthetic DOCX resumes, known/unknown classification labels and 32 labeled roadmap sequences. Resume mention precision and recall were 1.000 (8/8 mentions), requirement classifications and roadmap priority were each 32/32, and explanations were valid in 32/32 checked cases. Lexical versus curated relationships scored .600/.600 Precision@5, 1.000/1.000 Recall@5 and .897/.974 nDCG@5. Both reproduced all 400 repeated responses. Ranking p50/p95 was .0008/.0009 ms lexical and .0354/.0409 ms with relationships. JSON metrics excluding latency reproduced across hash seeds 0 and 17. The original Task 2 JSON is unchanged. This is descriptive synthetic regression evidence using the same ranking labels. The curated graph uses fixed relations and evidence weights.
+
+Focused verification passed 37 tests with 18 warnings before the cache-header change. The expanded final integration/security verification passed 92 tests with 18 warnings, and the final full suite passed 239 tests with 18 warnings. Both used fresh disposable SQLite databases, with 0 failures. The first focused run had 35 passes and one test assertion failure because it compared the regenerated readiness timestamp. The final assertions compare readiness values and exclude that timestamp. Frontend typecheck, ESLint and Vite production build passed in a temporary locked dependency checkout. The build warned about pre-existing mixed static/dynamic assistant imports. No interactive desktop or mobile browser session was run. Targeted Ruff passed. Backend-wide Ruff reported 16 outstanding findings outside the changed career files. No schema changes, migrations, commit or push.
+
+### Files changed
+
+- `frontend/src/pages/career.tsx` and `frontend/src/components/career-roadmap.tsx` implement the UI integration.
+- `backend/app/api/v1/career.py`, `backend/app/services/job_requirements.py` and `backend/app/services/career_service.py` handle cache privacy, qualifier scope and lint cleanup.
+- `backend/tests/test_career_workflow.py`, `backend/tests/test_career_roadmap.py` and `backend/tests/test_job_requirements.py` cover the workflow, cache privacy and classification regression.
+- `backend/scripts/benchmark_career_workflow.py`, `backend/scripts/benchmark_career_ranking.py`, `research/P5B_CAREER_WORKFLOW_REPORT.md` and `research/results/career_workflow_v1.json` record the experiment. The Task 2 runner change only fixes import order.
+- `README.md` lists the roadmap capability. This handoff records Task 4.
+
+### Release blockers and next task
+
+Task 5 starts with authenticated browser acceptance at desktop and mobile widths for role selection, live job selection, evidence display, unknowns, errors and expired jobs. Use synthetic accounts in isolated staging. Then validate the release build against the intended PostgreSQL configuration and approved mocked or sandbox feeds, confirm provider egress and public demo account policies, and review the remaining Ruff findings against the release gate. Independent job-market labels, scan-heavy resumes, learned ranking quality, live provider behavior, production latency and learner outcomes remain outside this evaluation. Final release packaging has not started.
+
+## Task 5 — v1.0.0 release candidate verification
+
+The proposed tag is `v1.0.0`. Current package version remains `1.0.0-rc.1`. No commit, tag, release archive or publication was created. The application remains a release candidate. This workspace sits in an enclosing Git checkout with no tracked Instella files. Use the intended release clone for tracked-tree review and packaging.
+
+- Authenticated headless Chrome acceptance passed against the production-built frontend and a disposable PostgreSQL-backed API at 1440×900 and 390×844. Role and job targets, required/preferred gaps, exact/related, verified/declared, exercises and criteria, catalogue links, unmapped items, empty and expired listings all rendered. Desktop used injected delay and HTTP 500/403 responses for loading, error and retry. A real placement-officer session saw the protected student page denial. The single-click provider approval and local fallback were exercised with intercepted provider state. Job listings were synthetic. Initial harness attempts hit first-use consent and locator errors. The final run passed using the normal legal acceptance flow.
+- Disposable PostgreSQL 16.16 with pgvector 1.0.0 reached Alembic head `0005_document_full_text`. FastAPI started with schema auto-creation disabled. The migration-owned GIN index was verified explicitly. The initial drift check proposed removing it, so `backend/alembic/env.py` now excludes only that reflected index from autogenerate when it has no model counterpart. Fresh PostgreSQL and SQLite migration checks passed. PostgreSQL API regression run passed 85 tests with 18 warnings, including authorization, provisioned full-text and exact vector paths, provenance, grounding, career and placement. Synthetic vectors and mocked providers were used. The PostgreSQL test database was separate from the migrated browser database.
+- Fresh seeding reproduced 240, 14 and 10 students across the three tenants. All 305 seeded users in each isolated demo database were marked synthetic and used reserved email domains. Seeding an existing database with `--if-empty` skipped it. The isolated reset database was dropped. The temporary API, frontend and PostgreSQL container were stopped and the container and temporary credentials removed.
+- Demo hardening touched `database/seeds/demo_accounts.py`, `seed_all.py`, `seed_reva.py`, and the retired `set_demo_password.py` under `database/seeds/`, plus `start.command`, local Compose, frontend login/configuration, the live isolation probe, and test setup. Fresh development demo seeding requires an operator-supplied password. Email-only shortcuts are development opt-in. Local Compose defaults to no demo and binds to loopback. `backend/app/api/deps.py` and `backend/app/services/auth_service.py` reject synthetic production logins and session tokens. Legacy seed snapshots may have missing synthetic markers and must stay outside production.
+- `GET /career/coach` now always generates the local summary. An optional POST accepts strict per-request approval only from the signed-in student and binds it to the disclosed HTTPS origin. `CAREER_COACH_ALLOW_EGRESS` defaults false. Only selected role, matching saved skill names, rounded readiness, job count and bounded learning suggestions are sent on approval. Resume content and account identifiers are excluded. There is no durable approval. Missing or stale approval, disabled configuration and provider failures leave the local summary. Backend API/config/service, the Career page and Compose/env examples were updated. `backend/tests/test_career_egress.py` verifies request payload, fallback, privacy headers and production synthetic-session rejection.
+- Final full backend suite on disposable SQLite: 241 passed, 0 failed, 18 warnings. Final focused PostgreSQL suite: 85 passed, 0 failed, 18 warnings. Frontend typecheck, ESLint and Vite production build passed. Vite retained its mixed static/dynamic assistant import warning. Targeted Ruff passed. Backend-wide Ruff still reports 16 findings outside the changed release paths. Local and production Compose configuration interpolation passed with disposable settings. No production stack or live external provider was exercised.
+- Updated README, deployment, architecture and security docs, and added `research/README.md` and `documentation/V1_RELEASE_CHECKLIST.md`. Remaining release gates are the production-image/TLS/Redis and backup/restore rehearsal, approved legal/provider configuration, repository-wide lint, and dependency/secret and tracked artifact checks in the intended release clone. No further development milestone was started.
+
+## Instella rename checkpoint
+
+Official product identity is Instella, University Intelligence Platform, with tagline “One intelligence. An entire institution.” Target release is Instella v1.0.0. This pass updated application copy, API descriptions, documentation, seed labels, component names, package metadata, wordmark and SVG favicon. The complete previous handoff was renamed to INSTELLA_CONTEXT.md and filename references were updated.
+
+Existing storage keys, environment variable prefixes, database paths, Docker volumes and frozen research artifacts retain compatibility identifiers. Migration revisions and ancestry were preserved. documentation/INSTELLA_REBRANDING.md records the pre-edit inventory, changed file list and remaining paths requiring review. PNG icons, social images and archived screenshots still require visual review. Generated API metadata and Acedra/RIO text need a further classification pass. Rebranding is incomplete at this checkpoint.
+
+Targeted Ruff, frontend TypeScript, frontend ESLint, production build, disposable SQLite migrations and Alembic drift checks passed. Docker Compose configuration validated. Full backend verification passed 241 tests, 0 failed, with 18 warnings on disposable SQLite. No new authenticated browser or live startup check was performed.
+
+Git discovery found this source folder untracked inside a parent repository on master with remote github.com/sanithreddy06/tech.git. Identify the intended product release clone before proposing its kamppro-to-instella GitHub rename. Update clone links, badges, Actions references, project URLs and release tooling in that clone after the repository is identified. No remote, commit, push or tag changed. Finish asset and identifier review, classify remaining matches individually, run startup verification, and complete release checks before declaring the rename complete.
+
+## Final bounded branding verification
+
+Reviewed both active PNG assets. The ACEDRA social card and apple icon were replaced with deterministic browser renders of the Instella vector identity. The social vector source is frontend/public/og-instella.svg. Current frontend/backend uppercase ACEDRA/RIO copy was updated, along with active architecture/deployment text, Docker descriptions and release manifest title. Import template download names now use instella. Existing database names, environment variables, session keys, API fields such as acedra_contact, component aliases and logger namespaces remain compatibility identifiers.
+
+Focused application lifespan verification passed on fresh disposable SQLite: /health, /ready and /api/v1/openapi.json each returned 200, OpenAPI title contained Instella, and shutdown completed. Frontend TypeScript and ESLint passed. Targeted Ruff passed for the changed import route. No full suite was repeated.
+
+Located the clean product clone at /tmp/kamppro-publication.DRYJys/repo, main branch, origin https://github.com/sanithreddy06/kamppro.git, commit 721f17c. It has no local modifications. It remains at the earlier publication checkpoint and does not contain the latest workspace changes. The parent tech.git repository is unrelated to release packaging. No repository or remote was renamed.
+
+Remaining blockers: reconcile the latest workspace into the product clone under review, perform tracked artifact/secret and dependency checks there, and complete the previously recorded production container/TLS/Redis and backup rehearsal. Historical archived screenshots and RELEASE_VERIFICATION.md retain old branding as evidence. Frozen research IDs and digests remain unchanged. No commit, push or tag was made.
+
+## Final bounded reconciliation inspection
+
+Only this handoff was updated. No project files were copied or overwritten. No fetch, tests, builds, cleanup or Git mutations ran.
+
+Current workspace is untracked inside /Users/sanith/Documents/Projects, on unborn master with no commits. Parent origin is https://github.com/sanithreddy06/tech.git. Product clone /tmp/kamppro-publication.DRYJys/repo is clean main at 721f17c0abf035ece2b9009b263386265856f2c1, origin https://github.com/sanithreddy06/kamppro.git. Remote freshness was not checked. The clone still shows KampPro in its wordmark, browser metadata, README and KAMPPRO_CONTEXT.md. It lacks the current Instella identity.
+
+Clone index contains 280 entries, including a tracked frontend/node_modules symlink to /tmp/kamppro-p3-ui.skiWET/node_modules. Among 279 regular files, 112 differ, 166 match byte-for-byte, and KAMPPRO_CONTEXT.md has been replaced by INSTELLA_CONTEXT.md in the workspace. Without a tracked workspace merge base, automatic merge safety cannot be established.
+
+### New current files missing from publication clone
+
+- backend/app/services/skill_normalization.py
+- backend/app/services/job_requirements.py
+- backend/app/services/career_ranking.py
+- backend/app/services/career_roadmap.py
+- backend/tests/test_job_requirements.py
+- backend/tests/test_career_ranking.py
+- backend/tests/test_career_roadmap.py
+- backend/tests/test_career_workflow.py
+- backend/tests/test_career_egress.py
+- backend/scripts/benchmark_career_ranking.py
+- backend/scripts/benchmark_career_workflow.py
+- database/seeds/demo_accounts.py
+- frontend/src/components/career-roadmap.tsx
+- frontend/public/og-instella.svg
+- research/results/career_ranking_v1.json
+- research/results/career_workflow_v1.json
+- research/P5B_CAREER_WORKFLOW_REPORT.md
+- documentation/V1_RELEASE_CHECKLIST.md
+- documentation/INSTELLA_REBRANDING.md
+- INSTELLA_CONTEXT.md
+
+### Changed tracked files requiring individual review
+
+- .env.example
+- .env.production.example
+- .gitignore
+- README.md
+- backend/alembic/env.py
+- backend/app/api/deps.py
+- backend/app/api/v1/__init__.py
+- backend/app/api/v1/assistant.py
+- backend/app/api/v1/career.py
+- backend/app/api/v1/imports.py
+- backend/app/api/v1/platform.py
+- backend/app/api/v1/public.py
+- backend/app/api/v1/tenant.py
+- backend/app/core/config.py
+- backend/app/core/tenancy.py
+- backend/app/legal_content/cookies.md
+- backend/app/legal_content/privacy.md
+- backend/app/legal_content/terms.md
+- backend/app/main.py
+- backend/app/models/legal.py
+- backend/app/models/platform.py
+- backend/app/models/user.py
+- backend/app/services/ai_assistant_service.py
+- backend/app/services/app_guide.py
+- backend/app/services/attendance_planner.py
+- backend/app/services/auth_service.py
+- backend/app/services/career_service.py
+- backend/app/services/email_service.py
+- backend/app/services/grounded_generation.py
+- backend/app/services/invitation_service.py
+- backend/app/services/kamppro_assistant.py
+- backend/app/services/legal_service.py
+- backend/app/services/platform_service.py
+- backend/app/services/resume_preview.py
+- backend/app/services/student_service.py
+- backend/app/services/wellbeing.py
+- backend/tests/conftest.py
+- backend/tests/test_auth.py
+- backend/tests/test_conversational_ai.py
+- backend/tests/test_final_demonstration_workflow.py
+- backend/tests/test_legal_and_contact.py
+- backend/tests/test_platform_workflow.py
+- backend/tests/test_production_hardening.py
+- backend/tests/test_security_and_integration.py
+- database/seeds/seed_all.py
+- database/seeds/seed_reva.py
+- database/seeds/set_demo_password.py
+- datasets/faculty.csv
+- datasets/smart-setup-demo/staff.csv
+- datasets/smart-setup-demo/students.csv
+- datasets/students.csv
+- docker-compose.prod.yml
+- docker-compose.yml
+- docker/Dockerfile.backend
+- docker/Dockerfile.backend.prod
+- docker/Dockerfile.frontend.prod
+- docker/entrypoint.sh
+- docker/nginx.conf
+- documentation/ARCHITECTURE.md
+- documentation/DEPLOYMENT_GUIDE.md
+- documentation/KNOWN_LIMITATIONS.md
+- documentation/SECURITY_AND_RBAC.md
+- documentation/archive_v0.1/API_REFERENCE.md
+- documentation/archive_v0.1/API_SPECIFICATION.md
+- documentation/archive_v0.1/DATABASE_ER_DIAGRAM.md
+- documentation/archive_v0.1/ER_DIAGRAM.md
+- documentation/archive_v0.1/MODULE_1_STUDENT_INTELLIGENCE.md
+- documentation/archive_v0.1/MODULE_2_RISK_IDENTIFICATION.md
+- documentation/archive_v0.1/MODULE_3_RECOMMENDATIONS.md
+- documentation/archive_v0.1/MODULE_4_SKILL_GAP_PLACEMENT.md
+- documentation/archive_v0.1/MODULE_5_CONVERSATIONAL_AI.md
+- documentation/archive_v0.1/MODULE_6_ROLE_DASHBOARDS_INTERVENTIONS.md
+- documentation/archive_v0.1/PROJECT_DEMONSTRATION_GUIDE.md
+- documentation/archive_v0.1/QA_SECURITY_TEST_REPORT.md
+- documentation/archive_v0.1/README.md
+- documentation/archive_v0.1/SYSTEM_ARCHITECTURE.md
+- documentation/archive_v0.1/USER_GUIDE.md
+- frontend/.env.example
+- frontend/index.html
+- frontend/package-lock.json
+- frontend/package.json
+- frontend/public/apple-touch-icon.png
+- frontend/public/favicon.svg
+- frontend/public/og-image.png
+- frontend/src/App.tsx
+- frontend/src/components/access.tsx
+- frontend/src/components/assistant.tsx
+- frontend/src/components/brand.tsx
+- frontend/src/components/legal.tsx
+- frontend/src/components/shell.tsx
+- frontend/src/index.css
+- frontend/src/lib/api.ts
+- frontend/src/lib/consent.ts
+- frontend/src/lib/format.ts
+- frontend/src/pages/admin.tsx
+- frontend/src/pages/career.tsx
+- frontend/src/pages/common.tsx
+- frontend/src/pages/legalAdmin.tsx
+- frontend/src/pages/onboarding.tsx
+- frontend/src/pages/platform.tsx
+- frontend/src/pages/public.tsx
+- frontend/src/pages/roles.tsx
+- frontend/src/pages/setup.tsx
+- frontend/src/pages/site.tsx
+- frontend/src/types/api.ts
+- frontend/src/types/openapi.ts
+- research/P4_RESEARCH_REPORT.md
+- research/P5A_STUDENT_RISK_REPORT.md
+- research/README.md
+- scripts/make_release.sh
+- scripts/verification/verify_isolation_and_roles.py
+- start.command
+
+### Reconciliation checklist and preservation rules
+
+1. Use the clean product clone as the Git-history baseline. Review the listed source/configuration changes and new files as a coherent patch, including career services, tests, API, privacy, seeds, UI, research artifacts and branding.
+2. Preserve the clone's sanitized datasets/faculty.csv, datasets/students.csv, datasets/smart-setup-demo/staff.csv and datasets/smart-setup-demo/students.csv. Clone email cells use reserved domains. Workspace email cells do not. No personal values were printed. Avoid wholesale replacement of these fixtures.
+3. Reconcile .gitignore individually and preserve executable permissions. start.command and scripts/make_release.sh are tracked as 100755. Review the tracked frontend/node_modules temporary symlink before packaging. Do not transfer dependency folders or temporary symlinks.
+4. Exclude acedra.db, database/backups/, docs/report/ binaries and Office lock files, .vscode settings, caches, environments and build folders. Preserve the publication exclusion of archived screenshots pending personal-data provenance review.
+5. Rename the handoff explicitly while preserving history. Keep original research measurements, model identities, digests, migration IDs/ancestry and compatibility environment/storage/database identifiers. Review archival wording separately from active product branding.
+6. Once reconciliation is separately authorized, verify the resulting tracked tree and any resolved conflicts, then resume outstanding release gates. The clone is behind the workspace in functionality and branding but contains sanitization that must be retained. No repository rename, commit, push or tag is authorized by this inspection.

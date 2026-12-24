@@ -1,4 +1,4 @@
-# ACEDRA — local stack: PostgreSQL 16 (+pgvector image), FastAPI backend, Nginx-served frontend.
+# Instella — local stack: PostgreSQL 16 (+pgvector image), FastAPI backend, Nginx-served frontend.
 # Sample universities (REVA University and two others) are loaded on first start (SEED_DEMO_DATA=true).
 services:
   db:
@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-acedra-dev-password}
       POSTGRES_DB: ${POSTGRES_DB:-acedra}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - acedra_pg_data:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -28,9 +28,11 @@ services:
       SECRET_KEY: ${SECRET_KEY:-dev-only-insecure-secret-change-me}
       ALLOW_INSECURE_DEV_SECRET: "true"  # local demo stack only; never set this anywhere reachable
       AUTO_CREATE_SCHEMA: "false"
-      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      KAMPPRO_DEMO_PASSWORD: ${KAMPPRO_DEMO_PASSWORD:-}
       PUBLIC_APP_URL: http://localhost:3000
       CORS_ORIGINS: '["http://localhost:3000","http://localhost:5173"]'
+      CAREER_COACH_ALLOW_EGRESS: ${CAREER_COACH_ALLOW_EGRESS:-false}
       LLM_PROVIDER: ${LLM_PROVIDER:-none}
       GEMINI_ALLOW_EGRESS: '${GEMINI_ALLOW_EGRESS:-false}'
       GEMINI_MODEL: '${GEMINI_MODEL:-}'
@@ -58,7 +60,7 @@ services:
       EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-log}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db: { condition: service_healthy }
 
@@ -66,7 +68,7 @@ services:
     build: { context: ., dockerfile: docker/Dockerfile.frontend }
     restart: unless-stopped
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     depends_on:
       - backend
 

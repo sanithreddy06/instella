@@ -1,7 +1,7 @@
-"""Global KampPro legal documents, users' acceptances of them, and public contact messages.
+"""Global Instella legal documents, users' acceptances of them, and public contact messages.
 
 These are platform-level records (no tenant scoping): legal terms are written and published by the
-KampPro team only, and university administrators cannot change them.
+Instella team only, and university administrators cannot change them.
 """
 from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
@@ -66,7 +66,7 @@ class LegalAcceptance(Base):
 
 
 class ContactMessage(Base):
-    """A message sent through the public contact form. Read by the KampPro team in the platform workspace."""
+    """A message sent through the public contact form. Read by the Instella team in the platform workspace."""
 
     __tablename__ = "contact_messages"
 

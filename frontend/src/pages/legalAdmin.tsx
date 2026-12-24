@@ -1,5 +1,5 @@
 /**
- * KampPro platform: legal document versions (super administrators edit, approve and publish; employees read)
+ * Instella platform: legal document versions (super administrators edit, approve and publish; employees read)
  * and the inbox for the public contact form. University accounts never reach these pages; the API returns
  * 404 for them.
  */
@@ -44,7 +44,7 @@ export function LegalAdminPage() {
       <PageHeader title="Legal documents"
         lede="Versions of the terms, privacy policy and cookie policy shown on the website and accepted by users. A version can be published only after a super administrator records its approval."
         actions={canEdit && <Button variant="primary" icon={<Plus size={14} />} onClick={() => setCreating(true)}>New draft version</Button>} />
-      {!canEdit && <div className="mb-5"><Notice>You can read every version. Only KampPro super administrators can edit, approve or publish legal documents.</Notice></div>}
+      {!canEdit && <div className="mb-5"><Notice>You can read every version. Only Instella super administrators can edit, approve or publish legal documents.</Notice></div>}
       <Tabs className="mb-4" value={type} onChange={setType}
         tabs={TYPES.map(([id, label]) => ({ id, label, count: docs.data?.filter((d) => d.doc_type === id).length }))} />
       <Async state={docs}>{(all) => {
@@ -155,7 +155,7 @@ function VersionDrawer({ doc, canEdit, onClose, onChanged }: { doc: LegalDocumen
           </div>
         ) : mode === 'publish' ? (
           <div className="space-y-3">
-            <Notice tone="attention" title="Publishing is permanent">The version becomes public on its effective date. For terms and privacy, every user will be asked to accept it the next time they use KampPro.</Notice>
+            <Notice tone="attention" title="Publishing is permanent">The version becomes public on its effective date. For terms and privacy, every user will be asked to accept it the next time they use Instella.</Notice>
             <Field label="Effective date" required><Input type="date" value={effective} onChange={(e) => setEffective(e.target.value)} /></Field>
           </div>
         ) : null}
@@ -188,7 +188,7 @@ export function ContactMessagesPage() {
   };
   return (
     <div>
-      <PageHeader title="Contact messages" lede="Messages sent through the contact form on the KampPro website. Reply from your own mailbox; this inbox only tracks status." />
+      <PageHeader title="Contact messages" lede="Messages sent through the contact form on the Instella website. Reply from your own mailbox; this inbox only tracks status." />
       <Tabs className="mb-4" value={status} onChange={setStatus} tabs={[{ id: '', label: 'All' }, ...MSG_STATUSES.map(([id, label]) => ({ id, label }))]} />
       <Async state={msgs}>{(rows) => rows.length === 0 ? <EmptyState title="No messages">New messages from the contact form appear here.</EmptyState> : (
         <Panel padded={false}>

@@ -1,16 +1,9 @@
 """Local, non-persistent resume review using the tenant skill catalogue."""
-import re
-
 from app.services.document_text import extract_sections
+from app.services.skill_normalization import catalogue_patterns
+from app.services.skill_normalization import normalize_skill as normalize_skill
 
 MAX_RESUME_BYTES = 2 * 1024 * 1024
-ALIASES = {
-    "javascript": ("JavaScript", "JS", "ECMAScript"),
-    "typescript": ("TypeScript", "TS"),
-    "postgresql": ("PostgreSQL", "Postgres"),
-    "pytorch": ("PyTorch", "Py Torch"),
-    "kubernetes": ("Kubernetes", "K8s"),
-}
 SECTION_NAMES = {
     "education": "education", "academic background": "education",
     "skills": "skills", "technical skills": "skills", "technologies": "skills",
@@ -20,25 +13,11 @@ SECTION_NAMES = {
 }
 
 
-def normalize_skill(name: str) -> str:
-    key = " ".join(name.casefold().split())
-    return next((canonical for canonical, aliases in ALIASES.items()
-                 if key in {alias.casefold() for alias in aliases}), key)
-
-
-def _skill_pattern(name: str):
-    aliases = ALIASES.get(normalize_skill(name), (name,))
-    return re.compile(r"(?<![\w+#])(?:" + "|".join(map(re.escape, aliases)) + r")(?![\w+#])", re.I)
-
-
 def preview_resume(data: bytes, extension: str, catalogue) -> dict:
     sections = extract_sections(data, extension)
     if sum(len(section["text"]) for section in sections) > 80_000:
         raise ValueError("Resume text exceeds the review limit.")
-    # Prefer the canonical catalogue entry when aliases are represented twice.
-    skills = {}
-    for skill in sorted(catalogue, key=lambda skill: (skill.name.casefold() != normalize_skill(skill.name), skill.id)):
-        skills.setdefault(normalize_skill(skill.name), (skill, _skill_pattern(skill.name)))
+    skills = catalogue_patterns(catalogue)
     found = {}
     counts = dict.fromkeys(dict.fromkeys(SECTION_NAMES.values()), 0)
     for section in sections:

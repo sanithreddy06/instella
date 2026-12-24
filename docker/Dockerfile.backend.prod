@@ -1,5 +1,5 @@
 # ==============================================================================
-# Production image for the ACEDRA backend (FastAPI behind Gunicorn/Uvicorn workers)
+# Production image for the INSTELLA backend (FastAPI behind Gunicorn/Uvicorn workers)
 # Multi-stage: dependencies are built into a virtual environment that the non-root
 # runtime user can read and execute.
 # ==============================================================================

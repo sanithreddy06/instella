@@ -11,6 +11,9 @@ import httpx
 import jwt
 
 B = os.environ.get("ACEDRA_API", "http://127.0.0.1:8000/api/v1")
+DEMO_PASSWORD = os.environ.get("KAMPPRO_DEMO_PASSWORD")
+if not DEMO_PASSWORD:
+    raise SystemExit("Set KAMPPRO_DEMO_PASSWORD for the isolated demo instance before running this probe.")
 res = []
 def check(name, cond, detail=""):
     res.append(bool(cond)); print(("PASS" if cond else "FAIL"), "-", name, detail)
@@ -19,14 +22,14 @@ def login(email, pw):
     return {"Authorization": "Bearer " + r.json()["access_token"]}, r.json()
 def get(p, h=None, **params): return httpx.get(B + p, headers=h or {}, params=params or None, timeout=30)
 def code(r): return f"[{r.status_code}]"
-reva, reva_tok = login("anitha.rao@reva.in", "AdminPass123!")
-fac, _ = login("kavya.menon@reva.in", "FacultyPass123!")
-men, _ = login("suresh.hegde@reva.in", "MentorPass123!")
-plc, _ = login("rahul.deshpande@reva.in", "PlacementPass123!")
-stu, stu_tok = login("aarav.sharma@reva.in", "StudentPass123!")
-nf, _ = login("admin@northfield.example", "AdminPass123!")
-dec, _ = login("admin@deccan-tech.example", "AdminPass123!")
-sup, _ = login("superadmin@acedra.example", "PlatformPass123!")
+reva, reva_tok = login("anitha.rao@reva.example", DEMO_PASSWORD)
+fac, _ = login("kavya.menon@reva.example", DEMO_PASSWORD)
+men, _ = login("suresh.hegde@reva.example", DEMO_PASSWORD)
+plc, _ = login("rahul.deshpande@reva.example", DEMO_PASSWORD)
+stu, stu_tok = login("aarav.sharma@reva.example", DEMO_PASSWORD)
+nf, _ = login("admin@northfield.example", DEMO_PASSWORD)
+dec, _ = login("admin@deccan-tech.example", DEMO_PASSWORD)
+sup, _ = login("superadmin@acedra.example", DEMO_PASSWORD)
 
 # ---- tenant isolation
 reva_ids = {s["id"] for skip in (0, 100, 200) for s in get("/students/", reva, limit=100, skip=skip).json()}
@@ -38,7 +41,7 @@ for path in (f"/students/{nf_id}", f"/students/{nf_id}/analytics", f"/risk/stude
 r = httpx.patch(B + f"/students/{nf_id}", headers=reva, json={"guardian_name": "x"}); check("cross-tenant write refused", r.status_code == 404, code(r))
 r = get("/students/", reva, student_id=nf_id); check("cross-tenant id in a query parameter refused", r.status_code == 404, code(r))
 users = get("/users/", reva, limit=200).json()["items"]
-check("REVA admin sees only REVA accounts", users and all(u["email"].endswith("@reva.in") for u in users), f"{len(users)} accounts")
+check("REVA admin sees only REVA accounts", users and all(u["email"].endswith("@reva.example") for u in users), f"{len(users)} accounts")
 nf_user = get("/users/", nf, limit=5).json()["items"][0]["id"]
 check("cross-tenant user lookup refused", get(f"/users/{nf_user}", reva).status_code == 404)
 nf_alert = get("/risk/alerts", nf).json()["items"]
@@ -60,7 +63,7 @@ check("student cannot open another student", get(f"/students/{other}", stu).stat
 for path in ("/users/", "/audit-logs/", "/imports/jobs", "/students/analytics/admin", "/dashboards/admin", "/tenant/staff-access"):
     check(f"student refused on admin route {path}", get(path, stu).status_code == 403)
 check("student cannot create a risk rule", httpx.post(B + "/risk/rules", headers=stu, json={}).status_code == 403)
-check("student cannot invite users", httpx.post(B + "/users/invite", headers=stu, json={"email": "x@reva.in", "full_name": "X Y", "role": "admin"}).status_code == 403)
+check("student cannot invite users", httpx.post(B + "/users/invite", headers=stu, json={"email": "x@reva.example", "full_name": "X Y", "role": "admin"}).status_code == 403)
 for path in ("/risk/alerts", f"/risk/students/{other}", "/interventions"):
     check(f"placement officer refused on {path.replace(str(other), '{id}')}", get(path, plc).status_code == 403)
 check("placement officer keeps placement data", get("/placement/applications/count", plc).status_code == 200)
@@ -89,13 +92,13 @@ for name, t in (("payload edited, signature kept", forged_role), ("alg=none toke
 check("refresh token cannot be used as an access token", get("/auth/me", {"Authorization": "Bearer " + stu_tok["refresh_token"]}).status_code == 401)
 check("no token -> 401 on a university route", get("/students/").status_code == 401)
 time.sleep(61)  # start a fresh rate-limit window so every response below is a real credential check
-r = httpx.post(B + "/auth/login", json={"email": "aarav.sharma@reva.in", "password": "wrong"}); r2 = httpx.post(B + "/auth/login", json={"email": "nobody@reva.in", "password": "wrong"})
+r = httpx.post(B + "/auth/login", json={"email": "aarav.sharma@reva.example", "password": "wrong"}); r2 = httpx.post(B + "/auth/login", json={"email": "nobody@reva.example", "password": "wrong"})
 check("same error for wrong password and unknown account", r.status_code == r2.status_code == 401 and r.json()["detail"] == r2.json()["detail"])
 t = []; codes = []
-for email in ("aarav.sharma@reva.in", "nobody@reva.in"):
+for email in ("aarav.sharma@reva.example", "nobody@reva.example"):
     s0 = time.perf_counter()
     codes += [httpx.post(B + "/auth/login", json={"email": email, "password": "wrong-pass"}).status_code for _ in range(3)]
     t.append((time.perf_counter() - s0) / 3 * 1000)
 check("similar response time for known and unknown accounts", codes == [401] * 6 and 0.5 < t[0] / t[1] < 2.0, f"{t[0]:.0f} ms vs {t[1]:.0f} ms {codes}")
-check("a correct sign-in still works and clears the failure count", httpx.post(B + "/auth/login", json={"email": "aarav.sharma@reva.in", "password": "StudentPass123!"}).status_code == 200)
+check("a correct sign-in still works and clears the failure count", httpx.post(B + "/auth/login", json={"email": "aarav.sharma@reva.example", "password": DEMO_PASSWORD}).status_code == 200)
 print(f"\n{sum(res)}/{len(res)} checks passed"); sys.exit(0 if all(res) else 1)

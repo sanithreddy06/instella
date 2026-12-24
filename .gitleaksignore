@@ -1,0 +1,47 @@
+# Reviewed per-finding Gitleaks allowlist for historical false positives.
+# Uses exact commit:path:rule:line fingerprints only — no directories, files, or rules are globally excluded.
+
+# 1. Synthetic prose/test/template false positives (3 findings):
+#    - 90d8651:KAMPPRO_CONTEXT.md:179 — prose describing P5A verification results.
+#    - faf8610:backend/tests/test_production_hardening.py:340 — synthetic test SECRET_KEY fixture.
+#    - 8841783:.env.production.example:31 — empty OPENAI_API_KEY="" template line.
+90d8651be0d941b7972e241bf211e8f8d9c76367:KAMPPRO_CONTEXT.md:generic-api-key:179
+faf86107e61abbee85a5e9b0a4573189944692e4:backend/tests/test_production_hardening.py:generic-api-key:340
+88417830b8bec6dba09f72882985cc51fb89b9a2:.env.production.example:generic-api-key:31
+
+# 2. detect-secrets SHA-1 hashed_secret fingerprints stored inside .secrets.baseline (35 findings):
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:136
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:144
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:152
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:162
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:172
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:182
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:192
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:202
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:212
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:220
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:228
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:248
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:256
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:264
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:272
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:280
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:290
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:298
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:306
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:314
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:330
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:338
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:346
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:354
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:364
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:374
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:384
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:394
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:404
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:414
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:424
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:434
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:442
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:452
+faf86107e61abbee85a5e9b0a4573189944692e4:.secrets.baseline:generic-api-key:460

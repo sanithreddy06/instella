@@ -55,7 +55,7 @@ const TeamPage = lazy(() => platformPages().then((m) => ({ default: m.TeamPage }
 const onboardingPages = () => import('./pages/onboarding');
 const OnboardingListPage = lazy(() => onboardingPages().then((m) => ({ default: m.OnboardingListPage })));
 const OnboardingWizardPage = lazy(() => onboardingPages().then((m) => ({ default: m.OnboardingWizardPage })));
-const KampProAssistantPage = lazy(() => import('./components/assistant').then((m) => ({ default: m.KampProAssistantPage })));
+const InstellaAssistantPage = lazy(() => import('./components/assistant').then((m) => ({ default: m.InstellaAssistantPage })));
 const CareerPage = lazy(() => import('./pages/career').then((m) => ({ default: m.CareerPage })));
 const SaathiPage = lazy(() => import('./pages/saathi').then((m) => ({ default: m.SaathiPage })));
 const SmartSetupPage = lazy(() => import('./pages/setup').then((m) => ({ default: m.SmartSetupPage })));
@@ -77,7 +77,7 @@ function RequireAuth({ roles, children }: { roles: Role[]; children: JSX.Element
   const { me, ready } = useAuth();
   const loc = useLocation();
   if (!ready) return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4" aria-busy="true" aria-label="Loading KampPro">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4" aria-busy="true" aria-label="Loading Instella">
       <AcedraMark size={36} className="animate-pulse" />
       <div className="w-48"><LoadingBlock rows={2} /></div>
     </div>
@@ -132,7 +132,7 @@ export default function App() {
         <Route path="support" element={<Only roles={['student']}><ModuleGate module="risk_identification" name="Early warning"><StudentSupport /></ModuleGate></Only>} />
         <Route path="plan" element={<Only roles={['student']}><ModuleGate module="recommendations" name="Recommendations"><StudentPlan /></ModuleGate></Only>} />
         <Route path="career" element={<Only roles={['student']}><ModuleGate module="placement_readiness" name="Placement readiness"><CareerPage /></ModuleGate></Only>} />
-        <Route path="assistant" element={<KampProAssistantPage />} />
+        <Route path="assistant" element={<InstellaAssistantPage />} />
         <Route path="saathi" element={<Only roles={['student']}><SaathiPage /></Only>} />
         <Route path="account" element={<AccountPage />} />
 
@@ -172,7 +172,7 @@ export default function App() {
         <Route path="onboarding/new" element={<OnboardingWizardPage />} />
         <Route path="onboarding/:id" element={<OnboardingWizardPage />} />
         <Route path="calendar" element={<CalendarPage />} />
-        <Route path="assistant" element={<KampProAssistantPage />} />
+        <Route path="assistant" element={<InstellaAssistantPage />} />
         <Route path="account" element={<AccountPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />

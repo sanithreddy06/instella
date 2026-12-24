@@ -206,7 +206,7 @@ def test_full_onboarding_workflow(client, auth):
     # Module agreed set is enforced
     assert client.get("/api/v1/placement/skills", headers=sh).status_code == 403
 
-    # University admin sees their KampPro contact but cannot see other tenants
+    # University admin sees their Instella contact but cannot see other tenants
     prof = client.get("/api/v1/tenant/profile", headers=admin_h).json()
     assert prof["acedra_contact"]["email"] == EMP_FATIMA
     assert client.get("/api/v1/platform/universities", headers=admin_h).status_code == 404

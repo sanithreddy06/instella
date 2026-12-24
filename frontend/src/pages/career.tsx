@@ -12,6 +12,7 @@ import { useApi } from '../lib/useApi';
 import { relTime } from '../lib/format';
 import { PageHeader } from '../components/shell';
 import { Async, Badge, Button, cx, EmptyState, Input, Panel, Tabs, useToast } from '../components/ui';
+import { CareerRoadmap } from '../components/career-roadmap';
 import { CampusDrives } from './student';
 
 interface RoleOption { id: number; code: string; title: string; description?: string | null; salary?: string | null; demand?: string | null; skills: number; suggested: boolean; selected: boolean; rank: number | null }
@@ -19,7 +20,7 @@ interface Options { department: string | null; has_department_paths: boolean; ro
 interface SkillRow { skill_id: number; name: string; category?: string; required: string; core: boolean; level: string | null; verified: boolean; meets: boolean }
 interface Job { id: string; title: string; company: string; location: string; salary?: string | null; posted?: string | null; url: string; source: string; matched: string[]; missing: string[]; match: number | null; title_fit: boolean }
 interface Jobs { role: string; source: string; total: number; cached: boolean; jobs: Job[]; market: { skill: string; jobs: number; share: number; you_have: boolean }[] }
-interface Coach { role: string; readiness: number; summary: string; kind: 'ai' | 'template'; learn_next: { skill: string; share: number; unlocks: number; why: string }[]; strengths: string[]; jobs_found: number; source: string }
+interface Coach { external_provider?: string | null; role: string; readiness: number; summary: string; kind: 'ai' | 'template'; learn_next: { skill: string; share: number; unlocks: number; why: string }[]; strengths: string[]; jobs_found: number; source: string }
 
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
 
@@ -164,7 +165,21 @@ function SkillsEditor({ roleId, onSaved }: { roleId: number; onSaved: () => void
 }
 
 /* ------------------------------------------------------------------ AI coach + live jobs */
-function CoachCard({ coach }: { coach: Coach }) {
+function CoachCard({ coach, roleId, where }: { coach: Coach; roleId: number; where: string }) {
+  const [summary, setSummary] = useState<Coach>();
+  const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState<string>();
+  async function approve(origin: string) {
+    setSending(true);
+    setFailure(undefined);
+    try {
+      setSummary(await api.post<Coach>('/career/coach', { role_id: roleId, where: where || undefined, approve_external: true, provider_origin: origin }));
+    } catch (error) {
+      setFailure(errorMessage(error, 'Could not generate the optional summary.'));
+    } finally {
+      setSending(false);
+    }
+  }
   return (
     <section className="relative overflow-hidden rounded-xl border border-violet/20 bg-surface p-5 shadow-card">
       <span aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full" style={{ background: 'radial-gradient(circle, rgb(var(--violet) / 0.15), transparent 70%)' }} />
@@ -174,8 +189,8 @@ function CoachCard({ coach }: { coach: Coach }) {
           <span className="absolute text-center"><span className="block text-[24px] font-bold text-ink tnum">{coach.readiness}%</span><span className="text-[11px] text-muted">ready</span></span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-violet"><Sparkles size={13} />AI career coach</p>
-          <p className="mt-1 text-[14px] leading-relaxed text-ink">{coach.summary}</p>
+          <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-violet"><Sparkles size={13} />Career coach</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-ink">{(summary ?? coach).summary}</p>
           {!!coach.learn_next.length && (
             <div className="mt-3 flex flex-wrap gap-2">
               {coach.learn_next.map((l, i) => (
@@ -185,14 +200,22 @@ function CoachCard({ coach }: { coach: Coach }) {
               ))}
             </div>
           )}
-          <p className="mt-2 text-[11.5px] text-faint">Based on {coach.jobs_found} live listings from {coach.source}{coach.kind === 'ai' ? ' · written by KampPro Assistant' : ''}.</p>
+          <p className="mt-2 text-[11.5px] text-faint">Based on {coach.jobs_found} live listings from {coach.source}{summary?.kind === 'ai' ? ' · written by the configured AI provider' : ' · local summary'}.</p>
+          {coach.external_provider && <div className="mt-3 space-y-2 text-[12px] text-muted">
+            <p>Generate an optional summary by sending your selected role, saved skill names for that role, readiness score and job-market learning suggestions to {coach.external_provider}. Your resume and account identifiers stay in Instella. This choice applies to one request.</p>
+            <Button size="sm" disabled={sending} onClick={() => { void approve(coach.external_provider!); }}>
+              {sending ? 'Generating…' : 'Allow sharing and generate once'}
+            </Button>
+            {failure && <p role="alert">{failure}</p>}
+            {summary?.kind === 'template' && <p role="status">The external summary is unavailable. Showing the local summary.</p>}
+          </div>}
         </div>
       </div>
     </section>
   );
 }
 
-function LiveJobs({ roleId, where, setWhere, refreshKey }: { roleId: number; where: string; setWhere: (v: string) => void; refreshKey: number }) {
+function LiveJobs({ roleId, where, setWhere, refreshKey, onRoadmap }: { roleId: number; where: string; setWhere: (v: string) => void; refreshKey: number; onRoadmap: (id: string) => void }) {
   const [draft, setDraft] = useState(where);
   const jobs = useApi<Jobs>('/career/jobs', { role_id: roleId, where: where || undefined, r: refreshKey });
   return (
@@ -210,6 +233,7 @@ function LiveJobs({ roleId, where, setWhere, refreshKey }: { roleId: number; whe
                 <div className="min-w-0 flex-1">
                   <a href={j.url} target="_blank" rel="noreferrer noopener" className="text-[14px] font-semibold text-ink hover:text-forest">{j.title}</a>
                   <div className="text-[12.5px] text-muted">{j.company} · {j.location}{j.salary ? ` · ${j.salary}` : ''}{j.posted ? ` · ${relTime(j.posted)}` : ''}</div>
+                  <Button size="sm" variant="quiet" onClick={() => onRoadmap(j.id)}>View job roadmap</Button>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {j.matched.map((s) => <span key={s} className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-[11.5px] font-medium text-ok"><Check size={11} />{s}</span>)}
                     {j.missing.map((s) => <span key={s} className="rounded-full bg-bronze-soft px-2 py-0.5 text-[11.5px] font-medium text-bronze">+ learn {s}</span>)}
@@ -220,7 +244,7 @@ function LiveJobs({ roleId, where, setWhere, refreshKey }: { roleId: number; whe
             </li>
           ))}</ul>
         ) : <div className="px-5"><EmptyState title="No live listings found">Try another city, or check back later. Job sources update through the day.</EmptyState></div>}</Async>
-        {jobs.data && <p className="border-t border-line px-5 py-2.5 text-[11.5px] text-faint">Listings belong to {jobs.data.source} and open on their site. KampPro doesn't copy job ads; it reads each one to show which of your skills it asks for.</p>}
+        {jobs.data && <p className="border-t border-line px-5 py-2.5 text-[11.5px] text-faint">Listings belong to {jobs.data.source} and open on their site. Instella doesn't copy job ads; it reads each one to show which of your skills it asks for.</p>}
       </Panel>
       <Panel title="What employers ask for" description="Share of these live listings that mention each skill">
         <Async state={jobs}>{(d) => (
@@ -241,7 +265,8 @@ export function CareerPage() {
   const opts = useApi<Options>('/career/options');
   const [editing, setEditing] = useState(false);
   const [active, setActive] = useState<number | null>(null);
-  const [tab, setTab] = useState<'jobs' | 'skills' | 'campus'>('jobs');
+  const [tab, setTab] = useState<'jobs' | 'skills' | 'campus' | 'roadmap'>('jobs');
+  const [jobId, setJobId] = useState<string>();
   const [where, setWhere] = useState('');
   const [refresh, setRefresh] = useState(0);
   const chosen = useMemo(() => (opts.data?.roles || []).filter((r) => r.selected).sort((a, b) => (a.rank ?? 9) - (b.rank ?? 9)), [opts.data]);
@@ -257,7 +282,7 @@ export function CareerPage() {
   if (!opts.data) return <div>{header}<Panel><div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-10" />)}</div></Panel></div>;
   if (needsSetup || editing) {
     return <div>{header}<ChoosePaths opts={opts.data} onCancel={editing ? () => setEditing(false) : undefined}
-      onSaved={async () => { setEditing(false); setActive(null); await opts.reload(); setTab('skills'); }} /></div>;
+      onSaved={async () => { setEditing(false); setActive(null); setJobId(undefined); await opts.reload(); setTab('skills'); }} /></div>;
   }
 
   return (
@@ -265,7 +290,7 @@ export function CareerPage() {
       {header}
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {chosen.map((r, i) => (
-          <button key={r.id} type="button" onClick={() => setActive(r.id)}
+          <button key={r.id} type="button" onClick={() => { setActive(r.id); setJobId(undefined); }}
             className={cx('inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors', r.id === roleId ? 'border-forest bg-forest text-on-forest' : 'border-line bg-surface text-muted hover:border-forest/40 hover:text-ink')}>
             {i === 0 && <Star size={12} className="fill-current" />}{r.title}
           </button>
@@ -274,16 +299,19 @@ export function CareerPage() {
       </div>
 
       <div className="mb-6">
-        <Async state={coach}>{(c) => <CoachCard coach={c} />}</Async>
+        <Async state={coach}>{(c) => roleId && <CoachCard key={JSON.stringify([roleId, where, refresh])} coach={c} roleId={roleId} where={where} />}</Async>
       </div>
 
       <Tabs value={tab} onChange={setTab} className="mb-5" tabs={[
         { id: 'jobs', label: <span className="inline-flex items-center gap-1.5"><Briefcase size={14} />Live jobs</span> },
         { id: 'skills', label: <span className="inline-flex items-center gap-1.5"><Check size={14} />My skills</span> },
+        { id: 'roadmap', label: 'Roadmap' },
         { id: 'campus', label: <span className="inline-flex items-center gap-1.5"><Target size={14} />Campus drives</span> },
       ]} />
-      {roleId && tab === 'jobs' && <LiveJobs roleId={roleId} where={where} setWhere={setWhere} refreshKey={refresh} />}
+      {roleId && tab === 'jobs' && <LiveJobs key={JSON.stringify([roleId, where, refresh])} roleId={roleId} where={where} setWhere={(value) => { setWhere(value); setJobId(undefined); }} refreshKey={refresh} onRoadmap={(id) => { setJobId(id); setTab('roadmap'); }} />}
       {roleId && tab === 'skills' && <SkillsEditor roleId={roleId} onSaved={() => setRefresh((x) => x + 1)} />}
+      {roleId && tab === 'roadmap' && <CareerRoadmap key={JSON.stringify([roleId, jobId, where, refresh])}
+        roleId={roleId} jobId={jobId} where={where} onRole={() => setJobId(undefined)} onJobs={() => setTab('jobs')} />}
       {tab === 'campus' && <CampusDrives />}
     </div>
   );

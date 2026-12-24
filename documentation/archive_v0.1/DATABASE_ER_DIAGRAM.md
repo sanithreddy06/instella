@@ -1,4 +1,4 @@
-> **Archived — prototype v0.1 (historical).** This document describes the retired single-institution prototype and is not current ACEDRA documentation. Current documentation is one folder up, in `documentation/`.
+> **Archived — prototype v0.1 (historical).** This document describes the retired single-institution prototype and is not current INSTELLA documentation. Current documentation is one folder up, in `documentation/`.
 
 # Smart Campus Intelligence — Database Entity-Relationship Diagram
 

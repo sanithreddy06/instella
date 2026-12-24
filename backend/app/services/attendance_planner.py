@@ -100,7 +100,7 @@ def own_student_id(db: Session, user: User) -> Optional[int]:
 
 
 def as_markdown(p: Dict[str, Any]) -> str:
-    """Compact text for KampPro Assistant and meeting prep."""
+    """Compact text for Instella Assistant and meeting prep."""
     lines = [p["summary"]]
     for s in p["subjects"]:
         if s["status"] == "safe":

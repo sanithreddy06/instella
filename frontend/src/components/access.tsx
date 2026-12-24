@@ -3,7 +3,7 @@ import { Notice } from './ui';
 
 /** Shown when the university has not enabled a module. */
 export function NoModule({ name }: { name: string }) {
-  return <Notice title={`${name} isn’t enabled for your university`}>Your administrator can discuss enabling it with your KampPro contact.</Notice>;
+  return <Notice title={`${name} isn’t enabled for your university`}>Your administrator can discuss enabling it with your Instella contact.</Notice>;
 }
 
 /** Renders its child only when the caller's university has the module enabled. The API enforces the same rule. */

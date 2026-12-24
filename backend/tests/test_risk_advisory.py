@@ -5,7 +5,6 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from scripts.student_risk_dataset import digest, generate
 
 from app.core.clock import utcnow
 from app.core.config import settings
@@ -22,6 +21,7 @@ from app.services.risk_advisory import (
     recommendations,
     snapshot_for_student,
 )
+from scripts.student_risk_dataset import digest, generate
 
 ARTIFACT = Path(__file__).resolve().parents[2] / "research" / "results" / "student_risk_logistic_v1.json"
 

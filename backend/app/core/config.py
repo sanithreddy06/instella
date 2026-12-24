@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     secret, wildcard CORS, SQLite or an incomplete SMTP setup.
     """
 
-    PROJECT_NAME: str = "KampPro"
+    PROJECT_NAME: str = "Instella"
     VERSION: str = "1.0.0-rc.1"
     ENVIRONMENT: str = "development"  # development | test | production
     API_V1_PREFIX: str = "/api/v1"
@@ -89,13 +89,13 @@ class Settings(BaseSettings):
     # Uploads
     MAX_UPLOAD_MB: int = 10
 
-    # AI providers (all optional; KampPro is transparent when none is configured)
-    LLM_PROVIDER: str = "none"  # none | openai_compatible | anthropic | ollama
+    # AI providers (all optional; Instella is transparent when none is configured)
+    LLM_PROVIDER: str = "none"  # none | openai_compatible | anthropic | ollama | gemini
     LLM_MODEL: Optional[str] = None
     LLM_API_KEY: Optional[str] = None
     LLM_BASE_URL: Optional[str] = None
     LLM_TIMEOUT_SECONDS: int = 30
-    # KampPro Assistant: fast models tried in order, each with a short timeout, before answering without a model.
+    # Instella Assistant: fast models tried in order, each with a short timeout, before answering without a model.
     ASSISTANT_LLM_MODELS: str = "gemini-flash-lite-latest,gemini-3.1-flash-lite-preview"
     ASSISTANT_LLM_TIMEOUT_SECONDS: float = 8.0
 
@@ -121,6 +121,8 @@ class Settings(BaseSettings):
     EMBEDDING_ALLOW_REMOTE: bool = False
 
     STUDENT_RISK_RESEARCH_MODEL_PATH: Optional[str] = None
+    CAREER_RELATIONSHIP_RANKING: bool = False
+    CAREER_COACH_ALLOW_EGRESS: bool = False
 
     RETRIEVAL_MODE: Literal["auto", "hybrid", "legacy"] = "auto"
     RETRIEVAL_CANDIDATE_LIMIT: int = Field(20, ge=10, le=100)
@@ -132,7 +134,7 @@ class Settings(BaseSettings):
 
     # Email delivery
     EMAIL_PROVIDER: str = "log"  # log | smtp
-    EMAIL_FROM: str = "KampPro <no-reply@kamppro.local>"
+    EMAIL_FROM: str = "Instella <no-reply@kamppro.local>"
     SMTP_HOST: Optional[str] = None
     SMTP_PORT: int = 587
     SMTP_USERNAME: Optional[str] = None
@@ -199,7 +201,7 @@ class Settings(BaseSettings):
         if self.EMAIL_PROVIDER not in {"log", "smtp"}:
             problems.append(f"Unsupported EMAIL_PROVIDER '{self.EMAIL_PROVIDER}'.")
         if problems:
-            raise ValueError("Invalid KampPro configuration: " + " ".join(problems))
+            raise ValueError("Invalid Instella configuration: " + " ".join(problems))
         return self
 
 

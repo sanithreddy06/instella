@@ -1,4 +1,4 @@
-# Ruff lint configuration for the ACEDRA backend (run from backend/: `ruff check .`).
+# Ruff lint configuration for the Instella backend (run from backend/: `ruff check .`).
 target-version = "py310"
 line-length = 120
 extend-exclude = ["alembic/versions"]

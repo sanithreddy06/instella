@@ -109,7 +109,7 @@ function PrepDrawer({ student, onClose }: { student: Priority; onClose: () => vo
       footer={<><Link to={`/app/students/${student.student_id}`}><Button>Open full profile</Button></Link><Button variant="primary" onClick={onClose}>Done</Button></>}>
       {loading && !prep ? (
         <div className="space-y-3 py-2" aria-busy="true">
-          <div className="flex items-center gap-2 text-[13px] text-muted"><Sparkles size={14} className="animate-pulse text-violet" />KampPro Assistant is reading {student.name.split(' ')[0]}’s record…</div>
+          <div className="flex items-center gap-2 text-[13px] text-muted"><Sparkles size={14} className="animate-pulse text-violet" />Instella Assistant is reading {student.name.split(' ')[0]}’s record…</div>
           {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-4" style={{ width: `${90 - i * 12}%` }} />)}
         </div>
       ) : prep && (
@@ -135,7 +135,7 @@ function PrepDrawer({ student, onClose }: { student: Priority; onClose: () => vo
             <Textarea value={msg} onChange={(e) => setMsg(e.target.value)} className="min-h-[150px]" aria-label="Draft message" />
           </section>
           <p className="flex items-center gap-1.5 text-[11.5px] text-faint">
-            <Sparkles size={12} />{prep.kind === 'ai' ? `Written by KampPro Assistant from live records in ${(prep.took_ms / 1000).toFixed(1)} s.` : 'Prepared from live records.'} Read it before sending.
+            <Sparkles size={12} />{prep.kind === 'ai' ? `Written by Instella Assistant from live records in ${(prep.took_ms / 1000).toFixed(1)} s.` : 'Prepared from live records.'} Read it before sending.
           </p>
         </div>
       )}
@@ -161,7 +161,7 @@ export function MentorOverview() {
             <p className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[#F7B7A6]"><Sparkles size={13} />Your AI brief</p>
             <h1 className="mt-1 text-[22px] font-semibold leading-snug text-white sm:text-[24px]">{p.data ? p.data.brief : 'Reading your mentees’ records…'}</h1>
           </div>
-          <Link to="/app/assistant"><Button className="bg-[#F08A70] text-white hover:bg-[#E77A5F]" icon={<Sparkles size={15} />}>Ask KampPro Assistant</Button></Link>
+          <Link to="/app/assistant"><Button className="bg-[#F08A70] text-white hover:bg-[#E77A5F]" icon={<Sparkles size={15} />}>Ask Instella Assistant</Button></Link>
         </div>
       </section>
 

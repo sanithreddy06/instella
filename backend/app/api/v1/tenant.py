@@ -19,8 +19,8 @@ from app.services.platform_service import estimate_email_service
 
 router = APIRouter(prefix="/tenant", tags=["University Workspace"], dependencies=[Depends(get_university_user)])
 
-# Settings a university administrator may change. Identity, domains, modules and the KampPro
-# contact are configured by the KampPro team (platform) under the service agreement.
+# Settings a university administrator may change. Identity, domains, modules and the Instella
+# contact are configured by the Instella team (platform) under the service agreement.
 ADMIN_EDITABLE_STRUCTURE_KEYS = {"minimum_attendance_percent", "internal_assessment_max", "term_label"}
 
 
@@ -38,7 +38,7 @@ def profile(user: User = Depends(get_university_user), db: Session = Depends(get
         "document_categories": u.document_categories or [],
     }
     if user.role == "admin":
-        # KampPro employees are platform users (no tenant) — load explicitly, outside tenant scoping.
+        # Instella employees are platform users (no tenant) — load explicitly, outside tenant scoping.
         pe = db.query(User).execution_options(acedra_unscoped=True).filter(User.id == u.primary_employee_id).first() \
             if u.primary_employee_id else None
         data.update({
@@ -67,7 +67,7 @@ def update_settings(body: TenantSettingsIn, user: User = Depends(require_univers
     if "academic_structure" in data:
         bad = set(data["academic_structure"]) - ADMIN_EDITABLE_STRUCTURE_KEYS
         if bad:
-            raise HTTPException(status_code=403, detail=f"These settings are managed with your KampPro contact: {sorted(bad)}")
+            raise HTTPException(status_code=403, detail=f"These settings are managed with your Instella contact: {sorted(bad)}")
         att = data["academic_structure"].get("minimum_attendance_percent")
         if att is not None and not (40 <= float(att) <= 100):
             raise HTTPException(status_code=422, detail="Minimum attendance must be between 40 and 100.")

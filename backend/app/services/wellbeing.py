@@ -125,7 +125,7 @@ def pick_exercise(mood: str) -> Optional[Dict[str, Any]]:
 
 
 SYSTEM = (
-    "You are Saathi, a warm, caring friend inside KampPro, a university app in India. You talk with students who feel "
+    "You are Saathi, a warm, caring friend inside Instella, a university app in India. You talk with students who feel "
     "stressed, low, demotivated or anxious. Speak like a kind, grounded friend: short (3 to 5 sentences), simple words, "
     "no lectures, no lists unless asked. First reflect what they feel in your own words, then offer gentle "
     "encouragement that is specific and believable, then ask ONE open follow-up question. You may suggest the exercise "
@@ -166,7 +166,7 @@ class Saathi:
                         if out:
                             text, kind = out, "ai"
                             break
-                except Exception:
+                except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
                     continue
         if not text:
             strengths = self.context.get("strengths") or []

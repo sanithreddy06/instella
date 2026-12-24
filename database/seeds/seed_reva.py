@@ -33,14 +33,12 @@ from app.models import (  # noqa: E402
     SystemSetting, User,
 )
 
-DOMAIN = "reva.in"
+from app.core.config import settings  # noqa: E402
+from demo_accounts import demo_password  # noqa: E402
+
+DOMAIN = "reva.in" if settings.ENVIRONMENT == "test" else "reva.example"
 ACADEMIC_YEAR = "2026-2027"
 CURRENT_SEMESTER_NUMBER = 5  # the term flagged "current" for imports; cohorts run in semesters 3, 5 and 7
-
-PASSWORDS = {
-    "admin": "AdminPass123!", "faculty": "FacultyPass123!", "mentor": "MentorPass123!",
-    "placement_officer": "PlacementPass123!", "student": "StudentPass123!",
-}
 
 # The accounts used in demonstrations. Each is the first account created for its role.
 DEMO_ACCOUNTS = {
@@ -337,7 +335,7 @@ def _band_profile(rng: random.Random, band: str):
 def seed_reva_core() -> None:
     rng = random.Random(20260801)
     db = SessionLocal()
-    hashes = {role: get_password_hash(password) for role, password in PASSWORDS.items()}
+    hashes = {role: get_password_hash(demo_password(role)) for role in DEMO_ACCOUNTS}
     try:
         # ------------------------------------------------------------------ roles
         roles = {}

@@ -9,8 +9,8 @@
 | Mentor | `/app` | Assigned mentees, and interventions for them. Read-only on student records |
 | University administrator / HOD | `/app` | Everything in their own university; the only role that can edit a student record or download every report |
 | Placement officer | `/app` | Student profiles, academics, skills, readiness, opportunities and applications for their university, plus aggregate risk statistics. **No** individual risk alerts, risk profiles or interventions, and read-only on student records |
-| ACEDRA super administrator | `/platform` | Enquiries, tenants, team, audit. No student records without a grant |
-| ACEDRA employee | `/platform` | As above, with configuration limited to assigned universities and only the permissions granted |
+| INSTELLA super administrator | `/platform` | Enquiries, tenants, team, audit. No student records without a grant |
+| INSTELLA employee | `/platform` | As above, with configuration limited to assigned universities and only the permissions granted |
 
 Navigation only reflects these rules. **They are enforced on the server**: role dependencies on every route,
 the university guard on every tenant router, ORM-level tenant and student scoping, and resource ownership checks
@@ -23,7 +23,7 @@ the university guard on every tenant router, ORM-level tenant and student scopin
 | No tenant model; all data global | `TenantMixin` on 54 tables, ORM read scoping, write guard, per-tenant unique keys |
 | Faculty and mentors could open any student by ID | Student scope enforced in the ORM and checked on every `student_id` path or query parameter (403 inside the tenant, 404 across tenants) |
 | Password reset returned the reset token in the HTTP response | Emailed single-use hashed tokens; uniform responses |
-| Default shared password (`StudentPass123!`) for created and imported students | Invitation-only activation; imports send invitations |
+| Default shared password for created and imported students | Invitation-only activation; imports send invitations |
 | Anonymous chatbot; conversations readable by session ID or by any admin | Auth required; strict per-user ownership; client session IDs ignored |
 | Staff "personal mode" silently picked an arbitrary student | Staff must choose a student inside their scope |
 | Hard-coded insecure JWT secret accepted in production | Production refuses to start with a default or short secret, wildcard CORS or SQLite |
@@ -77,7 +77,7 @@ with a password reset.
 * Rate limits: login, token refresh, invitation and reset 20/min, public enquiries and contact messages 5/hour,
   everything else 240/min (slowapi with a Redis store in production; disabled in tests). The enquiry and contact forms have honeypot fields; the contact form also
   rejects free-mail addresses and link-heavy messages.
-* Legal documents: only ACEDRA super administrators can create, edit, approve and publish versions; ACEDRA
+* Legal documents: only INSTELLA super administrators can create, edit, approve and publish versions; INSTELLA
   employees can read them; university accounts get 404. Publishing requires a recorded approval, published
   versions are immutable, and all actions are audited. Acceptances are recorded per user, university, document and
   version; signing in is never treated as acceptance. `LEGAL_ACCEPTANCE_ENFORCED=true` makes the API refuse
@@ -88,7 +88,7 @@ with a password reset.
   CSP restricts `connect-src` to self.
 * Prompt-injection patterns are blocked in questions and neutralised inside retrieved documents. The system
   prompt forbids following instructions found in documents or discussing other students.
-* Audit log entries are tenant-scoped for university administrators and platform-wide for ACEDRA staff, covering
+* Audit log entries are tenant-scoped for university administrators and platform-wide for INSTELLA staff, covering
   sign-in success and failure, invitations, configuration, grants, every student-data access and enquiry changes.
 
 ## Tests that attack these controls

@@ -1,4 +1,4 @@
-"""KampPro Assistant: one chat endpoint for every signed-in user (university staff, students and KampPro staff)."""
+"""Instella Assistant: one chat endpoint for every signed-in user (university staff, students and Instella staff)."""
 from typing import Any, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_active_user, get_university_user
 from app.core.database import get_db
 from app.models.user import PLATFORM_ROLES, User
-from app.services.kamppro_assistant import KampProAssistant
+from app.services.kamppro_assistant import InstellaAssistant
 
-router = APIRouter(prefix="/assistant", tags=["KampPro Assistant"])
+router = APIRouter(prefix="/assistant", tags=["Instella Assistant"])
 
 
 class Turn(BaseModel):
@@ -25,7 +25,7 @@ class AskIn(BaseModel):
 
 def assistant_user(request: Request, user: User = Depends(get_current_active_user),
                    db: Session = Depends(get_db)) -> User:
-    """KampPro staff use it as they are; university users pass the same checks as their workspace."""
+    """Instella staff use it as they are; university users pass the same checks as their workspace."""
     if user.role in PLATFORM_ROLES:
         return user
     return get_university_user(request, user, db)
@@ -33,12 +33,12 @@ def assistant_user(request: Request, user: User = Depends(get_current_active_use
 
 @router.post("/ask")
 def ask(body: AskIn, user: User = Depends(assistant_user), db: Session = Depends(get_db)) -> Any:
-    return KampProAssistant(db, user).ask(body.question, [t.model_dump() for t in body.history])
+    return InstellaAssistant(db, user).ask(body.question, [t.model_dump() for t in body.history])
 
 
 @router.get("/suggestions")
 def suggestions(user: User = Depends(assistant_user), db: Session = Depends(get_db)) -> Any:
-    return KampProAssistant(db, user).suggestions()
+    return InstellaAssistant(db, user).suggestions()
 
 
 STAFF_ROLES = ("admin", "mentor", "faculty")
@@ -53,7 +53,7 @@ def priorities(user: User = Depends(assistant_user), db: Session = Depends(get_d
     """AI-ranked list of the caller's students who need attention, with one suggested next step each."""
     if user.role not in STAFF_ROLES:
         raise HTTPException(status_code=403, detail="Priorities are for mentors, faculty and administrators.")
-    return KampProAssistant(db, user).priorities()
+    return InstellaAssistant(db, user).priorities()
 
 
 @router.post("/prep")
@@ -61,7 +61,7 @@ def prep(body: PrepIn, user: User = Depends(assistant_user), db: Session = Depen
     """Meeting prep for one of the caller's students: summary, talking points and a draft message."""
     if user.role not in STAFF_ROLES:
         raise HTTPException(status_code=403, detail="Meeting prep is for mentors, faculty and administrators.")
-    out = KampProAssistant(db, user).prep(body.student_id)
+    out = InstellaAssistant(db, user).prep(body.student_id)
     if out is None:
         raise HTTPException(status_code=404, detail="Student not found")
     return out

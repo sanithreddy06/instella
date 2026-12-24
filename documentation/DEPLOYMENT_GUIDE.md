@@ -2,7 +2,7 @@
 
 ## 1. Local development (no Docker)
 
-Requirements: Python 3.10+, Node 18+.
+Requirements: Python 3.10–3.14 (CI and production Docker images use Python 3.12) and Node 20.19 or newer.
 
 ```bash
 # backend
@@ -10,7 +10,10 @@ cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt          # runtime + pytest + ruff
 cp .env.example .env                      # SQLite by default
-cd .. && python database/seeds/seed_all.py   # creates acedra.db with synthetic tenants (destructive reset)
+cd ..
+# Set DATABASE_URL explicitly to a fresh, disposable demo database.
+# Set KAMPPRO_DEMO_PASSWORD privately before seeding.
+python database/seeds/seed_all.py --if-empty
 cd backend && uvicorn app.main:app --reload --port 8000
 
 # frontend (new terminal)
@@ -29,8 +32,7 @@ docker compose up --build
 # frontend http://localhost:3000 · API http://localhost:8000
 ```
 
-The backend entrypoint runs `alembic upgrade head`. Then, because `SEED_DEMO_DATA=true`, it loads the
-synthetic tenants **only if the database has no universities**. Set `SEED_DEMO_DATA=false` to start empty.
+The backend entrypoint runs `alembic upgrade head`. Local Compose starts empty by default and binds its published ports to loopback. On a dedicated demo stack, provide a private `KAMPPRO_DEMO_PASSWORD` and set `SEED_DEMO_DATA=true` to seed only when there are no universities. The demo password must be at least 16 characters. Production leaves demo seeding disabled and rejects synthetic logins and tokens. Keep demo database snapshots separate from production backup and restore.
 
 ## 3. Production
 
@@ -46,7 +48,7 @@ synthetic tenants **only if the database has no universities**. Set `SEED_DEMO_D
    | `PUBLIC_APP_URL` not starting with `https://` | Invitation and reset links would be sent over plain HTTP |
    | `EMAIL_PROVIDER` other than `smtp`, or no `SMTP_HOST` | With `log`, invitations and resets are never delivered |
    | `EMAIL_FROM` left at the built-in `acedra.local` address | Mail would be rejected or misattributed |
-   | `SEED_DEMO_DATA=true` | The sample universities use published demonstration passwords |
+   | `SEED_DEMO_DATA=true` | Sample data belongs in a separate demo environment |
    | `ALLOW_INSECURE_DEV_SECRET=true` | Development-only switch |
 
    The seed script itself also refuses to run with `ENVIRONMENT=production`. The API documentation pages
@@ -65,7 +67,7 @@ synthetic tenants **only if the database has no universities**. Set `SEED_DEMO_D
 3. `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build`
 4. Migrations run on start. Demo data is never loaded in production (`SEED_DEMO_DATA=false`). The stack also
    starts Redis, which holds the rate-limit counters shared by the API workers.
-5. Create the first ACEDRA super administrator once. There is no sign-up, by design:
+5. Create the first INSTELLA super administrator once. There is no sign-up, by design:
 
 ```bash
 docker compose -f docker-compose.prod.yml exec backend python - <<'PY'
@@ -74,7 +76,7 @@ from app.core.tenancy import TenantScope, set_session_scope
 from app.models import EmployeeProfile, Role
 from app.services.invitation_service import InvitationService
 db = SessionLocal(); set_session_scope(db, TenantScope(bypass=True))
-for n, d in [("platform_admin", "ACEDRA Super Administrator"), ("platform_employee", "ACEDRA Employee"),
+for n, d in [("platform_admin", "INSTELLA Super Administrator"), ("platform_employee", "INSTELLA Employee"),
              ("student", "Student"), ("faculty", "Faculty"), ("mentor", "Mentor"),
              ("admin", "University Administrator"), ("placement_officer", "Placement Officer")]:
     db.query(Role).filter_by(name=n).first() or db.add(Role(name=n, display_name=d, permissions=[]))
@@ -91,21 +93,16 @@ PY
    as "[To be configured: …]"). Keep `LEGAL_ACCEPTANCE_ENFORCED=true` in `.env.production`.
 7. Have the bundled legal drafts reviewed, then publish approved versions from **Platform → Legal documents**
    (draft → approve with a recorded note → publish with an effective date). Users are asked to accept new Terms and
-   Privacy versions the next time they use ACEDRA.
+   Privacy versions the next time they use INSTELLA.
 8. Set `PUBLIC_APP_URL` to the public HTTPS origin so invitation and reset links are correct.
 
-> **Image build status.** The two production images and the Nginx configuration have **not** been built or run:
-> the verification environment could not download base images. Everything the images contain was exercised
-> outside Docker instead (the pinned requirements on Python 3.12, the entrypoint as a non-root user, Gunicorn
-> with four workers, PostgreSQL 16, Redis, SMTP delivery); see `documentation/RELEASE_VERIFICATION.md`. Before
-> going live, run the stack once with a self-signed certificate and confirm that both containers become healthy,
-> that `https://<host>/` loads and `http://` redirects, and that `https://<host>/api/health` answers.
+> **Image build and Compose verification.** Both production images (`docker/Dockerfile.backend.prod` and `docker/Dockerfile.frontend.prod`) were built and verified against a disposable PostgreSQL 16 + pgvector, Redis, and self-signed TLS Compose stack. The backend refused insecure default production settings, ran under Gunicorn 23.0.0, served `GET /health` and `GET /ready` with HTTP 200, disabled `/api/v1/openapi.json` (404), enforced CORS allow/deny headers, and enforced Redis-backed login rate limiting (HTTP 429 after exhausting `AUTH_RATE_LIMIT`). Nginx redirected HTTP to HTTPS (301) and returned HSTS, CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`. Backup and restore (`database/backup_db.sh` and `database/restore_db.sh`) were rehearsed against disposable PostgreSQL 16. Replace the self-signed certificate with a CA/Let's Encrypt certificate and repeat the restore rehearsal on your target infrastructure before going live.
 
 ### Optional providers
 
 | Setting | Values | Notes |
 |---|---|---|
-| `LLM_PROVIDER` | `none`, `openai_compatible`, `anthropic`, `ollama` | With `none`, answers are extractive and labelled as offline |
+| `LLM_PROVIDER` | `none`, `openai_compatible`, `anthropic`, `ollama`, `gemini` | With `none`, answers are extractive and labelled as offline. `gemini` also requires `GEMINI_ALLOW_EGRESS=true`, `GEMINI_MODEL`, `GEMINI_API_KEY`, and `GEMINI_APPROVED_DOCUMENTS` |
 | `EMBEDDING_PROVIDER` | `lexical`, `openai_compatible`, `ollama` | Reindex documents after changing |
 | `EMAIL_PROVIDER` | `log`, `smtp` | `log` never sends mail |
 | `LEGAL_ACCEPTANCE_ENFORCED` | `false`, `true` | `true`: workspace API requests return 428 until the current Terms and Privacy versions are accepted |
@@ -113,6 +110,10 @@ PY
 | `RATE_LIMIT_STORAGE_URI` | `memory://`, `redis://host:6379/0` | Must be a shared store when more than one worker or instance runs (the production compose file sets Redis) |
 | `LOGIN_MAX_FAILED_ATTEMPTS`, `LOGIN_LOCKOUT_MINUTES` | default `5`, `15` | Consecutive failed sign-ins before an account is locked, and for how long. A password reset unlocks it |
 | `EMAIL_MAX_ATTEMPTS`, `EMAIL_RETRY_INTERVAL_SECONDS` | default `5`, `60` | Retry policy for queued email |
+
+### Optional career summary
+
+`GET /api/v1/career/coach` always returns a local summary. With `CAREER_COACH_ALLOW_EGRESS=true`, an HTTPS OpenAI-compatible endpoint, configured model and key, a signed-in student may approve a single request through `POST /api/v1/career/coach`. The confirmation binds to the destination origin shown in the UI. It sends the selected role, saved skill names for that role, a rounded readiness percentage, listing count and up to three learning suggestions. It sends no resume bytes or raw resume text, student IDs, email addresses, location field or authentication tokens to the provider. Provider authentication uses the operator's key. Redirects and environment proxies are disabled. Declining, missing configuration, an origin mismatch, or a provider failure leaves the local summary. Approval is not stored. Provider retention and downstream processing depend on the operator's provider terms. Preview and roadmap processing do not use the summary provider. Public listing search continues to use public role/skill and optional location filters.
 
 ## 4. Database migrations
 
@@ -127,7 +128,9 @@ alembic revision --autogenerate -m "describe change"   # after changing models
 |---|---|
 | `0001_rio_baseline` | The multi-tenant schema |
 | `0002_legal_contact` | `legal_documents`, `legal_acceptances`, `contact_messages` (new tables only; no existing data is changed) |
-| `0003_lockout_email_queue` | `users.failed_login_count`, `users.locked_until`; `email_messages.attempts`, `last_attempt_at`, `sent_at` (new columns with defaults; no existing data is changed) |
+| `0003_lockout_email_queue` | Sign-in lockout and email retry metadata |
+| `0004_document_provenance` | Structured source sections and published index generations |
+| `0005_document_full_text` | PostgreSQL GIN expression index for document keywords |
 
 A local development database created by the app itself (`AUTO_CREATE_SCHEMA=true`, the default outside
 production) has no `alembic_version` table. Starting the API adds new tables and any missing nullable or
@@ -156,7 +159,7 @@ DATABASE_URL=postgresql://user:pass@host:5432/acedra ./database/backup_db.sh /se
 
 This writes `acedra_pg_<timestamp>.sql.gz` (a plain SQL dump without ownership or privilege statements, readable
 only by its owner), verifies that the archive can be read back, records its SHA-256 in a `.sha256` file beside
-it, and removes ACEDRA backups in that directory older than `BACKUP_RETENTION_DAYS` (default 14). If `pg_dump`
+it, and removes INSTELLA backups in that directory older than `BACKUP_RETENTION_DAYS` (default 14). If `pg_dump`
 fails, nothing is written and the script exits with an error.
 
 With the production compose stack the database publishes no port, so run the dump inside the database container
@@ -207,8 +210,9 @@ existing file as `acedra.db.before-restore-<timestamp>`.
 
 ```bash
 cd backend && python -m pytest -q --ignore=tests/benchmark_performance.py
-# against PostgreSQL:
-TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/acedra_test python -m pytest -q --ignore=tests/benchmark_performance.py
+# Set TEST_DATABASE_URL privately to a dedicated disposable database.
+# The test harness drops and recreates its schema. Never use an app, staging-demo or production database.
+python -m pytest -q --ignore=tests/benchmark_performance.py
 cd frontend && npm run lint && npm run typecheck && npm run build
 
 # dependency vulnerabilities
@@ -222,8 +226,7 @@ git ls-files -z -- . ':!documentation/archive_v0.1' ':!frontend/package-lock.jso
 python scripts/scan_git_history.py
 ```
 
-`.secrets.baseline` lists the known development placeholders (the built-in development secret, the published
-demonstration passwords, example connection strings); each entry has been reviewed. A new finding fails the
+`.secrets.baseline` lists the known development placeholders (the built-in development secret, historical test fixture values and example connection strings); each entry has been reviewed. A new finding fails the
 check: remove the secret (and rotate it if it was ever real), or, for a new placeholder, regenerate the baseline
 with `detect-secrets scan` using the same exclusions and review the difference.
 
@@ -231,13 +234,17 @@ with `detect-secrets scan` using the same exclusions and review the difference.
 SQLite and on PostgreSQL 16, the frontend lint, typecheck and build, `pip-audit`, `npm audit`, detect-secrets,
 the history scanner, gitleaks, and a build of both production images.
 
+### Disposable PostgreSQL acceptance
+
+Use a dedicated `pgvector/pgvector:pg16` container with a random password, loopback-only port and a new database. In that database, install the `vector` extension and run `alembic upgrade head`, `alembic current` and `alembic check`. Verify that `pg_indexes` contains `ix_document_chunks_full_text` on `document_chunks`. Revision 0005 owns that expression index and ORM drift checking excludes it. Start the API with schema auto-creation disabled, sign in with isolated demo credentials, and run the checklist. Use a separate database in the same disposable container for pytest if needed. After testing, stop the temporary API and remove only the named disposable container and its private working files. See [current release evidence](V1_RELEASE_CHECKLIST.md).
+
 ## 8. Building a release
 
 ```bash
 ./scripts/make_release.sh            # version from backend/app/core/config.py
 ```
 
-The script builds `release/acedra-<version>/` and `release/acedra-<version>.tar.gz` from the current commit. Only
+The script builds `release/instella-<version>/` and `release/instella-<version>.tar.gz` from the current commit. Only
 tracked files are included, so no Git metadata, database, backup, recovery archive, cache, `.env` file or TLS
 material can be in it; the v0.1 documentation archive is left out too. It refuses to run with uncommitted
 changes, re-checks the output for forbidden files, and writes `MANIFEST.txt` with the SHA-256 of every file.
@@ -246,7 +253,7 @@ changes, re-checks the output for forbidden files, and writes `MANIFEST.txt` wit
 
 | Symptom | Cause and fix |
 |---|---|
-| Backend container exits at once with `Invalid ACEDRA configuration: …` | The message lists every refused setting (see the table in section 3). Fix `.env.production` and start again; nothing was changed in the database |
+| Backend container exits at once with `Invalid INSTELLA configuration: …` | The message lists every refused setting (see the table in section 3). Fix `.env.production` and start again; nothing was changed in the database |
 | `required variable … is missing a value` from `docker compose` | A mandatory value in `.env.production` is empty (`SECRET_KEY`, `POSTGRES_PASSWORD`, `CORS_ORIGINS`, `PUBLIC_APP_URL`, `EMAIL_FROM`, `SMTP_HOST`), or `--env-file .env.production` was left off the command |
 | Frontend container restarts; log shows `cannot load certificate "/etc/nginx/certs/fullchain.pem"` | No certificate in `TLS_CERT_DIR`. Add `fullchain.pem` and `privkey.pem`, or run `./docker/make-selfsigned-cert.sh` for a smoke test |
 | Backend unhealthy; log shows a database authentication or connection error | `POSTGRES_PASSWORD` differs from the one the database volume was first created with, or it contains characters that break the URL (`@ : / ? #`). Use letters and digits |

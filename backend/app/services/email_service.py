@@ -29,7 +29,7 @@ from app.models.platform import EmailMessage
 
 log = logging.getLogger("acedra.email")
 
-SIGNATURE = "\n\n—\nKampPro · University Intelligence. Connected.\nThis is an automated message; replies are not monitored.\n"
+SIGNATURE = "\n\n—\nInstella · One intelligence. An entire institution.\nThis is an automated message; replies are not monitored.\n"
 
 _PENDING_FLAG = "acedra_email_pending"
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="acedra-email")

@@ -1,4 +1,4 @@
-> **Archived — prototype v0.1 (historical).** This document describes the retired single-institution prototype and is not current ACEDRA documentation. Current documentation is one folder up, in `documentation/`.
+> **Archived — prototype v0.1 (historical).** This document describes the retired single-institution prototype and is not current INSTELLA documentation. Current documentation is one folder up, in `documentation/`.
 
 # MODULE 4 — SKILL GAP & PLACEMENT READINESS
 
@@ -190,7 +190,7 @@ The platform automated verification suite was executed against SQLite (`smart_ca
 ```
 ============================= test session starts ==============================
 platform darwin -- Python 3.14.8, pytest-9.2.0, pluggy-1.7.0
-rootdir: /Users/sanith/Documents/RIO/RIO Prototype v0.1/backend
+rootdir: <repo>/backend
 configfile: pytest.ini
 plugins: anyio-4.16.0
 collected 34 items

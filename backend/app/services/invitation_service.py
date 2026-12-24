@@ -1,5 +1,5 @@
 """
-Invitation-based provisioning. There is no public registration in KampPro:
+Invitation-based provisioning. There is no public registration in Instella:
 every account is created by an authorised administrator and activated only when
 the invitee proves control of the approved address by accepting the emailed link.
 A matching email domain is a *precondition*, never a grant of access.
@@ -19,8 +19,8 @@ from app.services.email_service import EmailService
 
 ROLE_LABELS = {
     "student": "Student", "faculty": "Faculty", "mentor": "Mentor", "admin": "University Administrator",
-    "placement_officer": "Placement Officer", "platform_admin": "KampPro Super Administrator",
-    "platform_employee": "KampPro Employee",
+    "placement_officer": "Placement Officer", "platform_admin": "Instella Super Administrator",
+    "platform_employee": "Instella Employee",
 }
 
 
@@ -90,11 +90,11 @@ class InvitationService:
         self.db.flush()
         if send:
             uni = self.db.query(University).filter(University.id == user.university_id).first() if user.university_id else None
-            workspace = uni.name if uni else "the KampPro platform team"
+            workspace = uni.name if uni else "the Instella platform team"
             link = f"{settings.PUBLIC_APP_URL}/accept-invitation?token={token}"
             EmailService(self.db).send(
-                user.email, f"You're invited to KampPro — {workspace}",
-                f"Hello {user.full_name},\n\nYou have been invited to join {workspace} on KampPro as "
+                user.email, f"You're invited to Instella — {workspace}",
+                f"Hello {user.full_name},\n\nYou have been invited to join {workspace} on Instella as "
                 f"{ROLE_LABELS.get(user.role, user.role)}.\n\nAccept the invitation and set your password "
                 f"within {settings.INVITATION_TTL_HOURS} hours:\n{link}\n\n"
                 "If you were not expecting this invitation, please ignore this email.",

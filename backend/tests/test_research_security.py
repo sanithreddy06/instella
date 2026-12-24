@@ -9,7 +9,7 @@ from test_grounded_generation import gemini_transport as gemini_transport
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.models.ai_assistant import Document, DocumentChunk
-from app.services import ai_assistant_service, hybrid_search
+from app.services import ai_assistant_service, hybrid_search, postgres_retrieval
 from app.services.embedding_service import BGE_SMALL_MODEL, EmbeddingProfile, EmbeddingService
 
 
@@ -56,7 +56,20 @@ def test_authorization_filters_every_candidate_boundary(client, auth, campus, ge
 
     keyword = hybrid_search.keyword_candidates
     exact_vector = hybrid_search.vector_candidates
+    pg_keyword = postgres_retrieval.keyword_ids
+    pg_exact_vector = postgres_retrieval.vector_ids
     generate = ai_assistant_service.answer_from_evidence
+
+    def query_items(q):
+        return [{"document_id": chunk.document_id, "content": chunk.content} for chunk in q.all()]
+
+    def id_items(session, chunk_ids):
+        if not chunk_ids:
+            return []
+        return [
+            {"document_id": chunk.document_id, "content": chunk.content}
+            for chunk in session.query(DocumentChunk).filter(DocumentChunk.id.in_(chunk_ids)).all()
+        ]
 
     def rank_keyword(query, items, limit):
         inspect("keyword", items)
@@ -65,6 +78,18 @@ def test_authorization_filters_every_candidate_boundary(client, auth, campus, ge
     def rank_vector(items, query_vector, limit):
         inspect("vector", items)
         return exact_vector(items, query_vector, limit)
+
+    def rank_pg_keyword(readable, query, limit):
+        inspect("keyword", query_items(readable))
+        chunk_ids = pg_keyword(readable, query, limit)
+        inspect("keyword", id_items(readable.session, chunk_ids))
+        return chunk_ids
+
+    def rank_pg_vector(candidates, vec, query_vector, limit):
+        inspect("vector", query_items(candidates))
+        chunk_ids = pg_exact_vector(candidates, vec, query_vector, limit)
+        inspect("vector", id_items(candidates.session, chunk_ids))
+        return chunk_ids
 
     def rerank(query, items):
         inspect("rerank", items)
@@ -82,6 +107,8 @@ def test_authorization_filters_every_candidate_boundary(client, auth, campus, ge
     monkeypatch.setattr(EmbeddingService, "_remote_embedding", encode)
     monkeypatch.setattr(hybrid_search, "keyword_candidates", rank_keyword)
     monkeypatch.setattr(hybrid_search, "vector_candidates", rank_vector)
+    monkeypatch.setattr(postgres_retrieval, "keyword_ids", rank_pg_keyword)
+    monkeypatch.setattr(postgres_retrieval, "vector_ids", rank_pg_vector)
     monkeypatch.setattr(hybrid_search, "local_cross_encoder", rerank)
     monkeypatch.setattr(ai_assistant_service, "answer_from_evidence", ground)
     payloads = gemini_transport(selection())

@@ -1,5 +1,5 @@
 #!/bin/sh
-# ACEDRA backend container entrypoint: apply migrations, optionally seed sample data (never in production),
+# INSTELLA backend container entrypoint: apply migrations, optionally seed sample data (never in production),
 # start the API.
 set -e
 cd /app

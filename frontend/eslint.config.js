@@ -1,4 +1,4 @@
-// ESLint flat config for the ACEDRA frontend. Run with `npm run lint`.
+// ESLint flat config for the Instella frontend. Run with `npm run lint`.
 import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';

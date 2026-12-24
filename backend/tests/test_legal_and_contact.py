@@ -74,7 +74,7 @@ def test_contact_form_persists_acknowledges_and_reaches_the_platform_inbox(clien
     r = client.patch(f"/api/v1/platform/contact-messages/{msg['id']}", json={"status": "in_progress"},
                      headers=auth(EMPLOYEE))
     assert r.status_code == 200 and r.json()["status"] == "in_progress"
-    # University accounts cannot see the KampPro inbox.
+    # University accounts cannot see the Instella inbox.
     assert client.get("/api/v1/platform/contact-messages", headers=auth("anitha.rao@reva.in")).status_code == 404
 
 
@@ -138,7 +138,7 @@ def test_sign_in_never_counts_as_acceptance_and_new_versions_require_review(clie
                        json={"accepted_versions": legal_versions(client)}).status_code == 200  # idempotent
     assert len(_acceptances(user.id)) == 2
 
-    # The KampPro super administrator publishes a new privacy policy version.
+    # The Instella super administrator publishes a new privacy policy version.
     sa = auth(SUPER)
     draft = client.post("/api/v1/platform/legal-documents", headers=sa,
                         json={"doc_type": "privacy", "version": "0.2-test", "change_summary": "Clarify retention"})

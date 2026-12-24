@@ -1,5 +1,5 @@
 # ==============================================================================
-# Production Dockerfile for ACEDRA Frontend (React + Vite)
+# Production Dockerfile for INSTELLA Frontend (React + Vite)
 # Multi-stage build with optimized Nginx web server
 # ==============================================================================
 

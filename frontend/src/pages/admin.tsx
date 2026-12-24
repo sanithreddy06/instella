@@ -337,7 +337,7 @@ export function ImportPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="primary" disabled={!file} loading={busy === 'preview'} onClick={() => runPreview()}>Preview import</Button>
-              <Button variant="ghost" icon={<Download size={14} />} onClick={() => api.download(`/imports/template/${type}`, `acedra_template_${type}.csv`)}>Download template</Button>
+              <Button variant="ghost" icon={<Download size={14} />} onClick={() => api.download(`/imports/template/${type}`, `instella_template_${type}.csv`)}>Download template</Button>
             </div>
           </div>
         </Panel>
@@ -390,7 +390,7 @@ export function RulesPage() {
   };
   return (
     <div>
-      <PageHeader title="Early-warning rules" lede="Transparent thresholds your university controls. KampPro uses these rules — not a trained predictive model — and alerts never trigger penalties."
+      <PageHeader title="Early-warning rules" lede="Transparent thresholds your university controls. Instella uses these rules — not a trained predictive model — and alerts never trigger penalties."
         actions={<Button variant="primary" icon={<Plus size={14} />} onClick={() => setEdit({ name: '', code: '', category: 'ATTENDANCE', severity: 'MODERATE', indicator_type: 'attendance_percentage', operator: '<', threshold_value: 75, suggested_action: '', description: '', is_active: true })}>New rule</Button>} />
       <Panel padded={false}>
         <Async state={rules}>{(list) => <DataTable rows={list} onRowClick={(r) => setEdit({ ...r })} columns={[
@@ -432,7 +432,7 @@ export function CataloguePage() {
   };
   return (
     <div>
-      <PageHeader title="Recommendation catalogue" lede="Approved courses, practice sets and programmes KampPro can suggest. Recommendations always cite the gap they address."
+      <PageHeader title="Recommendation catalogue" lede="Approved courses, practice sets and programmes Instella can suggest. Recommendations always cite the gap they address."
         actions={<Button variant="primary" icon={<Plus size={14} />} onClick={() => setEdit({ title: '', category: 'SUBJECT_IMPROVEMENT', description: '', difficulty_level: 'Intermediate', provider: '', resource_url: '', estimated_duration: '', expected_learning_outcome: '', status: 'Active' })}>Add item</Button>} />
       <Panel padded={false}>
         <Async state={items}>{(list) => <DataTable rows={list} onRowClick={(r) => setEdit({ ...r })} columns={[
@@ -624,7 +624,7 @@ export function SettingsPage() {
   };
   return (
     <div>
-      <PageHeader title="University settings" lede="Settings within your authority. Identity, email domains and enabled modules are managed with your dedicated KampPro contact under your service agreement." />
+      <PageHeader title="University settings" lede="Settings within your authority. Identity, email domains and enabled modules are managed with your dedicated Instella contact under your service agreement." />
       <Async state={p}>{(d) => f && (
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <div className="space-y-6">
@@ -651,14 +651,14 @@ export function SettingsPage() {
             <div className="flex justify-end"><Button variant="primary" onClick={save}>Save settings</Button></div>
           </div>
           <div className="space-y-6">
-            <Panel title="Your KampPro contact" description="Your dedicated point of contact for onboarding, configuration and service changes.">
+            <Panel title="Your Instella contact" description="Your dedicated point of contact for onboarding, configuration and service changes.">
               {d.acedra_contact ? <KeyValues cols={1} items={[['Name', d.acedra_contact.full_name], ['Role', d.acedra_contact.title], ['Email', <a className="link" href={`mailto:${d.acedra_contact.email}`}>{d.acedra_contact.email}</a>], ['Phone', d.acedra_contact.phone]]} /> : <EmptyState title="No contact assigned" />}
             </Panel>
-            <Panel title="Managed by KampPro">
+            <Panel title="Managed by Instella">
               <KeyValues cols={1} items={[
                 ['University', d.name], ['Status', <StatusBadge status={d.status} />],
                 ['Email domains', d.domains?.map((x) => x.domain).join(', ') || '—'],
-                ['Student email accounts', d.student_email_mode === 'rio_assisted' ? 'KampPro-assisted (additional service)' : 'Provided by the university'],
+                ['Student email accounts', d.student_email_mode === 'rio_assisted' ? 'Instella-assisted (additional service)' : 'Provided by the university'],
                 ['Enabled modules', <span>{d.enabled_modules.length} of 6</span>], ['Service agreement', d.agreement_reference || '—'],
               ]} />
             </Panel>

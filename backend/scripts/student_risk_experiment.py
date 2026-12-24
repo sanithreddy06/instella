@@ -7,7 +7,6 @@ from time import perf_counter_ns
 
 import numpy as np
 import sklearn
-from scripts.student_risk_dataset import COHORTS, SEED, digest, generate, legacy_student
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -20,6 +19,7 @@ from app.models.risk import RiskRule
 from app.schemas.risk_advisory import ResearchRiskModel
 from app.services.risk_advisory import DATASET_VERSION, FEATURES, explain_prediction, has_research_evidence
 from app.services.risk_service import RiskService
+from scripts.student_risk_dataset import COHORTS, SEED, digest, generate, legacy_student
 
 RESULTS = Path(__file__).resolve().parents[2] / "research" / "results"
 MAX_VALIDATION_FPR = 0.25

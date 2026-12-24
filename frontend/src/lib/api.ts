@@ -1,4 +1,4 @@
-/** Minimal typed HTTP client for the KampPro API. Tokens live in sessionStorage (cleared when the tab closes). */
+/** Minimal typed HTTP client for the Instella API. Tokens live in sessionStorage (cleared when the tab closes). */
 const BASE = '/api/v1';
 
 export class ApiError extends Error {
