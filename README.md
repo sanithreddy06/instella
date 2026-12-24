@@ -9,7 +9,7 @@ institutional workspace.
 One shared application serves many universities, and each has its own isolated, configurable workspace. Inside a workspace, five roles (student, faculty, mentor, university
 administrator, placement officer) each get a dedicated experience across six connected modules:
 
-1. **Student intelligence & analytics**: records, attendance, assessments, trends, CSV/Excel import with column mapping
+1. **Student intelligence & analytics**: records, faculty subject-wise dated attendance, assessments, trends, CSV/XLSX import with column mapping and atomic multi-sheet Smart Setup
 2. **Early-warning risk identification**: configurable, explainable rules (no predictive-model claims)
 3. **Personalised recommendations**: suggestions that state why, what gap, expected outcome and time, with progress and feedback
 4. **Skill gap & placement readiness**: explainable readiness, eligibility-checked opportunities and applications, and evidence-aware learning roadmaps for selected career roles or live jobs
@@ -146,7 +146,7 @@ A few internal identifiers keep legacy names for compatibility (see `documentati
 
 ## Quality verification
 
-The current repair branch has disposable SQLite and PostgreSQL regression coverage, browser checks at 320–1440 px and synthetic Docker-context and release-packaging checks. See [verification evidence](documentation/RELEASE_VERIFICATION.md) for exact results and limits. Production approval still depends on the target environment and legal/institutional sign-off.
+Final stabilisation has disposable SQLite/PostgreSQL regression coverage, a real 2,000-student synthetic import, six-role navigation, browser checks at 320–1440 px, and production-container/TLS/Redis/SMTP/backup verification. See [verification evidence](documentation/RELEASE_VERIFICATION.md) for exact results and limits. Production approval still depends on the target environment and legal/institutional sign-off.
 
 ## Live assistant analytics
 
@@ -155,3 +155,12 @@ The authenticated assistant handles attention rankings, attendance concerns, adj
 Attention scores are a disclosed 1–10 review heuristic using configured institutional rules and stored review state. They do not predict outcomes or make support decisions. Missing evidence can produce an unscored result. CGPA history is unavailable, so performance-change answers explicitly use SGPA. Placement comparisons request a common target role through existing readiness workflows.
 
 Policy questions retain document retrieval. Mixed questions retrieve authorized policy evidence separately using public topic terms; student records and names are excluded from that document-generation query. No additional model or provider is required.
+
+## Final stabilisation and production handoff
+
+See [final verification](documentation/FINAL_STABILISATION.md) for current counts, scope and limitations.
+Deployment uses the existing single-host Docker/Compose arrangement in the
+[instella.cv instructions](documentation/DEPLOYMENT_GUIDE.md#10-deploying-instellacv), with PostgreSQL,
+Redis, HTTPS Nginx and same-origin `/api/v1`. Production refuses demo/synthetic sign-in. Secrets are runtime
+settings; only public contact settings are frontend build arguments. Gemini remains optional and offline
+answers continue without a key. No live domain deployment is claimed by repository verification.

@@ -2,7 +2,11 @@
 
 ## Status
 
-P0 through P4 are complete. P5A added a read-only student advisory, an explicitly gated synthetic-model preview, and a reproducible risk experiment. The final backend suite passed 216 tests on disposable SQLite. No real student data trained a model. No schema, frontend, alert-delivery, or mentor-priority change was needed. P5B is pending approval. Credit usage was unavailable.
+Current code is a verified **v1.0.0-rc.1 release candidate**, not a live production deployment. Final
+stabilisation passed 312 SQLite tests and 310 PostgreSQL tests with two SQLite-only skips. The existing
+career/resume/roadmap, grounded retrieval, live analytics and faculty attendance workflows are implemented;
+P0–P5 entries below are historical checkpoints. See the final mission entry and
+`documentation/FINAL_STABILISATION.md` for current evidence, limitations and exact deployment steps.
 
 ## Current system
 
@@ -12,7 +16,7 @@ P0 through P4 are complete. P5A added a read-only student advisory, an explicitl
 - Ingestion accepts PDF, DOCX, TXT and Markdown, plus admin inline text. It stores structured extracted sections and bounded overlapping chunks. Reindex stages a replacement and atomically publishes it using a version check. PDF locators use physical pages. DOCX uses heading and paragraph anchors. Markdown and plain text use heading or line anchors with section offsets. Original binaries are absent.
 - PostgreSQL defaults to scoped full-text search and exact pgvector cosine when compatible semantic embeddings and the extension are available. The service ranks bounded lists in PostgreSQL and reauthorizes the candidate union before loading its text. SQLite defaults to the existing 128-dimensional lexical blend and can opt into BM25 and exact cosine in Python. Ollama and OpenAI-compatible endpoints remain explicitly configured per P1.
 - The `/ai` router enforces workspace membership, legal acceptance and the AI module gate. JWT checks and SQLAlchemy session scoping enforce tenant and student visibility. Documents use a coarse role-to-permission map. Generated `DocumentAccessRule` rows and department fields remain outside the existing role policy. P0 applies role, tenant, and active-document predicates before listing limits or ranking and removes vectors from diagnostic responses.
-- Student risk alerts are threshold rules over attendance, assessments, SGPA changes, backlogs and missing work, with quantitative evidence and template explanations. Mentor priorities use a separate heuristic ranking. Career readiness uses weighted required skills, proficiency and verification. Career advice combines rule-based recommendations and skill gaps, Adzuna or Remotive listings, lexical skill matching and an optional generated summary. Placement applications store a resume URL. This audit found no trained risk model, resume parser, or semantic job ranking.
+- Student risk alerts are threshold rules over attendance, assessments, SGPA changes, backlogs and missing work, with quantitative evidence and template explanations. Mentor priorities use a separate heuristic ranking. Career readiness uses weighted required skills, proficiency and verification. Career advice combines rule-based recommendations and skill gaps, Adzuna or Remotive listings, lexical skill matching and an optional generated summary. Placement applications store a resume URL. Operational scoring remains rule-based. A separate gated synthetic research model is not validated for real decisions. Career workflows now include transient local resume previews, shared skill aliases, requirement extraction, deterministic relationship reranking with lexical fallback and evidence-aware roadmaps; no genuine semantic-model improvement is claimed.
 
 ## Decisions and planned phases
 
@@ -577,3 +581,77 @@ Owner-approved publication updates the shared public contact defaults and fronte
 Files: frontend/.env.example, frontend/src/lib/site.ts, frontend/src/pages/public.tsx, frontend/src/pages/site.tsx, frontend/src/components/legal.tsx and this context. TypeScript, targeted ESLint, production build and whitespace checks passed. Chrome checked Terms, Privacy, Cookies, Security, Accessibility, About and Contact for placeholder removal; a renderer regression verified ordinary quotations and original administrator notes remain available. This is a public presentation change, not evidence of legal review or approval.
 
 A later unresponsive local backend hid the demo selector; restarting restored it. All six demo role sign-ins and the visible six-option dropdown were verified. No demo authentication policy or private settings were changed. The owner authorized committing/pushing these public-page changes to main; private environment files, credentials, databases and temporary artifacts are excluded.
+
+## Final product stabilisation mission — 25 December 2026
+
+Completed a repository/CI/deployment review and repaired reproducible correctness/reliability issues rather
+than replacing modules. Engineering commit `d1cff27` is on `repair/final-stabilisation`; a separate deployment
+and documentation commit accompanies it. No public deployment, push, release tag or history rewrite is part
+of this checkpoint. The latest local backend was restarted from the verified source; readiness returned 200
+and the existing six-account demo selector remains enabled. Private settings/credentials were unchanged.
+
+### Delivered changes
+
+- Smart Setup runs off the event loop, preflights the full plan, rejects invalid/unrecognised rows, and rolls
+  back late errors. Header alias detection, global email conflicts, duplicate identities/subjects, numeric
+  validity and mentor department/capacity handling are checked. Preview/execution and repeat import agree.
+- CSV/XLSX parsing bounds reads/rows and archive expansion, keeps blank-header positions, reports malformed
+  workbooks and rejects unsupported binary .xls. Existing per-row partial import reporting remains deliberate.
+- Faculty/administrator attendance writes update the weighted stored snapshot atomically with class counts;
+  existing editing/audit/ownership restrictions remain. Risk reevaluation is still an explicit operation.
+- Revision 0007 prevents duplicate student/opportunity applications and refuses existing duplicates without
+  deletion. Unknown eligibility cannot permit an application. No personal database was stamped or migrated.
+- CI now enables pgvector and checks PostgreSQL migrations with an ephemeral test key. Public website values
+  are explicit Docker build arguments; root production defaults target instella.cv. Nginx permits long
+  authenticated imports without changing normal request timeouts. Production verifier dates use UTC.
+
+### Files
+
+Backend: `app/api/v1/imports.py`, `app/models/placement.py`, services `smart_setup.py`, `student_service.py`,
+`faculty_attendance.py`, `attendance_summary.py`, `placement_service.py`; migration
+`alembic/versions/0007_application_uniqueness.py`; tests `test_final_stabilisation.py`,
+`test_faculty_attendance.py`, `test_faculty_attendance_migration.py`.
+Frontend: `src/pages/admin.tsx`, `src/pages/setup.tsx`.
+Deployment/verification: `.github/workflows/ci.yml`, `.env.production.example`, `docker-compose.prod.yml`,
+`docker/Dockerfile.frontend.prod`, `docker/nginx.conf`, `scripts/verification/verify_bulk_setup.py`,
+`scripts/verification/verify_production_api.py`.
+Documentation: README, this context, `research/README.md`, architecture/deployment/known-limitations/release
+verification/checklist documents and new `documentation/FINAL_STABILISATION.md`.
+
+### Actual evidence
+
+- Full final SQLite: **312 passed, 0 failed, 19 warnings**, 47.63 s.
+- Full final PostgreSQL 16/pgvector: **310 passed, 0 failed, 2 SQLite-copy skips, 19 warnings**, 57.49 s.
+- Fresh PostgreSQL/SQLite migrations reach 0007; drift checks pass. Disposable-copy upgrade and duplicate
+  refusal tests preserve rows. Final production-container migration head/drift also passed.
+- Real bcrypt cost-12 import of 2,000 synthetic students on disposable PostgreSQL: preview 0.642 s, execution
+  359.528 s, repeat 0 created/2,000 updated, 356 successful readiness probes, max 16.45 ms. This is not a
+  production load estimate. The portable verification utility separately passed its one-row smoke.
+- Full backend Ruff, new bulk-verifier Ruff, TypeScript, full ESLint and production image builds passed.
+- Chrome: six roles/36 navigation visits, 54 assertions over six widths, and actual faculty attendance
+  submission/correction to version 2 passed. External career feed/summary responses were synthetic fixtures.
+- Production API 37/37 and TLS/proxy/configuration 43 checks passed, including SMTP sink, single-use/reset and
+  logout/replay, acceptance, lockout, Redis limits, CORS, disabled demo/schema access and forwarded-IP spoofing
+  resistance. Self-signed TLS, local SMTP and disposable infrastructure only. A public build override was
+  verified in compiled assets. Final image settings/readiness were rechecked after the last parser changes.
+- Existing backup/restore scripts preserved user/student/invitation/attendance counts on the imported synthetic
+  database; refusing a second nonempty-target restore was verified. Private Docker-context regression passed.
+- npm audit: 0 vulnerabilities; pip-audit: no known runtime requirement vulnerabilities. Built-in history
+  scanner passed; independent penetration testing and external history scanners were not rerun.
+
+Initial failures and their exact causes are recorded in FINAL_STABILISATION.md, including the real sheet
+alias bug and test-environment/UTC/proxy assumptions. No validation or authorization assertion was weakened.
+Original synthetic research quality results remain unchanged. No live Gemini/model download/paid call ran.
+
+### Remaining gates / exact next action
+
+Deploy the reviewed candidate using DEPLOYMENT_GUIDE section 10 after supplying a Linux Docker host, DNS,
+private secrets and SMTP. instella.cv did not resolve here (curl exit 6); no server credentials were provided.
+Obtain a real CA certificate, bootstrap the real owner, confirm mail delivery, publish reviewed legal text,
+verify target-host workflows/backup/monitoring and complete owner review before a final v1.0.0 tag. Do not
+start another feature milestone. Local unversioned databases need reviewed migration adoption on a copy;
+current personal demo data was preserved. WebKit, systematic screen-reader/penetration/concurrency stress,
+real-provider quality/latency and target infrastructure remain unverified. Imports remain request-bound;
+standard row imports intentionally report partial completion. See FINAL_STABILISATION.md for full limits.
+
+Verification-only servers and Docker containers were stopped after testing. Their synthetic databases, backups and logs were retained under `/tmp/instella-final-verification/` with private directory permissions. The normal local frontend and restarted backend both returned HTTP 200.

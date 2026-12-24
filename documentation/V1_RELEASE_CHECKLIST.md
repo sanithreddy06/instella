@@ -49,3 +49,18 @@ The December quality repair passed 247 backend tests on each of SQLite and Postg
 - [ ] Review concurrent application uniqueness and staged multi-row setup commits before introducing a migration or transaction redesign.
 - [ ] Complete WebKit/screen-reader, representative load, target-host deployment and live-provider acceptance where required.
 - [ ] Obtain legal/institutional approval and review the final change set before any commit, publication or production deployment.
+
+## Current final-stabilisation checkpoint
+
+The earlier table is historical. Current results are in [FINAL_STABILISATION.md](FINAL_STABILISATION.md).
+
+- [x] Final backend suites: SQLite 312 passed; PostgreSQL 310 passed, 2 SQLite-copy skips.
+- [x] Revision 0007, duplicate refusal/row preservation and PostgreSQL/SQLite drift checks.
+- [x] Real 2,000-student synthetic import with responsive readiness and duplicate-free re-import.
+- [x] Six-role navigation, responsive Chrome checks and actual faculty attendance save/correction.
+- [x] Current container builds, production API, TLS/Redis/proxy and backup/restore checks on disposable infrastructure.
+- [x] Public build configuration, private Docker context, lint/build and dependency advisory snapshots.
+- [ ] Supply production host and DNS; confirm instella.cv resolves to it.
+- [ ] Install a real CA certificate, verify SMTP delivery and publish approved legal versions.
+- [ ] Bootstrap the real owner, verify institution workflows and rehearse target-host backup/restore.
+- [ ] Configure operational monitoring and complete owner release review before any v1.0.0 tag.

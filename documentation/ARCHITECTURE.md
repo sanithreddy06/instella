@@ -27,7 +27,7 @@ users and records. The INSTELLA team (the company operating the platform) works 
 ## Multi-tenancy
 
 * `universities` is the tenant table. Every university-owned table has `university_id` via `TenantMixin`
-  (`backend/app/core/tenancy.py`) — 54 tables in total.
+  (`backend/app/core/tenancy.py`). Current ORM metadata contains 70 tables across platform and university domains.
 * **Read isolation** is automatic. On every authenticated request `deps.get_current_user` places a `TenantScope`
   on the database session. A `do_orm_execute` hook adds `university_id = :tenant` to every SELECT, UPDATE and
   DELETE on tenant-owned entities, including relationship loads. The existing services were not rewritten; they
@@ -203,3 +203,16 @@ frontend/src/
 
 Design tokens live in `src/index.css` as CSS variables, with a light theme (primary) and a dark theme, and are
 mapped into Tailwind in `tailwind.config.js`.
+
+## Final stabilisation additions
+
+Dated faculty attendance extends the existing academic counts with session/mark tables. The assignment policy
+filters tenant, faculty owner, subject, semester and section before roster reads or writes. Counts, weighted
+student snapshots, marks and audit events commit together. Session uniqueness and versions protect retries
+and corrections. Student/opportunity applications have a separate database uniqueness constraint in revision 0007.
+
+Smart Setup preflights the complete multi-file plan before one transaction and executes in FastAPI's worker
+pool, preserving event-loop responsiveness during password hashing. Standard row imports keep savepoints and
+partial-completion reports. No queue, new AI subsystem, schema-wide rewrite or permission matrix was added.
+Production configuration continues to use Nginx → Gunicorn/FastAPI → PostgreSQL/Redis; public VITE build arguments
+and private runtime settings are separate. See FINAL_STABILISATION.md for actual tests and deployment limits.

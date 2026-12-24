@@ -1,6 +1,6 @@
 # Instella rebranding inventory
 
-Text inventory captured before editing. The source folder is untracked within the parent tech repository. No Git changes were committed.
+Historical pre-edit inventory from the rename checkpoint. Instella is now a tracked standalone repository at github.com/sanithreddy06/instella. The entries below preserve that historical inventory; compatibility identifiers and historical records are intentionally retained. See FINAL_STABILISATION.md for current verification.
 
 - `start.command` — Compatibility or historical provenance requiring individual review.
 - `README.md` — Compatibility or historical provenance requiring individual review.

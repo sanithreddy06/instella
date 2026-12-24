@@ -68,6 +68,7 @@ services:
       - RATE_LIMIT_STORAGE_URI=redis://redis:6379/0
       - LEGAL_ACCEPTANCE_ENFORCED=${LEGAL_ACCEPTANCE_ENFORCED:-true}
       - CONTACT_RATE_LIMIT=${CONTACT_RATE_LIMIT:-5/hour}
+      - FACULTY_ATTENDANCE_EDIT_WINDOW_HOURS=${FACULTY_ATTENDANCE_EDIT_WINDOW_HOURS:-24}
       - CAREER_COACH_ALLOW_EGRESS=${CAREER_COACH_ALLOW_EGRESS:-false}
       - LLM_PROVIDER=${LLM_PROVIDER:-none}
       - 'GEMINI_ALLOW_EGRESS=${GEMINI_ALLOW_EGRESS:-false}'
@@ -126,6 +127,13 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.frontend.prod
+      args:
+        VITE_OPERATOR_NAME: ${VITE_OPERATOR_NAME:-}
+        VITE_OPERATOR_ADDRESS: ${VITE_OPERATOR_ADDRESS:-Bengaluru}
+        VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-contact@instella.cv}
+        VITE_SUPPORT_PHONE: ${VITE_SUPPORT_PHONE:-9066869919}
+        VITE_SECURITY_EMAIL: ${VITE_SECURITY_EMAIL:-}
+        VITE_ACCESSIBILITY_EMAIL: ${VITE_ACCESSIBILITY_EMAIL:-}
     container_name: acedra_prod_frontend
     restart: always
     ports:

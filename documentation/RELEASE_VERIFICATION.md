@@ -1,6 +1,6 @@
 # Instella 1.0.0-rc.1 — release verification record
 
-Historical baseline date: 12 November 2026. The original observations below retain their historical identifiers. See the quality-repair section at the end for current branch evidence. Everything in the "Result" columns below is the actual output of a command that was
+Historical baseline date: 12 November 2026. The original observations below retain their historical identifiers. See [final stabilisation](FINAL_STABILISATION.md) for the current evidence; older sections below are historical. Everything in the "Result" columns below is the actual output of a command that was
 run for this release candidate. Anything that was **not** executed is listed under
 [Not executed](#not-executed) and is not claimed as passing.
 
@@ -292,3 +292,16 @@ Work is on repair/quality-security-review from 8e9d113. No commit, push, tag or 
 Initial failures were retained as diagnostic evidence. The first SQLite run reported 47 failures and 7 errors because the demo test mutated shared account fixtures; restoration fixed the cascade. PostgreSQL then reported one test failure caused by an inherited random SECRET_KEY defeating a default-secret assertion; the test now supplies the intended insecure value explicitly. A new deadline test initially omitted a required stipend fixture field; the fixture was corrected. Initial browser attempts included fixture/configuration and timing failures, corrected before the passing run. No permission, tenant or production security guard was relaxed.
 
 Vite retains the pre-existing mixed static/dynamic assistant import warning. Pydantic and framework deprecation warnings remain. Chrome network checks permit only navigation cancellations and the deliberately injected citation-denial response. Career feed and citation payloads in browser tests are synthetic network fixtures. No live language or embedding model ran. WebKit binaries were unavailable and no systematic screen-reader audit ran. Production SMTP delivery, live certificates, representative load, real institutional data and independent security review remain outside this verification.
+
+## Final stabilisation — 25 December 2026
+
+[Current full verification report](FINAL_STABILISATION.md): 312 SQLite tests passed; PostgreSQL passed 310
+with two SQLite-only skips. Both runs had 19 framework deprecation warnings. Fresh migrations/drift checks,
+2,000-student real-hash import/repeat, 36 six-role navigation visits, 54 responsive browser assertions, actual
+faculty attendance save/correction, 37 production API checks, 43 TLS/proxy checks, image builds and disposable
+PostgreSQL backup/restore passed. TypeScript, ESLint, backend Ruff and current dependency audits passed.
+
+A valid local staging result does not establish public deployment. instella.cv did not resolve during this
+mission and no target-server/DNS/SMTP access was provided. Live provider calls, real CA/SMTP, target-host
+capacity/restore, WebKit, independent security review and systematic assistive-technology checks were not run.
+Private settings and local data remain excluded. No release tag or public deployment was created.

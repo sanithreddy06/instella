@@ -12,6 +12,14 @@ WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
 
+# Only public website settings are accepted as build arguments. Private .env files stay excluded.
+ARG VITE_OPERATOR_NAME=
+ARG VITE_OPERATOR_ADDRESS=Bengaluru
+ARG VITE_SUPPORT_EMAIL=contact@instella.cv
+ARG VITE_SUPPORT_PHONE=9066869919
+ARG VITE_SECURITY_EMAIL=
+ARG VITE_ACCESSIBILITY_EMAIL=
+
 # Build static assets
 COPY frontend/ .
 RUN npm run build

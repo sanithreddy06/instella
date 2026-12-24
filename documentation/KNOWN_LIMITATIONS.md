@@ -84,8 +84,10 @@ Known, deliberate gaps in code quality, kept small and listed so they can be sch
   items (operating entity, registered address, governing law, liability, DPDP roles, retention periods, hosting
   and AI providers, grievance officer, guardian consent for under-18 students). They must be reviewed by a lawyer
   and agreed with each institution before being relied on.
-* **Organisation details are placeholders.** Operator name, address, support, security and accessibility contacts
-  render as "[To be configured: …]" until the `VITE_*` variables in `frontend/.env.example` are set at build time.
+* **Public presentation is not legal approval.** Confirmed contact defaults are contact@instella.cv,
+  9066869919 and Bengaluru. Public pages omit editorial draft/confirmation callouts; stored legal versions
+  and administrator previews retain them. Configure the actual legal operator and publish reviewed text;
+  removing a visible placeholder does not establish a registered entity or an approved policy.
 * **Approval is a recorded step, not a second person.** Publishing requires a super administrator to record an
   approval note first, and approver, publisher and times are stored, but the same super administrator can draft,
   approve and publish. A two-person rule would need at least two super administrators.
@@ -128,8 +130,26 @@ them would break existing databases or stored records:
 
 The repair branch fixes deadline enforcement, read-only placement listing, unauthorized mentor-summary egress, interactive citation access, focus containment, mobile spacing and packaging portability. The full SQLite/PostgreSQL suites passed on disposable synthetic data. See the current section of RELEASE_VERIFICATION.md for exact counts and scope. Chrome checks cover six widths. WebKit and systematic screen-reader testing remain unverified.
 
-Concurrent application submissions still lack a database uniqueness constraint on student/opportunity. Some multi-row setup helpers commit in stages and require a separate transaction design review before stronger atomicity can be claimed. A uniqueness migration would need review and duplicate-data handling. No migration or live data change was attempted.
+Final stabilisation adds student/opportunity uniqueness in revision 0007. Existing duplicate pairs abort
+that migration for operator review; no historical record is deleted. Smart Setup now preflights all rows,
+rejects any invalid/unrecognised input and commits once. Its route rolls back late failures. Other operations
+still have the transaction boundaries described above; no repository-wide unit-of-work rewrite was attempted.
 
 ## Live assistant analytical scope
 
 Intent routing is deterministic English pattern matching across reusable operation families. Ambiguous phrasing and comparisons requiring a shared placement role need clarification. No learned language understanding or prediction is claimed. CGPA history and dated within-term attendance trends are absent. Existing backlog flags and open alerts may reflect historical conditions; the assistant reports them and does not resolve them automatically. Evidence completeness varies by student. A missing score is a request to confirm records, not evidence of low risk. Scores and categories are review heuristics with disclosed weights and are not independently validated outcomes.
+
+## Final stabilisation scope
+
+- Faculty attendance uses the existing department/current-semester/section enrollment rule, not a new elective
+  enrollment subsystem. Class dates must be within the assignment's term and the configured UTC edit window.
+  Historical roster changes or expired edits can require administrator intervention; no approval-request UI exists.
+- Attendance writes refresh the weighted stored attendance snapshot used by dashboards and eligibility. They do
+  not change readiness formulas, manufacture SGPA history or automatically run risk evaluation. Existing alerts
+  remain persisted evaluation results; rerun the existing evaluation workflow after changing academic records.
+- Smart Setup is atomic; ordinary row imports continue to report partial completion deliberately. Students created
+  by Smart Setup retain the existing invitation/resend workflow; this mission did not change invitation policy.
+- A real 2,000-student PostgreSQL import and duplicate-free repeat were verified, not a general university-scale
+  load test. Browser checks cover Chrome; WebKit, systematic screen-reader and multi-user stress remain unverified.
+- Local auto-created databases require reviewed Alembic adoption before schema constraints can be claimed. No
+  personal database was stamped, reset, migrated or overwritten by this mission.

@@ -6,3 +6,10 @@
 - [Machine-readable results](results/) contain measurements and fixed artifacts.
 
 Application regression checks and dependency audits are recorded in [release verification](../documentation/RELEASE_VERIFICATION.md). They add no evidence about live-model accuracy or real student outcomes. Existing measured research artifacts were preserved.
+
+## Final product verification
+
+The [final stabilisation report](../documentation/FINAL_STABILISATION.md) records operational regressions and a
+2,000-student synthetic PostgreSQL import measurement. These are product correctness/responsiveness checks,
+not new retrieval/semantic model quality results. Existing frozen research reports and metrics were preserved.
+No real student data, live Gemini request, paid provider evaluation or new trained model was used in that mission.

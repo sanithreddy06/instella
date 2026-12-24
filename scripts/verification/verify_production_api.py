@@ -51,7 +51,7 @@ check("forged token -> 401", get("/platform/universities", {"Authorization": "Be
 check("platform account cannot use university routes", get("/students/", auth).status_code == 403)
 
 # --- legal acceptance enforcement (LEGAL_ACCEPTANCE_ENFORCED=true)
-today = datetime.date.today().isoformat()
+today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 d = post("/platform/legal-documents", {"doc_type": "terms", "version": "1.0-rc1", "title": "Terms and Conditions",
                                        "body": "# Terms\n\nRelease-candidate verification text."}, auth)
 check("draft legal version created", d.status_code == 201, f"[{d.status_code}] {d.text[:80]}")

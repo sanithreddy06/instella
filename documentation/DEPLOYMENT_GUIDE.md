@@ -70,7 +70,7 @@ The backend entrypoint runs `alembic upgrade head`. Local Compose starts empty b
 5. Create the first INSTELLA super administrator once. There is no sign-up, by design:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec backend python - <<'PY'
+docker compose -f docker-compose.prod.yml --env-file .env.production exec -T backend python - <<'PY'
 from app.core.database import SessionLocal
 from app.core.tenancy import TenantScope, set_session_scope
 from app.models import EmployeeProfile, Role
@@ -88,9 +88,11 @@ print("Invitation emailed to", u.email)
 PY
 ```
 
-6. Before building the frontend image, create `frontend/.env.production` from `frontend/.env.example` with the
-   confirmed operator name, address and contact emails (they are compiled into the public site; unset values show
-   as "[To be configured: …]"). Keep `LEGAL_ACCEPTANCE_ENFORCED=true` in `.env.production`.
+6. Set public `VITE_*` values in the root `.env.production` before building. Compose passes only the six
+   documented public organisation/contact fields as frontend build arguments. Private frontend `.env` files
+   are deliberately excluded from Docker and are not a production configuration mechanism. Contact defaults
+   are contact@instella.cv, 9066869919 and Bengaluru; an unset legal operator name is not invented.
+   Keep `LEGAL_ACCEPTANCE_ENFORCED=true`. Rebuild the frontend after changing a public build argument.
 7. Have the bundled legal drafts reviewed, then publish approved versions from **Platform → Legal documents**
    (draft → approve with a recorded note → publish with an effective date). Users are asked to accept new Terms and
    Privacy versions the next time they use INSTELLA.
@@ -131,17 +133,21 @@ alembic revision --autogenerate -m "describe change"   # after changing models
 | `0003_lockout_email_queue` | Sign-in lockout and email retry metadata |
 | `0004_document_provenance` | Structured source sections and published index generations |
 | `0005_document_full_text` | PostgreSQL GIN expression index for document keywords |
+| `0006_faculty_attendance` | Dated attendance sessions, student marks and duplicate protection |
+| `0007_application_uniqueness` | Unique student/opportunity application pairs; aborts on existing duplicates without deleting them |
 
-A local development database created by the app itself (`AUTO_CREATE_SCHEMA=true`, the default outside
-production) has no `alembic_version` table. Starting the API adds new tables and any missing nullable or
-defaulted columns to it automatically (`core/database.py::add_missing_columns`, development only); to
-manage it with Alembic instead, run `alembic stamp 0001_rio_baseline` once and then `alembic upgrade head`. Both
-paths were checked on a copy of a seeded development database: existing rows were unchanged and `alembic check`
-reported no differences.
+A local development database created with `AUTO_CREATE_SCHEMA=true` may have no `alembic_version` table.
+Startup can add new tables and selected columns, but **does not add constraints to existing tables**.
+Do not blindly stamp such a database at revision 0001 or at head: its actual schema must first be compared
+on a backup copy. Adopt the revision that matches the inspected schema, then rehearse the remaining upgrades
+and run `alembic check` on that copy. Never reset a working database to adopt Alembic.
 
-`alembic upgrade head` applies `0002` to an existing database without resetting it; `alembic downgrade 0001_rio_baseline`
-drops only the three new tables. The first request that needs a legal document publishes the bundled drafts as
-version `0.1-draft`.
+Fresh production databases use `alembic upgrade head` through the container entrypoint; existing
+Alembic-managed databases upgrade normally. Revision 0007 refuses duplicate application pairs before
+changing the table. Back up and review those records; it never chooses which application to delete.
+SQLite implements this constraint with Alembic's batch-table operation; rehearse on a copy first.
+The current regression suite checks row preservation and duplicate refusal on disposable copies.
+The first request that needs a legal document publishes the bundled provisional version `0.1-draft`.
 
 `0001_rio_baseline` replaces the prototype's migrations, which were incomplete (modules 1 and 6 created no
 tables). Existing v0.1 databases are not upgraded in place: re-seed for the prototype, or export and import real
@@ -264,7 +270,7 @@ changes, re-checks the output for forbidden files, and writes `MANIFEST.txt` wit
 | 409 "This conflicts with an existing record" | A unique value is already in use (USN, employee ID, department or subject code, email) |
 | `alembic check` reports differences after an upgrade | Run `alembic upgrade head`. A development database created by the app itself has no `alembic_version`; see section 4 |
 | Sample data does not load in Docker | It loads only when `SEED_DEMO_DATA=true`, the environment is not production, and the database has no universities yet |
-| Sign-in page shows no demo accounts | They are listed only in development builds (`npm run dev`) |
+| Sign-in page shows no demo accounts | The selector requires a responding local development API with `INSTELLA_DEMO_LOGIN=true`, an operator-provided demo password and synthetic accounts. Check `/api/v1/auth/demo`; production always disables it |
 | Restore refuses with "the target database already has N table(s)" | By design. Restore into a new, empty database, or pass `--force` |
 
 Each run creates and seeds its own isolated database.
@@ -276,3 +282,63 @@ Keep the ignored backend/.env, runtime databases, key material and logs outside 
 The release script uses Python SHA-256 generation for Linux and macOS compatibility, reads the configured version without importing application settings, rejects path-like version arguments and refuses an existing output directory. It still requires a clean reviewed commit. The regression builds only from an isolated clone of an existing commit and creates no tag or public release.
 
 Mentor meeting preparation uses local templates. Only the optional career summary and separately approved campus document generation have their documented student-data/document egress paths. Apply provider configuration only after institutional and legal approval.
+
+## 10. Deploying instella.cv
+
+The supported arrangement is one Linux Docker host running the existing Nginx, FastAPI/Gunicorn,
+PostgreSQL 16/pgvector and Redis stack. Only ports 80/443 are public; do not publish PostgreSQL, Redis or
+backend port 8000. The frontend calls the same-origin `/api/v1` proxy. Internal loopback health URLs are
+intentional and are not public API configuration.
+
+1. Point the `instella.cv` DNS A record at the host's public IPv4 address. Add AAAA only when IPv6 routing
+   works. Configure `www` only if you also obtain its certificate and include its origin as needed.
+2. Install Docker Engine/Compose on that host, clone the reviewed Instella commit, and copy
+   `.env.production.example` to a private root `.env.production` (`chmod 600`). Generate separate random
+   database/JWT secrets locally; set a real SMTP relay, sender and credentials. Never copy the local demo
+   database, demo password or backend development `.env` to production. The template already uses
+   `PUBLIC_APP_URL=https://instella.cv` and the matching explicit CORS origin.
+3. Obtain a CA certificate before starting Nginx. With host Certbot installed and port 80 available:
+
+   ```bash
+   sudo certbot certonly --standalone -d instella.cv
+   sudo install -d -m 700 /etc/instella/certs
+   sudo install -m 644 /etc/letsencrypt/live/instella.cv/fullchain.pem /etc/instella/certs/fullchain.pem
+   sudo install -m 600 /etc/letsencrypt/live/instella.cv/privkey.pem /etc/instella/certs/privkey.pem
+   ```
+
+   Set `TLS_CERT_DIR=/etc/instella/certs`. Copy the resolved files: mounting only a Let's Encrypt `live`
+   directory leaves its relative symlinks pointing outside the container mount. Configure the Certbot
+   renewal deploy hook to repeat these copies and run `docker compose ... exec -T frontend nginx -s reload`.
+4. Build/start from the checkout, supplying the private root environment file:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build --wait
+   docker compose -f docker-compose.prod.yml --env-file .env.production exec -T backend alembic current
+   docker compose -f docker-compose.prod.yml --env-file .env.production exec -T backend alembic check
+   curl --fail https://instella.cv/health
+   curl --fail https://instella.cv/ready
+   ```
+
+   Current head is `0007_application_uniqueness`. The entrypoint applies migrations before workers start.
+   Back up an existing managed database before an upgrade; use a fresh database for a new installation.
+5. Bootstrap the owner invitation using section 3 with your real owner mailbox, accept it via delivered
+   SMTP, publish reviewed legal versions, then onboard the institution through the existing workflow.
+   Verify a real invitation and reset email, tenant isolation, current teaching assignments/term dates,
+   attendance and the offline assistant before enabling an optional provider.
+6. Schedule the section 5 PostgreSQL backup and rehearse restoration to a new empty database. Keep encrypted
+   off-host copies and establish uptime/error alerts and an operator contact.
+
+Gemini is already optional through the existing fixed HTTPS REST adapter. Default `LLM_PROVIDER=none`
+keeps grounded offline passages and local live-data answers. An operator may set `GEMINI_API_KEY`,
+`GEMINI_MODEL`, `GEMINI_ALLOW_EGRESS=true` and exact approved document versions only after reviewing the
+provider/data policy. No live Gemini call or new SDK dependency was introduced in final stabilisation.
+
+Smart Setup accepts up to ten files and 10,000 combined rows, bounds workbook expansion, validates the whole
+plan before execution and runs off the API event loop. Nginx permits up to 30 minutes for authenticated
+import responses; the overall request body cap remains 12 MB. Standard CSV/XLSX row imports deliberately
+retain their existing per-row savepoints and explicit partial-completion reports. Legacy binary `.xls`
+files must be exported as `.xlsx`. Large imports remain request-bound, not durable background jobs.
+Attendance corrections use `FACULTY_ATTENDANCE_EDIT_WINDOW_HOURS` (24 by default, measured from UTC midnight).
+
+The local disposable staging checks do not establish that this domain is deployed. Final DNS resolution,
+server credentials, CA issuance, real SMTP delivery and target-host backup/monitoring checks are owner actions.
