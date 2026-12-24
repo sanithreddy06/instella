@@ -16,8 +16,11 @@
 import csv
 import io
 import json
+import math
 import re
+import zipfile
 from collections import defaultdict
+from itertools import islice
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -33,6 +36,8 @@ from app.models.profile import Faculty, Mentor, Student
 from app.models.user import User, UserRole
 from app.repositories.audit_repo import AuditRepository
 from app.services.invitation_service import InvitationService
+
+MAX_SETUP_ROWS = 10000
 
 # ------------------------------------------------------------------ reading files
 SYNONYMS = {
@@ -83,12 +88,20 @@ def read_upload(filename: str, content: bytes) -> List[Tuple[str, List[Dict[str,
     name = filename or "upload"
     low = name.lower()
     if low.endswith((".xlsx", ".xlsm")):
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            if sum(entry.file_size for entry in archive.infolist()) > 100 * 1024 * 1024:
+                raise HTTPException(422, 'Expanded workbook exceeds 100 MB.')
         wb = openpyxl.load_workbook(io.BytesIO(content), data_only=True, read_only=True)
         out = []
-        for ws in wb.worksheets:
-            rows = list(ws.iter_rows(values_only=True))
-            if rows:
-                out.append((f"{name} › {ws.title}", _rows_from_table(list(rows[0]), rows[1:])))
+        try:
+            for ws in wb.worksheets:
+                rows = list(islice(ws.iter_rows(values_only=True), MAX_SETUP_ROWS + 2))
+                if len(rows) > MAX_SETUP_ROWS + 1:
+                    raise HTTPException(422, 'An upload may contain at most 10,000 data rows.')
+                if rows:
+                    out.append((f"{name} › {ws.title}", _rows_from_table(list(rows[0]), rows[1:])))
+        finally:
+            wb.close()
         return out
     if low.endswith(".json"):
         data = json.loads(content.decode("utf-8-sig"))
@@ -96,9 +109,13 @@ def read_upload(filename: str, content: bytes) -> List[Tuple[str, List[Dict[str,
         if not isinstance(data, list):
             raise HTTPException(status_code=422, detail=f"{name}: expected a list of records.")
         return [(name, [{_key(k): ("" if v is None else str(v)) for k, v in d.items()} for d in data if isinstance(d, dict)])]
+    if not low.endswith('.csv'):
+        raise HTTPException(422, 'Smart Setup accepts CSV, XLSX, XLSM or JSON files.')
     text = content.decode("utf-8-sig", errors="replace")
     reader = csv.reader(io.StringIO(text))
-    rows = list(reader)
+    rows = list(islice(reader, MAX_SETUP_ROWS + 2))
+    if len(rows) > MAX_SETUP_ROWS + 1:
+        raise HTTPException(422, "An upload may contain at most 10,000 data rows.")
     if not rows:
         return [(name, [])]
     return [(name, _rows_from_table(rows[0], rows[1:]))]
@@ -112,7 +129,8 @@ def detect(rows: List[Dict[str, Any]]) -> Optional[str]:
         return "teachers"
     if "subject_code" in cols:
         return "subjects"
-    if ({"code", "name"} <= cols) or ({"department", "name"} <= cols) or ({"code", "department"} <= cols) or "hod" in cols:
+    if (any(pair <= cols for pair in ({"code", "full_name"}, {"department", "full_name"},
+                                     {"code", "name"}, {"department", "name"}, {"code", "department"})) or "hod" in cols):
         return "departments"
     return None
 
@@ -199,15 +217,27 @@ class SmartSetup:
                     continue
                 for i, r in enumerate(rows, start=2):
                     tables[kind].append((label, i, r))
+        if sum(len(rows) for rows in tables.values()) > MAX_SETUP_ROWS:
+            raise HTTPException(422, 'An upload may contain at most 10,000 data rows in total.')
         return {"tables": tables, "files": file_info, "unknown": unknown}
 
     def plan(self, files: List[Tuple[str, bytes]], apply: bool = False, create_departments: bool = True,
              allocate_mentors: bool = True) -> Dict[str, Any]:
         """Build the full plan. With ``apply`` it is carried out in one transaction; otherwise nothing is written."""
+        if apply:
+            preflight = self.plan(files, apply=False, create_departments=create_departments, allocate_mentors=allocate_mentors)
+            if preflight['error_count'] or preflight['unrecognised'] or not preflight['ready']:
+                raise HTTPException(422, 'Import validation failed. Check the file preview; nothing was saved.')
         if not files:
             raise HTTPException(status_code=422, detail="Add at least one file.")
         got = self._collect(files)
         T = got["tables"]
+        emails = sorted({r.get('email', '').lower() for kind in ('teachers', 'students') for _, _, r in T.get(kind, []) if r.get('email')})
+        self._incoming_users = {}
+        for start in range(0, len(emails), 500):
+            users = self.db.query(User).execution_options(acedra_unscoped=True).filter(User.email.in_(emails[start:start + 500])).all()
+            self._incoming_users.update({u.email.lower(): u for u in users})
+        self._existing_students = {s.usn.upper(): s for s in self.db.query(Student).all()}
         errors: List[Dict[str, Any]] = []
         err = lambda src, row, msg: errors.append({"source": src, "row": row, "message": msg})  # noqa: E731
 
@@ -294,6 +324,7 @@ class SmartSetup:
         # 2. subjects
         subj = {"create": 0, "update": 0}
         existing_subjects = {s.code.upper(): s for s in self.db.query(Subject).all()}
+        seen_subjects = set()
         for src, row, r in T.get("subjects", []):
             code = (r.get("subject_code") or "").upper()
             name = r.get("subject_name") or ""
@@ -304,9 +335,13 @@ class SmartSetup:
             if ref is None or (not create_departments and not isinstance(ref, Department)):
                 continue
             sem = _int(r.get("semester"))
-            if sem is None:
-                err(src, row, "Semester must be a number.")
+            if sem is None or not 1 <= sem <= 8:
+                err(src, row, "Semester must be a whole number from 1 to 8.")
                 continue
+            if code in seen_subjects:
+                err(src, row, 'Subject code appears twice in the upload.')
+                continue
+            seen_subjects.add(code)
             s = existing_subjects.get(code)
             subj["update" if s else "create"] += 1
             if apply:
@@ -324,6 +359,10 @@ class SmartSetup:
         teach = {"create": 0, "update": 0, "mentors": 0, "faculty": 0}
         mentors_by_dept: Dict[str, List[Dict[str, Any]]] = defaultdict(list)  # dept label -> mentors (planned)
         seen_emails, seen_emp = set(), set()
+        existing_staff = {}
+        for model in (Faculty, Mentor):
+            for employee_id, user_id in self.db.query(model.employee_id, model.user_id):
+                existing_staff[employee_id.upper()] = user_id
         new_teacher_lookup: Dict[str, Any] = {}
         for src, row, r in T.get("teachers", []):
             emp = (r.get("employee_id") or "").upper()
@@ -348,7 +387,13 @@ class SmartSetup:
             seen_emp.add(emp)
             if ref is None or (not create_departments and not isinstance(ref, Department)):
                 continue
-            user = self.db.query(User).filter(User.email == email).first()
+            user = self._incoming_users.get(email)
+            if user and user.university_id != self.uni.id:
+                err(src, row, 'The email address is unavailable.')
+                continue
+            if emp in existing_staff and (not user or existing_staff[emp] != user.id):
+                err(src, row, 'Employee ID belongs to another account.')
+                continue
             if not user and not self._domain_ok(email, "faculty"):
                 err(src, row, f"{email} is not on an approved email domain for this university.")
                 continue
@@ -372,6 +417,7 @@ class SmartSetup:
                         department_id=dep.id, title=r.get("designation") or None)
                 else:
                     user.department_id = dep.id
+                    user.full_name = name
                     if role in ("mentor", "both"):
                         user.role = UserRole.MENTOR.value
                 if role in ("faculty", "both"):
@@ -395,7 +441,8 @@ class SmartSetup:
 
         # 4. students
         stud = {"create": 0, "update": 0}
-        seen_usn, seen_semail = set(), set()
+        seen_usn, seen_semail, seen_rolls = set(), set(), set()
+        existing_rolls = {s.roll_number.upper(): s.usn.upper() for s in self._existing_students.values()}
         planned_students: List[Dict[str, Any]] = []
         for src, row, r in T.get("students", []):
             usn = (r.get("usn") or "").upper()
@@ -412,17 +459,30 @@ class SmartSetup:
             if email:
                 seen_semail.add(email)
             sem = _int(r.get("semester"))
-            if sem is None:
-                err(src, row, "Semester must be a number.")
+            if sem is None or not 1 <= sem <= 8:
+                err(src, row, "Semester must be a whole number from 1 to 8.")
                 continue
             if ref is None or (not create_departments and not isinstance(ref, Department)):
                 continue
-            existing = self.db.query(Student).filter(Student.usn == usn).first()
+            roll = (r.get('roll_number') or f'R-{usn}').upper()
+            if roll in seen_rolls or (roll in existing_rolls and existing_rolls[roll] != usn):
+                err(src, row, 'Roll number belongs to another student or is repeated.')
+                continue
+            seen_rolls.add(roll)
+            existing = self._existing_students.get(usn)
+            cg, at = _float(r.get('cgpa')), _float(r.get('attendance'))
+            if ((r.get('cgpa') and (cg is None or not math.isfinite(cg) or not 0 <= cg <= 10))
+                    or (r.get('attendance') and (at is None or not math.isfinite(at) or not 0 <= at <= 100))):
+                err(src, row, 'CGPA must be 0–10 and attendance must be 0–100.')
+                continue
+            if existing and email and email != existing.user.email.lower():
+                err(src, row, 'The supplied email does not match the existing student account.')
+                continue
             if not existing:
                 if not email or "@" not in email:
                     err(src, row, "A valid email is required for a new student.")
                     continue
-                if self.db.query(User).filter(User.email == email).first():
+                if email in self._incoming_users or email in seen_emails:
                     err(src, row, f"{email} is already used by another account.")
                     continue
                 if not self._domain_ok(email, "student"):
@@ -436,6 +496,7 @@ class SmartSetup:
                 cg, at = _float(r.get("cgpa")), _float(r.get("attendance"))
                 if existing:
                     existing.department_id, existing.current_semester = dep.id, sem
+                    existing.user.full_name = name
                     if r.get("section"):
                         existing.section = r["section"].upper()
                     if cg is not None:
@@ -470,6 +531,10 @@ class SmartSetup:
             "errors": errors[:200], "error_count": len(errors),
             "ready": bool(subj["create"] + subj["update"] + teach["create"] + teach["update"] + stud["create"] + stud["update"] + len(new_depts)),
         }
+        result['ready'] = result['ready'] and not errors and not got['unknown']
+        if apply and errors:
+            self.db.rollback()
+            raise HTTPException(422, 'Import validation changed during execution; nothing was saved.')
         if apply:
             AuditRepository(self.db).log(action="SMART_SETUP_IMPORTED", user_id=self.admin.id, resource_type="university",
                                          resource_id=str(self.uni.id), university_id=self.uni.id, commit=False,
@@ -485,7 +550,7 @@ class SmartSetup:
         for m, uname, uemail in (self.db.query(Mentor, User.full_name, User.email).join(User, User.id == Mentor.user_id).all()):
             load = self.db.query(Student).filter(Student.assigned_mentor_id == m.id).count()
             loads[dept_names.get(m.department_id)].append({"key": uemail.lower(), "emp": (m.employee_id or "").upper(),
-                                                          "name": uname, "load": load, "max": m.max_mentees or 30, "id": m.id})
+                                                          "name": uname, "load": load, "max": m.max_mentees if m.max_mentees is not None else 30, "id": m.id})
         for dept, ms in new_mentors.items():
             for nm in ms:
                 if not any(x["key"] == nm["email"] for x in loads[dept]):
@@ -499,8 +564,10 @@ class SmartSetup:
                 continue
             per_dept[s["dept"]]["students"] += 1
             target = by_key.get(s["mentor"].lower()) or by_key.get(s["mentor"].upper()) if s["mentor"] else None
-            if not target:
-                pool = sorted(loads.get(s["dept"], []), key=lambda x: (x["load"] >= x["max"], x["load"]))
+            if s["mentor"] and target and target not in loads.get(s["dept"], []):
+                target = None
+            if not target and not s["mentor"]:
+                pool = sorted([m for m in loads.get(s["dept"], []) if m["load"] < m["max"]], key=lambda x: x["load"])
                 target = pool[0] if pool else None
             if not target:
                 per_dept[s["dept"]]["unassigned"] += 1
@@ -527,8 +594,9 @@ class SmartSetup:
 
 def _int(v: Any) -> Optional[int]:
     try:
-        return int(float(str(v).strip()))
-    except (TypeError, ValueError):
+        number = float(str(v).strip())
+        return int(number) if math.isfinite(number) and number.is_integer() else None
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -536,7 +604,7 @@ def _float(v: Any) -> Optional[float]:
     try:
         s = str(v).strip().rstrip("%")
         return float(s) if s else None
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 

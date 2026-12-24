@@ -135,6 +135,7 @@ class StudentApplication(Base, TimestampMixin, TenantMixin):
     Tracks a student's application to a placement job or internship opportunity.
     """
     __tablename__ = "student_applications"
+    __table_args__ = (UniqueConstraint("student_id", "opportunity_id", name="uq_student_application_opportunity"),)
 
     id = Column(Integer, primary_key=True, index=True)
     opportunity_id = Column(Integer, ForeignKey("placement_opportunities.id", ondelete="CASCADE"), nullable=False, index=True)

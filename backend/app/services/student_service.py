@@ -2,7 +2,10 @@
 import csv
 import io
 import logging
+import math
+import zipfile
 from dataclasses import dataclass
+from itertools import islice
 from typing import Any, Dict, List, Optional, Tuple
 
 import openpyxl
@@ -78,8 +81,14 @@ def _int(row: Dict[str, Any], key: str, *, required: bool = False, default: Opti
             raise ValueError(f"{key} is required.")
         return default
     try:
-        return int(float(raw))
-    except ValueError:
+        number = float(raw)
+        if not math.isfinite(number) or not number.is_integer():
+            raise ValueError
+        value = int(number)
+        if key in {'semester', 'semester_number'} and not 1 <= value <= 8:
+            raise ValueError
+        return value
+    except (ValueError, OverflowError):
         raise ValueError(f"{key} must be a whole number (got '{raw}').") from None
 
 
@@ -104,7 +113,14 @@ def _float(row: Dict[str, Any], key: str, *, default: float) -> float:
     if not raw:
         return default
     try:
-        return float(raw)
+        value = float(raw)
+        if not math.isfinite(value):
+            raise ValueError
+        if key in {'cgpa', 'sgpa'} and not 0 <= value <= 10:
+            raise ValueError
+        if key == 'attendance' and not 0 <= value <= 100:
+            raise ValueError
+        return value
     except ValueError:
         raise ValueError(f"{key} must be a number (got '{raw}').") from None
 
@@ -838,21 +854,21 @@ class StudentIntelligenceService:
 
         filename = file.filename or "uploaded_data.csv"
         # Security: extension whitelist
-        allowed_exts = (".csv", ".xlsx", ".xls")
+        allowed_exts = (".csv", ".xlsx")
         if not any(filename.lower().endswith(ext) for ext in allowed_exts):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid file format '{filename}'. Only CSV and Excel (.xlsx, .xls) files are accepted for import.",
+                detail=f"Invalid file format '{filename}'. Only CSV and Excel (.xlsx) files are accepted for import.",
             )
 
-        content = file.file.read()  # blocking read: these handlers run in the worker thread pool
+        content = file.file.read(10 * 1024 * 1024 + 1)  # bounded blocking read: these handlers run in the worker thread pool
         # Security: maximum 10MB file size limit
         if len(content) > 10 * 1024 * 1024:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="File size exceeds maximum permitted limit (10MB)."
             )
 
-        is_excel = filename.endswith(".xlsx") or filename.endswith(".xls")
+        is_excel = filename.lower().endswith(".xlsx")
         rows, columns = self._parse_file_rows(content, is_excel)
         rows, columns = self._apply_mapping(rows, columns, column_mapping)
 
@@ -1011,6 +1027,8 @@ class StudentIntelligenceService:
             raise ValueError(f"Attended ({attended}) must be between 0 and total classes ({total}).")
         self.db.add(SubjectAttendance(student_id=student.id, subject_id=subject.id, semester_id=ctx.current_term.id,
                                       total_classes=total, attended_classes=attended))
+        from app.services.attendance_summary import refresh_attendance_snapshots
+        refresh_attendance_snapshots(self.db, [student.id])
 
     def _import_result_row(self, row: Dict[str, Any], ctx: "_ImportContext", current_user: User) -> None:
         """Create or update a student's result for one subject in one term."""
@@ -1064,25 +1082,25 @@ class StudentIntelligenceService:
 
         filename = file.filename or "import_data.csv"
         # Security: extension whitelist
-        allowed_exts = (".csv", ".xlsx", ".xls")
+        allowed_exts = (".csv", ".xlsx")
         if not any(filename.lower().endswith(ext) for ext in allowed_exts):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid file format '{filename}'. Only CSV and Excel (.xlsx, .xls) files are accepted for import.",
+                detail=f"Invalid file format '{filename}'. Only CSV and Excel (.xlsx) files are accepted for import.",
             )
 
         if import_type not in IMPORT_TYPES:
             raise HTTPException(status_code=422, detail=f"Unknown import type '{import_type}'. "
                                                         f"Use one of: {', '.join(IMPORT_TYPES)}.")
 
-        content = file.file.read()  # blocking read: these handlers run in the worker thread pool
+        content = file.file.read(10 * 1024 * 1024 + 1)  # bounded blocking read: these handlers run in the worker thread pool
         # Security: maximum 10MB file size limit
         if len(content) > 10 * 1024 * 1024:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="File size exceeds maximum permitted limit (10MB)."
             )
 
-        is_excel = filename.endswith(".xlsx") or filename.endswith(".xls")
+        is_excel = filename.lower().endswith(".xlsx")
         rows, _ = self._parse_file_rows(content, is_excel)
         rows, _ = self._apply_mapping(rows, _, column_mapping)
 
@@ -1269,29 +1287,35 @@ class StudentIntelligenceService:
         return rows, columns
 
     def _parse_file_rows(self, content: bytes, is_excel: bool) -> Tuple[List[Dict[str, Any]], List[str]]:
-        rows = []
-        columns = []
+        limit = 10000
         if is_excel:
-            wb = openpyxl.load_workbook(io.BytesIO(content), data_only=True)
-            sheet = wb.active
-            header_row = next(sheet.iter_rows(values_only=True))
-            columns = [str(c).strip().lower() for c in header_row if c is not None]
-            for r in sheet.iter_rows(min_row=2, values_only=True):
-                if not any(r):
-                    continue
-                row_dict = {}
-                for col_idx, col_name in enumerate(columns):
-                    val = r[col_idx] if col_idx < len(r) else None
-                    row_dict[col_name] = val
-                rows.append(row_dict)
+            try:
+                with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                    if sum(entry.file_size for entry in archive.infolist()) > 100 * 1024 * 1024:
+                        raise HTTPException(422, 'Expanded workbook exceeds 100 MB.')
+                workbook = openpyxl.load_workbook(io.BytesIO(content), data_only=True, read_only=True)
+                try:
+                    values = iter(workbook.active.iter_rows(values_only=True))
+                    header = next(values, ())
+                    positions = [(i, str(c).strip().lower()) for i, c in enumerate(header) if c is not None and str(c).strip()]
+                    columns = [name for _, name in positions]
+                    rows = [{name: row[i] if i < len(row) else None for i, name in positions}
+                            for row in islice(values, limit + 1) if any(value is not None for value in row)]
+                finally:
+                    workbook.close()
+            except HTTPException:
+                raise
+            except (ValueError, KeyError, TypeError, zipfile.BadZipFile, OSError) as exc:
+                raise HTTPException(422, 'Cannot read this Excel workbook. Export a valid .xlsx file and try again.') from exc
         else:
-            text = content.decode("utf-8-sig", errors="replace")
-            reader = csv.DictReader(io.StringIO(text))
-            if reader.fieldnames:
-                columns = [c.strip().lower() for c in reader.fieldnames]
-            for r in reader:
-                cleaned = {k.strip().lower(): v.strip() if isinstance(v, str) else v for k, v in r.items() if k}
-                rows.append(cleaned)
+            reader = csv.DictReader(io.StringIO(content.decode('utf-8-sig', errors='replace')))
+            columns = [c.strip().lower() for c in reader.fieldnames or []]
+            rows = [{k.strip().lower(): v.strip() if isinstance(v, str) else v for k, v in row.items() if k}
+                    for row in islice(reader, limit + 1)]
+        if len(rows) > limit:
+            raise HTTPException(422, 'Import at most 10,000 rows at a time.')
+        if not columns or len(set(columns)) != len(columns):
+            raise HTTPException(422, 'Provide a header row with distinct column names.')
         return rows, columns
 
     def _log_audit(

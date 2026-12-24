@@ -330,7 +330,7 @@ export function ImportPage() {
           <div className="space-y-4">
             <Field label="What are you importing?"><Select value={type} onChange={(e) => setType(e.target.value)}><option value="students">Student records</option><option value="academic_records">Subject results</option><option value="attendance">Attendance</option></Select></Field>
             <div>
-              <input ref={input} type="file" accept=".csv,.xlsx,.xls" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} aria-label="Import file" />
+              <input ref={input} type="file" accept=".csv,.xlsx" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} aria-label="Import file" />
               <button type="button" onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-1.5 rounded-lg border border-dashed border-line-strong px-4 py-7 text-center hover:bg-sunken/50">
                 <FileUp size={20} className="text-muted" /><span className="text-[13.5px] font-medium">{file ? file.name : 'Select a CSV or Excel file'}</span><span className="text-[12px] text-muted">Up to 10 MB</span>
               </button>

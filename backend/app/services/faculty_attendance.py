@@ -13,6 +13,7 @@ from app.models.academic import FacultyCourseAssignment, SubjectAttendance
 from app.models.faculty_attendance import AttendanceMark, AttendanceSession
 from app.models.profile import Faculty, Student
 from app.repositories.audit_repo import AuditRepository
+from app.services.attendance_summary import refresh_attendance_snapshots
 
 
 class FacultyAttendanceService:
@@ -290,6 +291,7 @@ class FacultyAttendanceService:
                         status=new_status,
                     )
                 )
+        refresh_attendance_snapshots(self.db, ids)
         self.db.commit()
         self.db.expire_all()
         return self.read(assignment_id, body.class_date, body.slot)

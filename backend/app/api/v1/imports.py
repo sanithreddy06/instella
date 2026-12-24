@@ -3,6 +3,7 @@ from typing import Any, List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import require_role
 from app.core.database import get_db
@@ -116,9 +117,11 @@ def smart_setup_template(current_user: User = Depends(require_role(UserRole.ADMI
 
 
 async def _smart_files(files: List[UploadFile]) -> list:
+    if len(files) > 10:
+        raise HTTPException(status_code=422, detail="Upload at most ten files at a time.")
     out = []
-    for f in files[:10]:
-        content = await f.read()
+    for f in files:
+        content = await f.read(10 * 1024 * 1024 + 1)
         if len(content) > 10 * 1024 * 1024:
             raise HTTPException(status_code=413, detail=f"{f.filename} is larger than 10 MB.")
         out.append((f.filename or "upload.csv", content))
@@ -131,7 +134,7 @@ async def smart_setup_preview(files: List[UploadFile] = File(...), create_depart
                               current_user: User = Depends(require_role(UserRole.ADMIN))):
     """Recognise each file, match departments and plan everything. Nothing is written."""
     from app.services.smart_setup import SmartSetup
-    return SmartSetup(db, current_user).plan(await _smart_files(files), apply=False,
+    return await run_in_threadpool(SmartSetup(db, current_user).plan, await _smart_files(files), apply=False,
                                              create_departments=create_departments, allocate_mentors=allocate_mentors)
 
 
@@ -142,7 +145,7 @@ async def smart_setup_execute(files: List[UploadFile] = File(...), create_depart
     """Carry out the plan in one transaction: all of it is saved, or none of it."""
     from app.services.smart_setup import SmartSetup
     try:
-        return SmartSetup(db, current_user).plan(await _smart_files(files), apply=True,
+        return await run_in_threadpool(SmartSetup(db, current_user).plan, await _smart_files(files), apply=True,
                                                  create_departments=create_departments, allocate_mentors=allocate_mentors)
     except Exception:
         db.rollback()

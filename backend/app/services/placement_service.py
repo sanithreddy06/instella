@@ -9,6 +9,7 @@ from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import desc, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.academic import SubjectResult
@@ -1421,7 +1422,7 @@ class PlacementService:
         match = next(
             (m for m in PlacementService.get_matching_opportunities_for_student(db, student_id) if m.id == opp.id), None
         )
-        if match is not None and not match.is_eligible:
+        if match is None or not match.is_eligible:
             raise ValueError("You do not meet the eligibility criteria for this opportunity.")
 
         # Compute readiness score at moment of application
@@ -1445,7 +1446,13 @@ class PlacementService:
             readiness_score_at_application=score,
         )
         db.add(application)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            if db.query(StudentApplication.id).filter_by(student_id=student_id, opportunity_id=opportunity_id).first():
+                raise ValueError("You have already submitted an application for this opportunity.") from exc
+            raise
         db.refresh(application)
         return application
 

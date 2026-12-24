@@ -9,7 +9,7 @@ from app.core.database import SessionLocal
 from app.models.academic import FacultyCourseAssignment, Subject, SubjectAttendance
 from app.models.audit import AuditLog
 from app.models.faculty_attendance import AttendanceMark, AttendanceSession
-from app.models.profile import Faculty
+from app.models.profile import Faculty, Student
 from app.models.user import User
 from app.services import faculty_attendance
 
@@ -48,6 +48,8 @@ def register(client, auth, monkeypatch):
     assert response.status_code == 200, response.text
     roster = response.json()["students"]
     assert roster
+    with SessionLocal() as db:
+        snapshots = {s.id: s.attendance_percentage for s in db.query(Student).filter(Student.id.in_([s["id"] for s in roster]))}
     payload = {
         "class_date": "2026-10-01",
         "slot": "1",
@@ -75,6 +77,8 @@ def register(client, auth, monkeypatch):
         db.query(SubjectAttendance).filter_by(subject_id=sid).delete()
         db.query(FacultyCourseAssignment).filter_by(id=aid).delete()
         db.query(Subject).filter_by(id=sid).delete()
+        for student_id, attendance in snapshots.items():
+            db.query(Student).filter_by(id=student_id).update({"attendance_percentage": attendance})
         db.commit()
 
 
@@ -317,3 +321,19 @@ def test_existing_admin_import_remains_available(client, auth, register):
             .one()
         )
         assert (row.total_classes, row.attended_classes) == (46, 41)
+
+
+def test_snapshot_matches_weighted_counts_after_create_and_correction(client, register):
+    assert submit(client, register).status_code == 200
+    sid = register['roster'][0]['id']
+    def check_snapshot():
+        with SessionLocal() as db:
+            rows = db.query(SubjectAttendance).filter_by(student_id=sid).all()
+            expected = round(100 * sum(r.attended_classes for r in rows) / sum(r.total_classes for r in rows), 2)
+            assert db.get(Student, sid).attendance_percentage == expected
+    check_snapshot()
+    register['body']['version'] = 1
+    register['body']['reason'] = 'Synthetic snapshot correction'
+    register['body']['marks'][0]['status'] = 'ABSENT'
+    assert submit(client, register).status_code == 200
+    check_snapshot()

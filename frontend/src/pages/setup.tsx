@@ -81,7 +81,7 @@ export function SmartSetupPage() {
   return (
     <div>
       <PageHeader title="Set up your university" lede="Upload departments, subjects, teachers and students together. Instella recognises each file, links everyone to the right department and assigns mentors. You check everything before it's saved."
-        actions={<Button icon={<Download size={14} />} onClick={() => api.download('/imports/smart-setup/template', 'kamppro_setup_template.xlsx')}>Download template</Button>} />
+        actions={<Button icon={<Download size={14} />} onClick={() => api.download('/imports/smart-setup/template', 'instella_setup_template.xlsx')}>Download template</Button>} />
 
       {done ? (
         <section className="rounded-2xl border border-forest/30 bg-forest-soft/40 p-8 text-center shadow-card">
