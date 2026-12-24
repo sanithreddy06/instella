@@ -1,16 +1,30 @@
 """Evidence-only Gemini contract and local validation for campus document answers."""
 import json
+import logging
 import re
 from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Annotated, Literal
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.core.config import settings
 from app.models.ai_assistant import DocumentAccessPermission
 from app.services.llm_service import LLMService
+
+logger = logging.getLogger(__name__)
+_SAFE_REASONS = {
+    "Gemini did not return a complete selection": "incomplete_generation",
+    "Unexpected Gemini response part": "unexpected_part",
+    "An abstention cannot carry claims": "abstention_with_claims",
+    "Missing support": "missing_support",
+    "Duplicate evidence ID": "duplicate_evidence_id",
+    "The claim does not address the question": "low_term_coverage",
+    "Unknown evidence ID or unsupported claim": "unsupported_claim",
+    "The selection omits a qualifying condition": "qualifier_omitted",
+    "A conflict requires distinct statements from multiple documents": "invalid_conflict",
+}
 
 NOT_FOUND = "Not found: I could not verify an answer from your university’s approved documents."
 CONFLICT = "The retrieved sources give conflicting information. I can’t verify which policy applies."
@@ -240,7 +254,45 @@ def answer_from_evidence(question: str, authorized_passages: list[dict], tenant_
         try:
             output = _request_gemini(question, {ref: "\n\n".join(sentences) for ref, sentences in units.items()})
             selection = _validate_selection(output, units, passages, question)
-        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+        except httpx.TimeoutException:
+            logger.warning(
+                "grounded_generation_fallback category=timeout",
+                extra={"event": "grounded_generation_fallback", "category": "timeout"},
+            )
+            return GroundedAnswer(provider_output=output)
+        except httpx.HTTPStatusError as exc:
+            status_code = exc.response.status_code
+            logger.warning(
+                "grounded_generation_fallback category=http_status http_status=%s",
+                status_code,
+                extra={"event": "grounded_generation_fallback", "category": "http_status", "http_status": status_code},
+            )
+            return GroundedAnswer(provider_output=output)
+        except httpx.HTTPError:
+            logger.warning(
+                "grounded_generation_fallback category=transport_error",
+                extra={"event": "grounded_generation_fallback", "category": "transport_error"},
+            )
+            return GroundedAnswer(provider_output=output)
+        except (KeyError, IndexError, TypeError):
+            logger.warning(
+                "grounded_generation_fallback category=malformed_response",
+                extra={"event": "grounded_generation_fallback", "category": "malformed_response"},
+            )
+            return GroundedAnswer(provider_output=output)
+        except ValidationError:
+            logger.warning(
+                "grounded_generation_fallback category=invalid_json_schema",
+                extra={"event": "grounded_generation_fallback", "category": "invalid_json_schema"},
+            )
+            return GroundedAnswer(provider_output=output)
+        except ValueError as exc:
+            category = _SAFE_REASONS.get(str(exc), "validation_rejected")
+            logger.warning(
+                "grounded_generation_fallback category=%s",
+                category,
+                extra={"event": "grounded_generation_fallback", "category": category},
+            )
             return GroundedAnswer(provider_output=output)
         if selection.status == "insufficient":
             return GroundedAnswer(provider_output=output)

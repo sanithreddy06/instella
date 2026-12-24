@@ -607,7 +607,7 @@ class AIAssistantService:
             return [
                 SuggestedQuestion(
                     category="Campus Policy",
-                    prompt="What are the official REVA University attendance requirements and condonation rules?",
+                    prompt="What are the official university attendance requirements and condonation rules?",
                     mode="PUBLIC_MODE_A",
                 ),
                 SuggestedQuestion(

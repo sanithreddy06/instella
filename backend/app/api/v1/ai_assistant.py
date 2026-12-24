@@ -317,6 +317,11 @@ def upload_document(
         raise HTTPException(status_code=422, detail="Unknown document category")
     if access_permission not in {p.value for p in DocumentAccessPermission}:
         raise HTTPException(status_code=422, detail="Unknown access level")
+    if access_permission not in AIAssistantService.allowed_permissions(current_user.role):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You cannot upload a document with an access level your role cannot read.",
+        )
 
     return AIAssistantService.process_and_index_document(
         db=db,

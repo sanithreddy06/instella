@@ -396,6 +396,7 @@ class InstellaAssistant:
         for model in [m.strip() for m in settings.ASSISTANT_LLM_MODELS.split(",") if m.strip()]:
             try:
                 r = httpx.post(f"{base}/chat/completions", timeout=settings.ASSISTANT_LLM_TIMEOUT_SECONDS,
+                               trust_env=False, follow_redirects=False,
                                headers={"Authorization": f"Bearer {settings.LLM_API_KEY}"},
                                json={"model": model, "temperature": 0.2, "max_tokens": 700, "messages": msgs})
                 if r.status_code == 200:

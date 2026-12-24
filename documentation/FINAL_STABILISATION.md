@@ -120,3 +120,50 @@ systematic screen-reader/penetration testing, monitoring setup and real-provider
 These are limitations, not claims that every possible defect has been ruled out.
 
 Verification-only processes/containers were stopped after testing; synthetic volumes, backups and private logs were retained. The normal local app was restarted from the verified source and left running with demo sign-in enabled.
+
+## Release-readiness follow-up — Gemini diagnostics and audit fixes
+
+Uncommitted working-tree follow-up on top of `db9e52d` (no commit, tag, push or deployment). Historical
+verification counts above remain unchanged.
+
+### Changes
+
+- `backend/app/services/grounded_generation.py`: added structured, leak-free warning logging
+  (`grounded_generation_fallback category=...`) on Gemini fallback paths (`timeout`, `http_status` with
+  integer code, `transport_error`, `malformed_response`, `invalid_json_schema`, allowlisted validation
+  reasons). Prompts, evidence, quotes, keys, document/tenant IDs and raw exception messages are never logged.
+  Authoritative Google `responseJsonSchema` docs confirm `$defs`/`$ref`, `additionalProperties: false`,
+  `enum`, `minItems` and `maxItems` are supported; `minLength`/`maxLength` (and `pattern` on
+  `responseJsonSchema`) are ignored server-side rather than rejected and remain enforced client-side by
+  Pydantic `EvidenceSelection.model_validate_json()`.
+- `backend/tests/test_grounded_generation.py`: added 7 new tests covering HTTP 400/429/500 fallback logging,
+  timeout/schema-error leak prevention, `GET /api/v1/ai/status` (configured and disabled without secret
+  exposure), placement-officer upload permission restriction, and tenant-neutral suggested prompts.
+- `backend/app/api/v1/ai_assistant.py`: `upload_document` rejects access levels outside the uploader role's
+  `allowed_permissions` (HTTP 403).
+- `backend/app/services/ai_assistant_service.py`: replaced hardcoded `"REVA University"` in the generic
+  campus suggested question with `"university"`.
+- `backend/app/services/kamppro_assistant.py` and `backend/app/services/wellbeing.py`: added
+  `trust_env=False, follow_redirects=False` to optional OpenAI-compatible `httpx.post` calls carrying
+  `LLM_API_KEY`.
+- `documentation/DEPLOYMENT_GUIDE.md`: updated `EMAIL_FROM` refusal note to list both `acedra.local` and
+  `kamppro.local` placeholders, matching `backend/app/core/config.py`.
+
+Left unchanged by design: `LLM_PROVIDER=none` and `GEMINI_ALLOW_EGRESS=false` defaults; `EMAIL_FROM`
+compatibility default (refused in production); lazy default seeding on `GET /placement/roles`,
+`GET /risk/rules` and `GET /recommendations/catalogue`; and public job-feed `httpx.get` redirect defaults.
+
+### Actual follow-up verification
+
+| Check | Result |
+|---|---|
+| Backend Ruff (`ruff check backend/`) | All checks passed |
+| SQLite Alembic (`upgrade head` → `0007_application_uniqueness` + `alembic check`) | Passed (run during baseline audit before follow-up edits) |
+| PostgreSQL 16 + `pgvector` Alembic (`upgrade head` + `alembic check`) | Passed on disposable container (cleaned up after testing) |
+| Full SQLite `pytest -q` | **319 passed, 0 failed, 9 warnings**, 235.18 s |
+| Full PostgreSQL 16 + `pgvector` `pytest -q` | **317 passed, 0 failed, 2 skipped, 9 warnings**, 230.70 s |
+| Grounded generation mock benchmark | **12/12** correctness, **7/7** precision/coverage/faithfulness, **7/7** abstentions (mock p50 1.354 ms, p95 1.836 ms) |
+| Frontend `typecheck` / `lint` / `build` | Passed (pre-existing Vite `assistant.tsx` chunk warning) |
+| Security & config | `npm audit`: 0 vulnerabilities; `scan_git_history.py`: 29 commits, 0 findings; `verify_docker_context.py`: passed; prod config fail-closed check: OK |
+| Live Gemini API | **Not run / unverified** (no `GEMINI_API_KEY` or live authorization provided) |
+| `instella.cv` DNS | Does not resolve (`Errno -5`) — **not deployed** |

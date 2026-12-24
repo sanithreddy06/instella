@@ -67,6 +67,8 @@ def gemini_transport(monkeypatch):
             if isinstance(body, Exception):
                 raise body
             mock = body(payload) if callable(body) else body
+            if isinstance(mock, httpx.Response):
+                return mock
             return httpx.Response(200, json={
                 "candidates": [{"finishReason": "STOP", "content": {"parts": [
                     {"text": mock if isinstance(mock, str) else json.dumps(mock)},
@@ -252,3 +254,94 @@ def test_grounded_selection_cannot_drop_a_qualifying_condition(client, campus, g
     assert reply.json()["content"] == grounded.NOT_FOUND
     assert reply.json()["sources_json"] == []
     assert len(payloads) == 1
+
+
+@pytest.mark.parametrize("status_code", [400, 429, 500])
+def test_provider_http_errors_abstain_and_log_safely(client, campus, gemini_transport, caplog, status_code):
+    upload, student, _ = campus
+    upload(FACT)
+    sentinel = f"sensitive-error-body-{status_code}"
+    payloads = gemini_transport(httpx.Response(status_code, json={"error": {"message": sentinel}}))
+    path = _campus_conversation(client, student)
+    with caplog.at_level("WARNING", logger=grounded.logger.name):
+        reply = client.post(f"{path}/messages", headers=student, json={"content": QUESTION})
+    assert reply.status_code == 200
+    assert reply.json()["content"] == grounded.NOT_FOUND
+    assert reply.json()["sources_json"] == []
+    assert reply.json()["generation_mode"] == "offline_fallback"
+    assert len(payloads) == 1
+    assert f"category=http_status http_status={status_code}" in caplog.text
+    for secret in ("test-only-placeholder", QUESTION, FACT, sentinel):
+        assert secret not in caplog.text
+
+
+def test_timeout_and_schema_error_logs_exclude_sensitive_data(client, campus, gemini_transport, caplog):
+    upload, student, _ = campus
+    upload(FACT)
+    path = _campus_conversation(client, student)
+
+    gemini_transport(httpx.ReadTimeout(f"timeout {QUESTION} test-only-placeholder"))
+    with caplog.at_level("WARNING", logger=grounded.logger.name):
+        reply = client.post(f"{path}/messages", headers=student, json={"content": QUESTION})
+    assert reply.status_code == 200 and reply.json()["content"] == grounded.NOT_FOUND
+    assert "category=timeout" in caplog.text
+
+    caplog.clear()
+    gemini_transport({**selection(), "extra_marker": "leak-check-value"})
+    with caplog.at_level("WARNING", logger=grounded.logger.name):
+        reply = client.post(f"{path}/messages", headers=student, json={"content": QUESTION})
+    assert reply.status_code == 200 and reply.json()["content"] == grounded.NOT_FOUND
+    assert "category=invalid_json_schema" in caplog.text
+    for secret in ("test-only-placeholder", QUESTION, FACT, "leak-check-value"):
+        assert secret not in caplog.text
+
+
+def test_ai_status_reports_gemini_configuration_without_secrets(client, campus, monkeypatch):
+    upload, student, _ = campus
+    upload(FACT)
+
+    enabled = client.get("/api/v1/ai/status", headers=student)
+    assert enabled.status_code == 200
+    body = enabled.json()
+    assert body["llm_provider"] == "gemini"
+    assert body["llm_model"] == "gemini-test-placeholder"
+    assert body["llm_configured"] is True
+    assert "test-only-placeholder" not in enabled.text
+    assert "GEMINI_APPROVED_DOCUMENTS" not in enabled.text
+    assert "approved" not in body
+
+    with monkeypatch.context() as disabled_ctx:
+        disabled_ctx.setattr(settings, "GEMINI_ALLOW_EGRESS", False)
+        disabled = client.get("/api/v1/ai/status", headers=student)
+    assert disabled.status_code == 200
+    assert disabled.json()["llm_provider"] == "none"
+    assert disabled.json()["llm_model"] is None
+    assert disabled.json()["llm_configured"] is False
+
+
+def test_placement_officer_cannot_upload_unreadable_access_level(client, auth):
+    po = auth(REVA["placement"])
+    admin = auth(REVA["admin"])
+    for permission in ("FACULTY_ONLY", "ADMIN_ONLY"):
+        denied = client.post(
+            "/api/v1/ai/documents/upload",
+            headers=po,
+            files={"file": ("policy.txt", b"Placement policy synthetic text.", "text/plain")},
+            data={"title": "Restricted upload test", "access_permission": permission},
+        )
+        assert denied.status_code == 403
+    allowed = client.post(
+        "/api/v1/ai/documents/upload",
+        headers=po,
+        files={"file": ("policy.txt", b"Placement policy synthetic text.", "text/plain")},
+        data={"title": "Public placement upload test", "access_permission": "PUBLIC"},
+    )
+    assert allowed.status_code == 200
+    doc_id = allowed.json()["id"]
+    assert client.delete(f"/api/v1/ai/documents/{doc_id}", headers=admin).status_code == 200
+
+
+def test_suggested_campus_questions_are_tenant_neutral(client, auth):
+    response = client.get("/api/v1/ai/suggested-questions", headers=auth(REVA["student"]), params={"mode": "PUBLIC_MODE_A"})
+    assert response.status_code == 200
+    assert all("REVA University" not in item["prompt"] for item in response.json())

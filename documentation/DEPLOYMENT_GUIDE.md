@@ -47,7 +47,7 @@ The backend entrypoint runs `alembic upgrade head`. Local Compose starts empty b
    | `CORS_ORIGINS` of `*`, or any origin or `PUBLIC_APP_URL` on `localhost` / `127.0.0.1` | Development origins |
    | `PUBLIC_APP_URL` not starting with `https://` | Invitation and reset links would be sent over plain HTTP |
    | `EMAIL_PROVIDER` other than `smtp`, or no `SMTP_HOST` | With `log`, invitations and resets are never delivered |
-   | `EMAIL_FROM` left at the built-in `acedra.local` address | Mail would be rejected or misattributed |
+   | `EMAIL_FROM` left at the built-in `acedra.local` or `kamppro.local` address | Mail would be rejected or misattributed |
    | `SEED_DEMO_DATA=true` | Sample data belongs in a separate demo environment |
    | `ALLOW_INSECURE_DEV_SECRET=true` | Development-only switch |
 
