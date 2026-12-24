@@ -1,5 +1,5 @@
 """
-ACEDRA multi-tenancy core.
+KampPro multi-tenancy core.
 
 Every university-owned table carries a ``university_id`` column (``TenantMixin``).
 Isolation is enforced centrally at the ORM layer, so that every existing service
@@ -9,7 +9,7 @@ query is scoped without having to be rewritten individually:
   UPDATE / DELETE against a tenant-owned entity (including relationship loads).
 * For students, faculty and mentors, an additional *student scope* limits every
   student-owned entity to the students that user is authorised to see.
-* Platform (ACEDRA internal) sessions are denied confidential academic tables
+* Platform (KampPro internal) sessions are denied confidential academic tables
   entirely unless code explicitly opts out with ``unscoped()`` for an audited,
   grant-checked operation.
 * ``before_flush`` stamps new rows with the session tenant and rejects any
@@ -94,7 +94,7 @@ def unscoped(session: Session) -> Iterator[Session]:
 
 
 def _confidential_classes():
-    """Academic / personal records ACEDRA staff must never read without a grant."""
+    """Academic / personal records KampPro staff must never read without a grant."""
     from app.models import (
         Certification,
         Conversation,

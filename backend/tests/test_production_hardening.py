@@ -339,10 +339,10 @@ def test_configuration_fails_closed():
     from app.core.config import Settings
     good = dict(ENVIRONMENT="production", SECRET_KEY="k9Zr2mQx7LpT4vNc8WdY1sHb6JfG3aEu0RoXiMqV", DATABASE_URL="postgresql+psycopg://u:p@db/acedra",
                 CORS_ORIGINS="https://acedra.example.org", PUBLIC_APP_URL="https://acedra.example.org",
-                EMAIL_PROVIDER="smtp", SMTP_HOST="smtp.example.org", EMAIL_FROM="ACEDRA <no-reply@example.org>")
+                EMAIL_PROVIDER="smtp", SMTP_HOST="smtp.example.org", EMAIL_FROM="KampPro <no-reply@example.org>")
     Settings(_env_file=None, **good)
     # Development conveniences can never reach production.
-    for bad in ({"EMAIL_PROVIDER": "log"}, {"EMAIL_FROM": "ACEDRA <no-reply@acedra.local>"},
+    for bad in ({"EMAIL_PROVIDER": "log"}, {"EMAIL_FROM": "KampPro <no-reply@acedra.local>"},
                 {"SEED_DEMO_DATA": True}, {"ALLOW_INSECURE_DEV_SECRET": True},
                 {"SECRET_KEY": "dev-only-insecure-secret-change-me"}, {"SECRET_KEY": "a" * 40},
                 {"DATABASE_URL": "postgresql+psycopg://acedra:acedra-dev-password@db/acedra"},

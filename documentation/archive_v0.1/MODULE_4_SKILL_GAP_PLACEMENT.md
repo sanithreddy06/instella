@@ -223,17 +223,13 @@ backend/tests/test_student_intelligence.py .......                       [100%]
 The user interface for Module 4 has been captured in high-resolution screenshots:
 
 ### 1. Student Placement Readiness Hub
-![Placement Readiness Dashboard](/Users/sanith/Documents/RIO/RIO Prototype v0.1/documentation/screenshots/20_placement_readiness_dashboard.png)
 *Role benchmark selector, readiness score gauge (88% READY), non-guarantee prototype disclaimer, 4 KPI stat cards, and competency gap breakdown.*
 
 ### 2. Skill Gap Analysis & Proficiency Benchmark Chart
-![Skill Gap Analysis](/Users/sanith/Documents/RIO/RIO Prototype v0.1/documentation/screenshots/21_skill_gap_analysis.png)
 *Recharts comparative bar visualization juxtaposing student proficiency level against role benchmark level across all competencies.*
 
 ### 3. Placement Officer Recruitment Console
-![Placement Officer Opportunities](/Users/sanith/Documents/RIO/RIO Prototype v0.1/documentation/screenshots/22_placement_officer_opportunities.png)
 *Recruitment drive manager, applicant pipeline tracking (Applied, Shortlisted, Interview Scheduled, Offered), and career role competency weights.*
 
 ### 4. Matching Corporate Opportunities & Student Application Portal
-![Student Application Portal](/Users/sanith/Documents/RIO/RIO Prototype v0.1/documentation/screenshots/23_student_application_portal.png)
 *Eligible recruitment drives with multi-factor criteria verification badges and 1-click application submission modal.*

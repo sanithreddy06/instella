@@ -5,7 +5,8 @@ import { useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
 import { cleanName, fmtDate, num, relTime, ROLE_LABEL, titleCase } from '../lib/format';
 import { PageHeader } from '../components/shell';
-import type { AuditLogEntry, PlatformAuditList, AssistantDocument, CatalogueItemInput, ImportPreview, MessageResult, RetrievalResult, RiskRuleInput, UniversityUser, AssistantStatus, CatalogueItem, DepartmentSummary, ImportJob, MentorSummary, ProvisioningRequest, ReportExport, RiskRule, Semester, StaffAccess, StudentProfile, Subject, TeachingAssignment, TenantProfile, UserList } from '../types/api';
+import { InviteLinkDialog, inviteFrom, type InviteLinkInfo } from '../components/invite';
+import type { AuditLogEntry, PlatformAuditList, AssistantDocument, CatalogueItemInput, ImportPreview, MessageResult, RetrievalResult, RiskRuleInput, UniversityUser, AssistantStatus, CatalogueItem, DepartmentSummary, ImportJob, MentorSummary, ReportExport, RiskRule, Semester, StudentProfile, Subject, TeachingAssignment, TenantProfile, UserList } from '../types/api';
 import {
   Async, Badge, Button, Checkbox, ConfirmDialog, cx, DataTable, Dialog, EmptyState, Field, Input, KeyValues, Notice,
   Pagination, Panel, SearchInput, Select, StatusBadge, Tabs, Textarea, Toolbar, useToast,
@@ -16,14 +17,12 @@ export function PeoplePage() {
   const [tab, setTab] = useState('users');
   return (
     <div>
-      <PageHeader title="People & access" lede="Everyone is invited by your university. A matching email domain is required but never grants access by itself." />
+      <PageHeader title="People" lede="Everyone at your university who can sign in. Invite people one by one, or assign mentors to students." />
       <Tabs value={tab} onChange={setTab} className="mb-5" tabs={[
-        { id: 'users', label: 'Users' }, { id: 'mentors', label: 'Mentor assignments' }, { id: 'access', label: 'Shared student access' }, { id: 'prov', label: 'Account provisioning' },
+        { id: 'users', label: 'Everyone' }, { id: 'mentors', label: 'Mentor assignments' },
       ]} />
       {tab === 'users' && <UsersTab />}
       {tab === 'mentors' && <MentorsTab />}
-      {tab === 'access' && <StaffAccessTab />}
-      {tab === 'prov' && <ProvisioningTab />}
     </div>
   );
 }
@@ -35,7 +34,8 @@ function UsersTab() {
   const users = useApi<UserList>('/users/', { role, status, search, skip, limit: 25 });
   const [inviting, setInviting] = useState(false);
   const [edit, setEdit] = useState<UniversityUser | null>(null);
-  const resend = async (u: UniversityUser) => { try { const r = await api.post<MessageResult>(`/users/${u.id}/resend-invitation`); toast(r.message); } catch (e) { toast(errorMessage(e), 'error'); } };
+  const [invite, setInvite] = useState<InviteLinkInfo | null>(null);
+  const resend = async (u: UniversityUser) => { try { const r = await api.post<MessageResult>(`/users/${u.id}/resend-invitation`); toast(r.message); setInvite(inviteFrom(u.email, r)); } catch (e) { toast(errorMessage(e), 'error'); } };
   return (
     <Panel padded={false}>
       <Toolbar>
@@ -54,32 +54,34 @@ function UsersTab() {
             { key: 'l', header: 'Last sign-in', hideOnMobile: true, render: (u) => u.last_login_at ? relTime(u.last_login_at) : '—' },
             { key: 'a', header: '', align: 'right', render: (u) => (
               <div className="flex justify-end gap-1">
-                {u.status === 'invited' && <Button size="sm" variant="ghost" onClick={() => resend(u)}>Resend</Button>}
+                {u.status === 'invited' && <Button size="sm" variant="ghost" onClick={() => resend(u)}>Get invite link</Button>}
                 {u.id !== me?.id && <Button size="sm" variant="ghost" onClick={() => setEdit(u)}>Edit</Button>}
               </div>) },
           ]} />
           <Pagination total={d.total} skip={skip} limit={25} onChange={setSkip} />
         </>
       )}</Async>
-      {inviting && <InviteDialog onClose={() => setInviting(false)} onDone={users.reload} />}
+      {inviting && <InviteDialog onClose={() => setInviting(false)} onDone={users.reload} onInvite={setInvite} />}
+      <InviteLinkDialog invite={invite} onClose={() => setInvite(null)} />
       {edit && <EditUserDialog user={edit} onClose={() => setEdit(null)} onDone={users.reload} />}
     </Panel>
   );
 }
 
-function InviteDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+function InviteDialog({ onClose, onDone, onInvite }: { onClose: () => void; onDone: () => void; onInvite?: (i: InviteLinkInfo | null) => void }) {
   const toast = useToast();
   const depts = useApi<DepartmentSummary[]>('/tenant/departments');
   const profile = useApi<TenantProfile>('/tenant/profile');
   const [f, setF] = useState({ email: '', full_name: '', role: 'student', department_id: '', title: '', usn: '', current_semester: '1', section: 'A', employee_id: '' });
   const [saving, setSaving] = useState(false);
   const domains = (profile.data?.domains || []).map((d) => d.domain);
-  const domainOk = !f.email.includes('@') || !domains.length || domains.includes(f.email.split('@')[1]?.toLowerCase());
+  const enforced = profile.data?.enforce_email_domains !== false;
+  const domainOk = !enforced || !f.email.includes('@') || !domains.length || domains.includes(f.email.split('@')[1]?.toLowerCase());
   const save = async () => {
     setSaving(true);
     try {
-      await api.post('/users/invite', { ...f, department_id: f.department_id ? Number(f.department_id) : null, current_semester: Number(f.current_semester), title: f.title || null, usn: f.usn || null, employee_id: f.employee_id || null });
-      toast(`Invitation sent to ${f.email}`); onDone(); onClose();
+      const r = await api.post('/users/invite', { ...f, department_id: f.department_id ? Number(f.department_id) : null, current_semester: Number(f.current_semester), title: f.title || null, usn: f.usn || null, employee_id: f.employee_id || null });
+      toast(`Invitation sent to ${f.email}`); onDone(); onInvite?.(inviteFrom(f.email, r)); onClose();
     } catch (e) { toast(errorMessage(e), 'error'); } finally { setSaving(false); }
   };
   const needsDept = ['student', 'faculty', 'mentor'].includes(f.role);
@@ -88,7 +90,7 @@ function InviteDialog({ onClose, onDone }: { onClose: () => void; onDone: () => 
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" loading={saving} disabled={!f.email || !f.full_name || !domainOk || (needsDept && !f.department_id) || (f.role === 'student' && !f.usn)} onClick={save}>Send invitation</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" className="sm:col-span-2"><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
-        <Field label="Institutional email" className="sm:col-span-2" error={!domainOk ? `Use an approved domain: ${domains.join(', ')}` : null} hint={domains.length ? `Approved: ${domains.join(', ')}` : undefined}>
+        <Field label="Institutional email" className="sm:col-span-2" error={!domainOk ? `Use an approved domain: ${domains.join(', ')}` : null} hint={domains.length && enforced ? `Approved: ${domains.join(', ')}` : undefined}>
           <Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         <Field label="Role"><Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{['student', 'faculty', 'mentor', 'placement_officer', 'admin'].map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select></Field>
         <Field label={needsDept ? 'Department' : 'Department (optional)'}><Select value={f.department_id} onChange={(e) => setF({ ...f, department_id: e.target.value })}><option value="">Choose…</option>{depts.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Field>
@@ -158,69 +160,6 @@ function MentorsTab() {
             ]} />
           </div>
         )}</Async>
-      </Panel>
-    </div>
-  );
-}
-
-function StaffAccessTab() {
-  const toast = useToast();
-  const rows = useApi<StaffAccess[]>('/tenant/staff-access');
-  const faculty = useApi<UserList>('/users/', { role: 'faculty', limit: 200 });
-  const students = useApi<StudentProfile[]>('/students/', { limit: 1000 });
-  const [f, setF] = useState({ user_id: '', student_id: '', reason: '' });
-  const grant = async () => {
-    try { await api.post('/tenant/staff-access', { user_id: Number(f.user_id), student_id: Number(f.student_id), reason: f.reason }); toast('Access shared'); setF({ user_id: '', student_id: '', reason: '' }); rows.reload(); }
-    catch (e) { toast(errorMessage(e), 'error'); }
-  };
-  return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.5fr]">
-      <Panel title="Share a student with faculty" description="Faculty normally see only the sections they teach. Use this for advisers or project guides. Every grant is audited.">
-        <div className="space-y-3">
-          <Field label="Faculty member"><Select value={f.user_id} onChange={(e) => setF({ ...f, user_id: e.target.value })}><option value="">Choose…</option>{faculty.data?.items?.map((u) => <option key={u.id} value={u.id}>{cleanName(u.full_name)}</option>)}</Select></Field>
-          <Field label="Student"><Select value={f.student_id} onChange={(e) => setF({ ...f, student_id: e.target.value })}><option value="">Choose…</option>{students.data?.map((s) => <option key={s.id} value={s.id}>{cleanName(s.full_name)} · {s.usn}</option>)}</Select></Field>
-          <Field label="Reason"><Input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder="e.g. Final-year project guide" /></Field>
-          <Button variant="primary" disabled={!f.user_id || !f.student_id || f.reason.length < 3} onClick={grant}>Share access</Button>
-        </div>
-      </Panel>
-      <Panel title="Current grants" padded={false}>
-        <Async state={rows}>{(list) => <DataTable rows={list} empty={<EmptyState title="No shared access" />} columns={[
-          { key: 'f', header: 'Faculty', render: (r) => cleanName(r.staff) }, { key: 's', header: 'Student', render: (r) => cleanName(r.student) },
-          { key: 'r', header: 'Reason', hideOnMobile: true, render: (r) => r.reason }, { key: 'd', header: 'Since', hideOnMobile: true, render: (r) => fmtDate(r.created_at) },
-          { key: 'x', header: '', align: 'right', render: (r) => <Button size="sm" variant="ghost" onClick={async () => { await api.del(`/tenant/staff-access/${r.id}`); toast('Access revoked'); rows.reload(); }}>Revoke</Button> },
-        ]} />}</Async>
-      </Panel>
-    </div>
-  );
-}
-
-function ProvisioningTab() {
-  const toast = useToast();
-  const list = useApi<ProvisioningRequest[]>('/tenant/provisioning');
-  const [f, setF] = useState({ method: 'existing', accounts_requested: '', notes: '' });
-  const submit = async () => {
-    try { const r = await api.post<{ estimate?: unknown }>('/tenant/provisioning', { ...f, accounts_requested: Number(f.accounts_requested) }); toast(r.estimate ? 'Request recorded with an indicative estimate' : 'Request recorded'); list.reload(); setF({ method: 'existing', accounts_requested: '', notes: '' }); }
-    catch (e) { toast(errorMessage(e), 'error'); }
-  };
-  return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.5fr]">
-      <Panel title="Request account provisioning" description="Tell your ACEDRA contact how student accounts should be set up.">
-        <div className="space-y-3">
-          <Field label="Method"><Select value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}><option value="existing">Use our existing institutional emails</option><option value="rio_assisted">ACEDRA-assisted email creation (additional charge)</option></Select></Field>
-          {f.method === 'rio_assisted' && <Notice tone="attention">ACEDRA-assisted creation is an additional, chargeable service outside the standard platform. This records your request and an indicative estimate; no mailboxes are created automatically.</Notice>}
-          <Field label="Number of accounts"><Input type="number" min={1} value={f.accounts_requested} onChange={(e) => setF({ ...f, accounts_requested: e.target.value })} /></Field>
-          <Field label="Notes"><Textarea value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
-          <Button variant="primary" disabled={!(Number(f.accounts_requested) > 0)} onClick={submit}>Record request</Button>
-        </div>
-      </Panel>
-      <Panel title="Requests" padded={false}>
-        <Async state={list}>{(rows) => <DataTable rows={rows} empty={<EmptyState title="No provisioning requests" />} columns={[
-          { key: 'm', header: 'Method', render: (p) => p.method === 'rio_assisted' ? <span>ACEDRA-assisted <Badge tone="bronze">chargeable</Badge></span> : 'Existing emails' },
-          { key: 'a', header: 'Accounts', align: 'right', render: (p) => `${p.accounts_completed} / ${p.accounts_requested}` },
-          { key: 'c', header: 'Estimate', align: 'right', hideOnMobile: true, render: (p) => p.estimated_cost ? `₹${p.estimated_cost.toLocaleString('en-IN')}/yr` : '—' },
-          { key: 's', header: 'Status', render: (p) => <StatusBadge status={p.status} /> },
-          { key: 'd', header: 'Requested', hideOnMobile: true, render: (p) => fmtDate(p.created_at) },
-        ]} />}</Async>
       </Panel>
     </div>
   );
@@ -451,7 +390,7 @@ export function RulesPage() {
   };
   return (
     <div>
-      <PageHeader title="Early-warning rules" lede="Transparent thresholds your university controls. ACEDRA uses these rules — not a trained predictive model — and alerts never trigger penalties."
+      <PageHeader title="Early-warning rules" lede="Transparent thresholds your university controls. KampPro uses these rules — not a trained predictive model — and alerts never trigger penalties."
         actions={<Button variant="primary" icon={<Plus size={14} />} onClick={() => setEdit({ name: '', code: '', category: 'ATTENDANCE', severity: 'MODERATE', indicator_type: 'attendance_percentage', operator: '<', threshold_value: 75, suggested_action: '', description: '', is_active: true })}>New rule</Button>} />
       <Panel padded={false}>
         <Async state={rules}>{(list) => <DataTable rows={list} onRowClick={(r) => setEdit({ ...r })} columns={[
@@ -493,7 +432,7 @@ export function CataloguePage() {
   };
   return (
     <div>
-      <PageHeader title="Recommendation catalogue" lede="Approved courses, practice sets and programmes ACEDRA can suggest. Recommendations always cite the gap they address."
+      <PageHeader title="Recommendation catalogue" lede="Approved courses, practice sets and programmes KampPro can suggest. Recommendations always cite the gap they address."
         actions={<Button variant="primary" icon={<Plus size={14} />} onClick={() => setEdit({ title: '', category: 'SUBJECT_IMPROVEMENT', description: '', difficulty_level: 'Intermediate', provider: '', resource_url: '', estimated_duration: '', expected_learning_outcome: '', status: 'Active' })}>Add item</Button>} />
       <Panel padded={false}>
         <Async state={items}>{(list) => <DataTable rows={list} onRowClick={(r) => setEdit({ ...r })} columns={[
@@ -627,7 +566,15 @@ export function ReportsPage() {
 /* ------------------------------------------------------------------ audit */
 type AuditRow = Pick<AuditLogEntry, 'id' | 'action' | 'resource_type' | 'resource_id' | 'ip_address' | 'created_at'> & {
   actor?: string | null; user_name?: string | null; university?: string | null;
+  resource_label?: string | null; resource_kind?: string | null;
 };
+
+/** The name the platform log saved ("Greenfield Institute of Technology"); "user #2" style when it has none. */
+function resourceCell(a: AuditRow) {
+  if (a.resource_label) return a.resource_label;
+  if (a.resource_kind && !a.resource_id) return <span className="text-muted">{a.resource_kind}</span>;
+  return a.resource_type ? `${a.resource_type}${a.resource_id ? ` #${a.resource_id}` : ''}` : '—';
+}
 
 export function AuditPage({ platform }: { platform?: boolean }) {
   const [skip, setSkip] = useState(0);
@@ -638,19 +585,20 @@ export function AuditPage({ platform }: { platform?: boolean }) {
   const total = logs.data && !Array.isArray(logs.data) ? logs.data.total : 0;
   return (
     <div>
-      <PageHeader title="Audit log" lede={platform ? 'Security and configuration events across the platform, including every student-data access under a grant.' : 'Sign-ins, invitations, configuration changes and data access in your university.'} />
+      <PageHeader title={platform ? 'Activity log' : 'Audit log'} lede={platform ? 'A permanent record of who did what, and when: onboarding steps, deletions, sign-ins and any access to student data.' : 'Sign-ins, invitations, configuration changes and data access in your university.'} />
       <Panel padded={false}>
         {platform && <Toolbar><Select value={action} onChange={(e) => { setAction(e.target.value); setSkip(0); }} className="w-64" aria-label="Action">
-          <option value="">All events</option>{['LOGIN_SUCCESS', 'LOGIN_FAILED', 'TENANT_CREATED', 'TENANT_STATUS_CHANGED', 'PRIMARY_EMPLOYEE_ASSIGNED', 'STUDENT_DATA_GRANT_CREATED', 'STUDENT_DATA_ACCESSED', 'ENQUIRY_STATUS_CHANGED', 'USER_INVITED'].map((a) => <option key={a} value={a}>{titleCase(a)}</option>)}</Select></Toolbar>}
+          <option value="">All events</option>{['LOGIN_SUCCESS', 'LOGIN_FAILED', 'ENQUIRY_CREATED_BY_STAFF', 'ENQUIRY_STATUS_CHANGED', 'ENQUIRY_DELETED', 'TENANT_CREATED', 'TENANT_STATUS_CHANGED', 'TENANT_DELETED', 'PRIMARY_EMPLOYEE_ASSIGNED', 'STUDENT_DATA_GRANT_CREATED', 'STUDENT_DATA_ACCESSED', 'USER_INVITED'].map((a) => <option key={a} value={a}>{titleCase(a)}</option>)}</Select></Toolbar>}
         <Async state={logs}>{() => (
           <>
             <DataTable rows={rows} dense empty={<EmptyState title="No events recorded" />} columns={[
               { key: 'w', header: 'When', render: (a) => <span className="whitespace-nowrap">{fmtDate(a.created_at, true)}</span> },
-              { key: 'a', header: 'Event', render: (a) => titleCase(a.action) },
+              // "Tenant" is the internal word for a university workspace.
+              { key: 'a', header: 'Event', render: (a) => titleCase(a.action).replace(/^Tenant\b/, 'University') },
               { key: 'u', header: 'By', render: (a) => cleanName(a.actor || a.user_name) || <span className="text-faint">System</span> },
               ...(platform ? [{ key: 'un', header: 'University', render: (a: AuditRow) => a.university || '—' }] : []),
-              { key: 'r', header: 'Resource', hideOnMobile: true, render: (a) => a.resource_type ? `${a.resource_type}${a.resource_id ? ` #${a.resource_id}` : ''}` : '—' },
-              { key: 'ip', header: 'IP', hideOnMobile: true, render: (a) => a.ip_address || '—' },
+              { key: 'r', header: platform ? 'About' : 'Resource', hideOnMobile: true, render: resourceCell },
+              ...(platform ? [] : [{ key: 'ip', header: 'IP', hideOnMobile: true, render: (a: AuditRow) => a.ip_address || '—' }]),
             ]} />
             {platform && logs.data && <Pagination total={total} skip={skip} limit={50} onChange={setSkip} />}
           </>
@@ -676,7 +624,7 @@ export function SettingsPage() {
   };
   return (
     <div>
-      <PageHeader title="University settings" lede="Settings within your authority. Identity, email domains and enabled modules are managed with your dedicated ACEDRA contact under your service agreement." />
+      <PageHeader title="University settings" lede="Settings within your authority. Identity, email domains and enabled modules are managed with your dedicated KampPro contact under your service agreement." />
       <Async state={p}>{(d) => f && (
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <div className="space-y-6">
@@ -703,16 +651,14 @@ export function SettingsPage() {
             <div className="flex justify-end"><Button variant="primary" onClick={save}>Save settings</Button></div>
           </div>
           <div className="space-y-6">
-            <Panel title="Your ACEDRA contact" description="Your dedicated point of contact for onboarding, configuration and service changes.">
+            <Panel title="Your KampPro contact" description="Your dedicated point of contact for onboarding, configuration and service changes.">
               {d.acedra_contact ? <KeyValues cols={1} items={[['Name', d.acedra_contact.full_name], ['Role', d.acedra_contact.title], ['Email', <a className="link" href={`mailto:${d.acedra_contact.email}`}>{d.acedra_contact.email}</a>], ['Phone', d.acedra_contact.phone]]} /> : <EmptyState title="No contact assigned" />}
             </Panel>
-            <Panel title="Managed by ACEDRA">
+            <Panel title="Managed by KampPro">
               <KeyValues cols={1} items={[
                 ['University', d.name], ['Status', <StatusBadge status={d.status} />],
-                ['Website', d.official_website ? <a className="link" href={d.official_website} target="_blank" rel="noopener noreferrer">{d.official_website.replace(/^https?:\/\//, '')}</a> : '—'],
-                ['Location', d.location || '—'],
                 ['Email domains', d.domains?.map((x) => x.domain).join(', ') || '—'],
-                ['Student email accounts', d.student_email_mode === 'rio_assisted' ? 'ACEDRA-assisted (additional service)' : 'Provided by the university'],
+                ['Student email accounts', d.student_email_mode === 'rio_assisted' ? 'KampPro-assisted (additional service)' : 'Provided by the university'],
                 ['Enabled modules', <span>{d.enabled_modules.length} of 6</span>], ['Service agreement', d.agreement_reference || '—'],
               ]} />
             </Panel>

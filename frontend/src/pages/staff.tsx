@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Plus, RefreshCw } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
 import { alertEvidence, cleanName, fmtDate, isBelow, limitText, num, pct, relTime, titleCase } from '../lib/format';
 import { PageHeader } from '../components/shell';
+import { AttendancePlanner } from '../components/planner';
 import {
   Async, Avatar, Badge, Button, cx, DataTable, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Meter, Notice, Pagination,
   Panel, SearchInput, Select, Stat, StatStrip, StatusBadge, Tabs, Textarea, Timeline, Toolbar, useToast,
@@ -18,8 +19,10 @@ export function StudentsPage() {
   const { me } = useAuth();
   const nav = useNavigate();
   const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
   const [semester, setSemester] = useState('');
-  const [dept, setDept] = useState('');
+  // Home's department cards link here with ?department_id=… already applied.
+  const [dept, setDept] = useState(params.get('department_id') || '');
   const [skip, setSkip] = useState(0);
   const limit = 50;
   const depts = useApi<DepartmentSummary[]>(me?.role === 'admin' || me?.role === 'placement_officer' ? '/tenant/departments' : null);
@@ -91,6 +94,7 @@ export function StudentDetailPage() {
         title={p ? cleanName(p.full_name) : 'Loading…'}
         actions={hasModule('interventions') && !!me && ['mentor', 'faculty', 'admin'].includes(me.role) && <Button variant="primary" icon={<Plus size={14} />} onClick={() => setNewInt(true)}>Start intervention</Button>} />
       <Tabs value={tab} onChange={setTab} tabs={tabs} className="mb-5" />
+      {tab === 'overview' && sid && <div className="mb-6"><AttendancePlanner studentId={Number(sid)} you={false} /></div>}
       {tab === 'overview' && (
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <div className="space-y-6">
@@ -173,7 +177,8 @@ function AlertList({ alerts, onOpen }: { alerts: RiskAlert[]; onOpen?: (a: RiskA
 export function AlertsPage() {
   const { me } = useAuth();
   const toast = useToast();
-  const [severity, setSeverity] = useState('');
+  const [params] = useSearchParams();
+  const [severity, setSeverity] = useState(params.get('severity') || '');
   const [status, setStatus] = useState('ACTIVE');
   const [skip, setSkip] = useState(0);
   const [openId, setOpenId] = useState<number | null>(null);
@@ -183,7 +188,7 @@ export function AlertsPage() {
   const stats = useApi<RiskStatistics>(me?.role === 'admin' ? '/risk/statistics' : null);
   const evaluate = async () => {
     setRunning(true);
-    try { const r = await api.post<RiskEvaluation>('/risk/evaluate', { run_type: 'MANUAL' }); toast(`Evaluation complete — ${r.alerts_generated_count ?? 0} alert(s) raised or refreshed`); alerts.reload(); stats.reload(); }
+    try { const r = await api.post<RiskEvaluation>('/risk/evaluate', { run_type: 'MANUAL' }); toast(`Evaluation complete — ${r.alerts_generated_count ?? 0} new alert(s)`); alerts.reload(); stats.reload(); }
     catch (e) { toast(errorMessage(e), 'error'); } finally { setRunning(false); }
   };
   return (

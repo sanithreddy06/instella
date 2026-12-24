@@ -14,7 +14,7 @@ from app.models.platform import University
 from app.models.user import UNIVERSITY_ROLES, Role, User, UserRole
 from app.repositories.audit_repo import AuditRepository
 from app.schemas.user import RoleOut
-from app.services.invitation_service import InvitationService
+from app.services.invitation_service import InvitationService, test_mode_invite_link
 
 router = APIRouter(prefix="/users", tags=["University Users"])
 
@@ -131,7 +131,7 @@ def invite_user(body: InviteUser, current_user: User = Depends(require_universit
             raise HTTPException(status_code=409, detail="A staff member with this employee ID already exists.")
 
     svc = InvitationService(db)
-    user, inv, _ = svc.create_user_with_invitation(
+    user, inv, token = svc.create_user_with_invitation(
         email=body.email, full_name=body.full_name, role=body.role, university=university,
         invited_by=current_user, department_id=body.department_id, title=body.title, phone=body.phone,
     )
@@ -152,7 +152,11 @@ def invite_user(body: InviteUser, current_user: User = Depends(require_universit
     AuditRepository(db).log(action="USER_INVITED", user_id=current_user.id, resource_type="user",
                             resource_id=str(user.id), details={"role": body.role}, commit=False)
     db.commit()
-    return _user_out(user)
+    out = _user_out(user)
+    link = test_mode_invite_link(token)
+    if link:
+        out["invite_link"] = link
+    return out
 
 
 @router.post("/{user_id}/resend-invitation")
@@ -161,9 +165,13 @@ def resend_invitation(user_id: int, current_user: User = Depends(require_univers
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    InvitationService(db).resend(user, current_user)
+    _, token = InvitationService(db).resend(user, current_user)
     db.commit()
-    return {"message": f"A new invitation was sent to {user.email}."}
+    out = {"message": f"A new invitation was sent to {user.email}."}
+    link = test_mode_invite_link(token)
+    if link:
+        out["invite_link"] = link
+    return out
 
 
 @router.get("/{user_id}")

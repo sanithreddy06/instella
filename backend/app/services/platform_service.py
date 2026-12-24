@@ -1,4 +1,4 @@
-"""ACEDRA internal operations: enquiry workflow, tenant onboarding, employee assignment, data grants."""
+"""KampPro internal operations: enquiry workflow, tenant onboarding, employee assignment, data grants."""
 import hashlib
 import re
 import secrets
@@ -40,7 +40,7 @@ def estimate_email_service(accounts: Optional[int]) -> Dict[str, Any]:
         "accounts": n,
         "unit_cost_inr_per_year": EMAIL_SERVICE_UNIT_COST_INR,
         "estimated_total_inr_per_year": round(n * EMAIL_SERVICE_UNIT_COST_INR, 2),
-        "note": "Indicative estimate for the optional ACEDRA-assisted email service. Not included in the standard "
+        "note": "Indicative estimate for the optional KampPro-assisted email service. Not included in the standard "
                 "service; final pricing is agreed in the service agreement. No mailboxes are created by this build.",
     }
 
@@ -63,12 +63,39 @@ class PlatformService:
     # ------------------------------------------------------------ helpers
     def log(self, action: str, resource_type: str, resource_id: Any, details: Optional[dict] = None,
             university_id: Optional[int] = None):
+        # Record readable names at the time of the event, so the entry still makes sense after the
+        # university, enquiry or person it refers to has been renamed or deleted.
+        details = dict(details or {})
+        if "name" not in details:
+            name = self._resource_name(resource_type, resource_id)
+            if name:
+                details["name"] = name
+        uni_id = university_id or (int(resource_id) if resource_type == "university" and str(resource_id).isdigit() else None)
+        if uni_id and "university_name" not in details:
+            uni = self.db.query(University).filter(University.id == uni_id).first()
+            if uni:
+                details["university_name"] = uni.name
         self.audit.log(action=action, user_id=self.actor.id if self.actor else None, resource_type=resource_type,
-                       resource_id=str(resource_id), details=details or {}, university_id=university_id, commit=False)
+                       resource_id=str(resource_id), details=details, university_id=university_id, commit=False)
+
+    def _resource_name(self, resource_type: str, resource_id: Any) -> Optional[str]:
+        if not str(resource_id).isdigit():
+            return None
+        rid = int(resource_id)
+        if resource_type == "university":
+            obj = self.db.query(University).filter(University.id == rid).first()
+            return obj.name if obj else None
+        if resource_type == "enquiry":
+            obj = self.db.query(Enquiry).filter(Enquiry.id == rid).first()
+            return obj.university_name if obj else None
+        if resource_type == "user":
+            obj = self.db.query(User).filter(User.id == rid).first()
+            return obj.full_name if obj else None
+        return None
 
     def require(self, perm: str):
         if not has_permission(self.actor, perm):
-            raise HTTPException(status_code=403, detail="Your ACEDRA role does not include this permission.")
+            raise HTTPException(status_code=403, detail="Your KampPro role does not include this permission.")
 
     def is_assigned(self, university_id: int) -> bool:
         return self.db.query(EmployeeAssignment).filter(
@@ -97,7 +124,7 @@ class PlatformService:
         self.db.add(enquiry)
         self.db.flush()
         self.db.add(EnquiryActivity(enquiry_id=enquiry.id, kind="system", to_status=EnquiryStatus.NEW,
-                                    body="Enquiry submitted through the public ACEDRA website."))
+                                    body="Enquiry submitted through the public KampPro website."))
         # Notify the platform team (logged in development).
         for admin in self.db.query(User).filter(User.role == PlatformRole.SUPER_ADMIN.value, User.is_active.is_(True)).all():
             EmailService(self.db).send(
@@ -107,7 +134,7 @@ class PlatformService:
                 template="enquiry_internal")
         EmailService(self.db).send(
             enquiry.contact_email, f"We received your enquiry ({ref})",
-            f"Dear {enquiry.contact_name},\n\nThank you for your interest in ACEDRA. Our team will review the "
+            f"Dear {enquiry.contact_name},\n\nThank you for your interest in KampPro. Our team will review the "
             f"details for {enquiry.university_name} and contact you by your preferred method.\n\nReference: {ref}\n",
             template="enquiry_ack")
         return enquiry
@@ -131,8 +158,10 @@ class PlatformService:
 
     def add_enquiry_activity(self, enquiry: Enquiry, kind: str, body: str, meeting_at: Optional[datetime]) -> EnquiryActivity:
         self.require("tenant.coordinate")
-        if kind not in ("note", "meeting", "requirements", "contact"):
+        if kind not in ("note", "meeting", "requirements", "contact", "follow_up"):
             raise HTTPException(status_code=422, detail="Invalid activity type")
+        if kind in ("meeting", "follow_up") and not meeting_at:
+            raise HTTPException(status_code=422, detail="Choose a date and time.")
         act = EnquiryActivity(enquiry_id=enquiry.id, kind=kind, body=body, meeting_at=meeting_at, author_id=self.actor.id)
         self.db.add(act)
         if kind == "requirements":
@@ -215,7 +244,7 @@ class PlatformService:
             student_email_mode=data.get("student_email_mode", "existing"),
             agreement_reference=data.get("agreement_reference"),
             is_synthetic=bool(data.get("is_synthetic")),
-            brand_color=data.get("brand_color") or "#3F5A40",
+            brand_color=data.get("brand_color") or "#0F766E",
             created_by_id=self.actor.id if self.actor else None,
             enquiry_id=enquiry.id if enquiry else None,
         )
@@ -237,7 +266,7 @@ class PlatformService:
                                          User.role.in_([PlatformRole.EMPLOYEE.value, PlatformRole.SUPER_ADMIN.value]),
                                          User.is_active.is_(True)).first()
         if not emp:
-            raise HTTPException(status_code=422, detail="Primary contact must be an active ACEDRA employee.")
+            raise HTTPException(status_code=422, detail="Primary contact must be an active KampPro employee.")
         return emp
 
     def _assign_primary(self, uni: University, employee: User, notes: Optional[str] = None):
@@ -252,7 +281,7 @@ class PlatformService:
 
     def assign_primary_employee(self, uni: University, employee_id: int, notes: Optional[str]) -> University:
         if self.actor.role != PlatformRole.SUPER_ADMIN.value:
-            raise HTTPException(status_code=403, detail="Only a super administrator can change the primary ACEDRA employee.")
+            raise HTTPException(status_code=403, detail="Only a super administrator can change the primary KampPro employee.")
         emp = self._get_employee(employee_id)
         self._assign_primary(uni, emp, notes)
         self.log("PRIMARY_EMPLOYEE_ASSIGNED", "university", uni.id, {"employee_id": emp.id}, university_id=uni.id)
@@ -290,19 +319,21 @@ class PlatformService:
         self.log("TENANT_CONFIGURED", "university", uni.id, {"fields": sorted(data.keys())}, university_id=uni.id)
         return uni
 
-    def provision_initial_admin(self, uni: University, email: str, full_name: str, title: Optional[str]) -> User:
+    def provision_initial_admin(self, uni: University, email: str, full_name: str, title: Optional[str]) -> tuple:
+        """Returns (user, one-time invitation token). The token is only ever shown back in test mode."""
         self.require_tenant_config(uni)
-        user, _, _ = InvitationService(self.db).create_user_with_invitation(
+        user, _, token = InvitationService(self.db).create_user_with_invitation(
             email=email, full_name=full_name, role=UserRole.ADMIN.value, university=uni, invited_by=self.actor,
             title=title)
-        self.log("TENANT_ADMIN_PROVISIONED", "university", uni.id, {"user_id": user.id}, university_id=uni.id)
-        return user
+        self.log("TENANT_ADMIN_PROVISIONED", "university", uni.id, {"user_id": user.id, "admin": full_name},
+                 university_id=uni.id)
+        return user, token
 
     def readiness(self, uni: University) -> Dict[str, Any]:
         domains = self.db.query(UniversityDomain).filter(UniversityDomain.university_id == uni.id).count()
         admins = self.db.query(User).filter(User.university_id == uni.id, User.role == UserRole.ADMIN.value).count()
         checks = [
-            {"key": "primary_employee", "label": "Dedicated ACEDRA employee assigned", "done": uni.primary_employee_id is not None},
+            {"key": "primary_employee", "label": "Dedicated KampPro employee assigned", "done": uni.primary_employee_id is not None},
             {"key": "domains", "label": "Institutional email domain configured", "done": domains > 0},
             {"key": "modules", "label": "At least one module enabled", "done": bool(uni.enabled_modules)},
             {"key": "admin", "label": "Initial university administrator provisioned", "done": admins > 0},
@@ -354,6 +385,179 @@ class PlatformService:
         grant.revoked_by_id = self.actor.id
         self.log("STUDENT_DATA_GRANT_REVOKED", "student_data_grant", grant.id, university_id=grant.university_id)
         return grant
+
+    # ------------------------------------------------------- guided onboarding
+    def require_super_admin(self, what: str):
+        if self.actor.role != PlatformRole.SUPER_ADMIN.value:
+            raise HTTPException(status_code=403, detail=f"Only a super administrator can {what}.")
+
+    def create_enquiry_by_staff(self, data: Dict[str, Any]) -> Enquiry:
+        """Start an onboarding directly (phone call, referral, meeting) instead of waiting for the website form."""
+        self.require("tenant.coordinate")
+        ref = f"ENQ-{utcnow():%y%m}-{secrets.token_hex(3).upper()}"
+        enquiry = Enquiry(reference=ref, status=EnquiryStatus.CONTACTED, owner_id=self.actor.id,
+                          consent_to_contact=True, **data)
+        self.db.add(enquiry)
+        self.db.flush()
+        self.db.add(EnquiryActivity(enquiry_id=enquiry.id, kind="system", to_status=EnquiryStatus.CONTACTED,
+                                    author_id=self.actor.id,
+                                    body=f"Onboarding started by {self.actor.full_name} from the platform workspace."))
+        self.log("ENQUIRY_CREATED_BY_STAFF", "enquiry", enquiry.id, {"reference": ref})
+        return enquiry
+
+    def approve_enquiry(self, enquiry: Enquiry, reference: Optional[str], agreed_modules: List[str],
+                        notes: Optional[str]) -> Enquiry:
+        """Record the agreement and approve in one step (the two always happen together in practice)."""
+        if enquiry.university_id:
+            raise HTTPException(status_code=409, detail="This university already has a workspace.")
+        if enquiry.status in EnquiryStatus.TERMINAL:
+            raise HTTPException(status_code=422, detail="Reopen this enquiry before approving it.")
+        ref = (reference or "").strip() or f"KampPro-SA-{utcnow():%Y}-{enquiry.id:04d}"
+        self.record_agreement(enquiry, ref, agreed_modules, notes)
+        if enquiry.status != EnquiryStatus.APPROVED:
+            self.change_enquiry_status(enquiry, EnquiryStatus.APPROVED, "Approved during onboarding.")
+        return enquiry
+
+    def delete_enquiry(self, enquiry: Enquiry) -> None:
+        self.require_super_admin("delete enquiries")
+        if enquiry.university_id:
+            raise HTTPException(status_code=409, detail="This enquiry already has a university workspace. "
+                                                        "Delete the university instead (it can remove the enquiry too).")
+        self._stamp_audit_names(enquiry_id=enquiry.id, enquiry_name=enquiry.university_name)
+        self.log("ENQUIRY_DELETED", "enquiry", enquiry.id,
+                 {"reference": enquiry.reference, "university_name": enquiry.university_name})
+        self.db.delete(enquiry)  # activities go with it (delete-orphan)
+
+    def _stamp_audit_names(self, university_id: Optional[int] = None, university_name: Optional[str] = None,
+                           enquiry_id: Optional[int] = None, enquiry_name: Optional[str] = None) -> None:
+        """Before a record disappears, write its name into older audit entries that only carry its id."""
+        from sqlalchemy import or_, select
+
+        from app.models import AuditLog
+
+        t = AuditLog.__table__
+        conn = self.db.connection()
+        conds = []
+        if university_id:
+            conds += [t.c.university_id == university_id,
+                      (t.c.resource_type == "university") & (t.c.resource_id == str(university_id))]
+        if enquiry_id:
+            conds.append((t.c.resource_type == "enquiry") & (t.c.resource_id == str(enquiry_id)))
+        if not conds:
+            return
+        for row in conn.execute(select(t.c.id, t.c.resource_type, t.c.resource_id, t.c.details).where(or_(*conds))):
+            d = dict(row.details or {})
+            before = dict(d)
+            if university_name and university_id:
+                d.setdefault("university_name", university_name)
+                if row.resource_type == "university" and row.resource_id == str(university_id):
+                    d.setdefault("name", university_name)
+            if enquiry_name and row.resource_type == "enquiry" and row.resource_id == str(enquiry_id):
+                d.setdefault("name", enquiry_name)
+            if d != before:
+                conn.execute(t.update().where(t.c.id == row.id).values(details=d))
+
+    def delete_university(self, uni: University, delete_enquiry: bool = False) -> Dict[str, Any]:
+        """Permanently remove a workspace and every row that belongs to it.
+
+        Works from the schema rather than a hand-kept list, so new tenant tables are covered automatically:
+        rows owned by the university are deleted; rows elsewhere that point at a deleted row are deleted when the
+        reference is required and unlinked (set to NULL) when it is optional. The audit trail is kept but unlinked,
+        and the deletion itself is audited.
+        """
+        from collections import defaultdict
+
+        from sqlalchemy import select
+
+        from app.core.database import Base
+
+        self.require_super_admin("delete a university workspace")
+        uid, name, slug, enquiry_id = uni.id, uni.name, uni.slug, uni.enquiry_id
+        enquiry_name = None
+        if enquiry_id:
+            enq_row = self.db.query(Enquiry).filter(Enquiry.id == enquiry_id).first()
+            enquiry_name = enq_row.university_name if enq_row else None
+        self._stamp_audit_names(university_id=uid, university_name=name, enquiry_id=enquiry_id, enquiry_name=enquiry_name)
+        conn = self.db.connection()  # Core statements: no ORM tenant filters, nothing left half-loaded
+        tables = Base.metadata.sorted_tables
+        keep = {"audit_logs", "enquiries"}  # history and the sales record survive unless asked otherwise
+
+        def chunks(ids):
+            ids = list(ids)
+            for i in range(0, len(ids), 500):
+                yield ids[i:i + 500]
+
+        doomed: Dict[str, set] = defaultdict(set)
+        doomed["universities"].add(uid)
+        for t in tables:
+            if "university_id" in t.c and t.name not in keep:
+                doomed[t.name].update(r[0] for r in conn.execute(select(t.c.id).where(t.c.university_id == uid)))
+        if delete_enquiry and enquiry_id:
+            doomed["enquiries"].add(enquiry_id)
+
+        unlink: Dict[tuple, set] = defaultdict(set)
+        changed = True
+        while changed:
+            changed = False
+            for t in tables:
+                for fk in t.foreign_keys:
+                    parent_ids = doomed.get(fk.column.table.name)
+                    if not parent_ids:
+                        continue
+                    col = fk.parent
+                    for part in chunks(parent_ids):
+                        rows = {r[0] for r in conn.execute(select(t.c.id).where(col.in_(part)))} - doomed[t.name]
+                        if not rows:
+                            continue
+                        if col.nullable:
+                            unlink[(t.name, col.name)].update(rows)
+                        else:
+                            doomed[t.name].update(rows)
+                            changed = True
+
+        by_name = {t.name: t for t in tables}
+        for (tname, cname), ids in unlink.items():
+            t = by_name[tname]
+            for part in chunks(ids - doomed[tname]):
+                conn.execute(t.update().where(t.c.id.in_(part)).values({cname: None}))
+        counts = {}
+        for t in reversed(tables):
+            ids = doomed.get(t.name)
+            if not ids:
+                continue
+            for part in chunks(ids):
+                conn.execute(t.delete().where(t.c.id.in_(part)))
+            counts[t.name] = len(ids)
+
+        if enquiry_id and not delete_enquiry:
+            # Keep the sales record, back at Approved, so a new workspace can be created from it.
+            enq = by_name["enquiries"]
+            conn.execute(enq.update().where(enq.c.id == enquiry_id).values(status=EnquiryStatus.APPROVED))
+            act = by_name["enquiry_activities"]
+            conn.execute(act.insert().values(
+                enquiry_id=enquiry_id, kind="status_change", from_status=EnquiryStatus.ONBOARDING,
+                to_status=EnquiryStatus.APPROVED, author_id=self.actor.id, created_at=utcnow(),
+                body=f"University workspace '{name}' was deleted."))
+        self.db.expire_all()
+        self.log("TENANT_DELETED", "university", uid,
+                 {"name": name, "slug": slug, "enquiry_deleted": bool(delete_enquiry and enquiry_id),
+                  "rows_deleted": sum(counts.values())})
+        return {"deleted": True, "name": name, "rows_deleted": sum(counts.values()), "tables": counts}
+
+    def onboarding_state(self, enquiry: Optional[Enquiry], uni: Optional[University]) -> Dict[str, Any]:
+        """The five onboarding steps and which one is next, derived from real records (nothing stored twice)."""
+        approved = bool(uni) or (enquiry is not None and enquiry.status == EnquiryStatus.APPROVED)
+        has_admin = bool(uni) and self.db.query(User).filter(
+            User.university_id == uni.id, User.role == UserRole.ADMIN.value).count() > 0
+        steps = [
+            {"key": "details", "label": "University details", "done": True},
+            {"key": "agreement", "label": "Plan & agreement", "done": approved},
+            {"key": "workspace", "label": "Create workspace", "done": bool(uni)},
+            {"key": "admin", "label": "Invite their admin", "done": has_admin},
+            {"key": "live", "label": "Go live", "done": bool(uni) and uni.status == TenantStatus.ACTIVE},
+        ]
+        current = next((s["key"] for s in steps if not s["done"]), "done")
+        return {"steps": steps, "current": current, "completed": sum(s["done"] for s in steps)}
 
     def tenant_counts(self, uni_id: int) -> Dict[str, int]:
         rows = self.db.query(User.role, func.count(User.id)).filter(User.university_id == uni_id).group_by(User.role).all()

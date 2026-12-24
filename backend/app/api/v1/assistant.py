@@ -1,0 +1,83 @@
+"""KampPro Assistant: one chat endpoint for every signed-in user (university staff, students and KampPro staff)."""
+from typing import Any, List, Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_active_user, get_university_user
+from app.core.database import get_db
+from app.models.user import PLATFORM_ROLES, User
+from app.services.kamppro_assistant import KampProAssistant
+
+router = APIRouter(prefix="/assistant", tags=["KampPro Assistant"])
+
+
+class Turn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., max_length=4000)
+
+
+class AskIn(BaseModel):
+    question: str = Field(..., min_length=1, max_length=1000)
+    history: List[Turn] = Field(default_factory=list, max_length=12)
+
+
+def assistant_user(request: Request, user: User = Depends(get_current_active_user),
+                   db: Session = Depends(get_db)) -> User:
+    """KampPro staff use it as they are; university users pass the same checks as their workspace."""
+    if user.role in PLATFORM_ROLES:
+        return user
+    return get_university_user(request, user, db)
+
+
+@router.post("/ask")
+def ask(body: AskIn, user: User = Depends(assistant_user), db: Session = Depends(get_db)) -> Any:
+    return KampProAssistant(db, user).ask(body.question, [t.model_dump() for t in body.history])
+
+
+@router.get("/suggestions")
+def suggestions(user: User = Depends(assistant_user), db: Session = Depends(get_db)) -> Any:
+    return KampProAssistant(db, user).suggestions()
+
+
+STAFF_ROLES = ("admin", "mentor", "faculty")
+
+
+class PrepIn(BaseModel):
+    student_id: int
+
+
+@router.get("/priorities")
+def priorities(user: User = Depends(assistant_user), db: Session = Depends(get_db)) -> Any:
+    """AI-ranked list of the caller's students who need attention, with one suggested next step each."""
+    if user.role not in STAFF_ROLES:
+        raise HTTPException(status_code=403, detail="Priorities are for mentors, faculty and administrators.")
+    return KampProAssistant(db, user).priorities()
+
+
+@router.post("/prep")
+def prep(body: PrepIn, user: User = Depends(assistant_user), db: Session = Depends(get_db)) -> Any:
+    """Meeting prep for one of the caller's students: summary, talking points and a draft message."""
+    if user.role not in STAFF_ROLES:
+        raise HTTPException(status_code=403, detail="Meeting prep is for mentors, faculty and administrators.")
+    out = KampProAssistant(db, user).prep(body.student_id)
+    if out is None:
+        raise HTTPException(status_code=404, detail="Student not found")
+    return out
+
+
+@router.get("/attendance-plan")
+def attendance_plan(student_id: Optional[int] = None, remaining: int = Query(15, ge=1, le=60),
+                    user: User = Depends(assistant_user), db: Session = Depends(get_db)) -> Any:
+    """Attendance Recovery Planner. Students get their own plan; staff pass a student they can see."""
+    from app.services.attendance_planner import own_student_id, plan
+    if user.role in PLATFORM_ROLES:
+        raise HTTPException(status_code=403, detail="Attendance plans are inside each university's workspace.")
+    sid = own_student_id(db, user) if user.role == "student" else student_id
+    if not sid:
+        raise HTTPException(status_code=422, detail="Choose a student.")
+    out = plan(db, sid, remaining)
+    if out is None:
+        raise HTTPException(status_code=404, detail="Student not found")
+    return out

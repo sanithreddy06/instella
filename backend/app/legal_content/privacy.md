@@ -1,18 +1,18 @@
-> Draft for legal review. This policy describes what the ACEDRA software does today. It has not yet been reviewed by a lawyer, and the roles of each party under the Digital Personal Data Protection Act, 2023 and its rules must be confirmed against each institution's service agreement. Items marked "To be confirmed" must be completed before publication.
+> Draft for legal review. This policy describes what the KampPro software does today. It has not yet been reviewed by a lawyer, and the roles of each party under the Digital Personal Data Protection Act, 2023 and its rules must be confirmed against each institution's service agreement. Items marked "To be confirmed" must be completed before publication.
 
 ## 1. Who this policy covers
 
-This policy explains how personal data is handled in ACEDRA, a university intelligence platform operated by [To be confirmed: legal name of the ACEDRA operating entity]. It covers:
+This policy explains how personal data is handled in KampPro, a university intelligence platform operated by [To be confirmed: legal name of the KampPro operating entity]. It covers:
 
 - students, faculty, mentors, placement officers and administrators who use an institution's workspace;
-- people who submit an institutional enquiry or a contact message on the ACEDRA website;
-- members of the ACEDRA team.
+- people who submit an institutional enquiry or a contact message on the KampPro website;
+- members of the KampPro team.
 
-## 2. Roles: institutions and ACEDRA
+## 2. Roles: institutions and KampPro
 
 Each institution decides why and how its students' and staff members' data is processed in its workspace. We process that data on the institution's behalf and according to its instructions and service agreement.
 
-> To be confirmed by legal counsel: whether each institution is the Data Fiduciary and ACEDRA its Data Processor for workspace data under the DPDP Act, and the corresponding contractual terms. For website enquiries and contact messages, ACEDRA decides the purposes and is expected to act as the Data Fiduciary.
+> To be confirmed by legal counsel: whether each institution is the Data Fiduciary and KampPro its Data Processor for workspace data under the DPDP Act, and the corresponding contractual terms. For website enquiries and contact messages, KampPro decides the purposes and is expected to act as the Data Fiduciary.
 
 ## 3. Data we hold
 
@@ -20,11 +20,11 @@ Each institution decides why and how its students' and staff members' data is pr
 
 **Student academic records,** as provided by the institution, typically by import: university numbers (USN, SRN, roll number), programme, semester and section, attendance by subject, internal assessment marks, examination results and grades, CGPA, skills, certifications, projects, internships and hackathons. Student profiles can also hold date of birth, gender, blood group, address and a guardian's name and contact number if the institution records them.
 
-**Records created in ACEDRA:** early-warning alerts and their explanations, recommendations and progress, placement readiness and applications (including any resume link and cover notes), mentoring interventions, notes, follow-ups and student feedback, notifications, and generated reports.
+**Records created in KampPro:** early-warning alerts and their explanations, recommendations and progress, placement readiness and applications (including any resume link and cover notes), mentoring interventions, notes, follow-ups and student feedback, notifications, and generated reports.
 
 **AI assistant data:** your questions and the assistant's answers, the documents it cited, and any feedback you give. Documents an administrator uploads are stored as extracted text; original files are not kept.
 
-**Security and operational records:** an audit log of significant actions (for example sign-ins, invitations, configuration changes and any ACEDRA access to student records under a grant), including the IP address and browser description where available; copies of emails the platform sends, such as invitations and password-reset messages; and your acceptance of these legal documents (which version and when).
+**Security and operational records:** an audit log of significant actions (for example sign-ins, invitations, configuration changes and any KampPro access to student records under a grant), including the IP address and browser description where available; copies of emails the platform sends, such as invitations and password-reset messages; and your acceptance of these legal documents (which version and when).
 
 **Website data:** the details you enter in an institutional enquiry or contact message, such as your name, institutional email, institution and message.
 
@@ -41,7 +41,7 @@ We do not sell personal data, and we do not use workspace data for advertising. 
 
 Inside a workspace, access follows roles (see the Terms and Conditions): a student sees only their own records; faculty, mentors, administrators and placement officers see what their role permits within their own institution. Institutions cannot see each other's data.
 
-ACEDRA team members can configure an institution's workspace but cannot see its student records unless the institution has approved a specific, time-limited access grant; each access under a grant is recorded.
+KampPro team members can configure an institution's workspace but cannot see its student records unless the institution has approved a specific, time-limited access grant; each access under a grant is recorded.
 
 ## 6. Service providers and AI
 
@@ -79,11 +79,11 @@ For workspace data, contact your institution first: it decides how its records a
 
 Most university students are adults, but some may be under 18. Under the DPDP Act, processing a child's personal data generally requires verifiable consent from a parent or lawful guardian and must not involve tracking, behavioural monitoring or targeted advertising directed at children.
 
-> To be confirmed with each institution: how students under 18 are identified and how guardian consent is obtained and recorded before their data is processed in ACEDRA.
+> To be confirmed with each institution: how students under 18 are identified and how guardian consent is obtained and recorded before their data is processed in KampPro.
 
 ## 11. Cookies and browser storage
 
-ACEDRA uses only the browser storage needed to keep you signed in and to remember your choices. See the Cookie Policy for details.
+KampPro uses only the browser storage needed to keep you signed in and to remember your choices. See the Cookie Policy for details.
 
 ## 12. Changes to this policy
 
@@ -91,6 +91,6 @@ Each version of this policy is numbered and dated, and earlier versions remain a
 
 ## 13. Contact
 
-Questions and requests about privacy can be sent through the contact form on the ACEDRA website, or to your institution's administrator for workspace data.
+Questions and requests about privacy can be sent through the contact form on the KampPro website, or to your institution's administrator for workspace data.
 
 > To be confirmed: a dedicated privacy contact email and the operating entity's registered address.

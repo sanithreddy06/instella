@@ -17,6 +17,11 @@ from app.models.user import User, UserRole
 from app.schemas.dashboard import RoleDashboardResponse
 
 
+
+# An alert is "active" until it is resolved or closed (stored statuses are FLAGGED, UNDER_REVIEW,
+# ACKNOWLEDGED, ...). Same rule as RiskService.list_alerts(status="ACTIVE").
+CLOSED_ALERT_STATUSES = ("RESOLVED", "CLOSED")
+
 class DashboardService:
     def __init__(self, db: Session):
         self.db = db
@@ -65,7 +70,7 @@ class DashboardService:
         if student_id:
             active_alerts = self.db.query(RiskAlert).filter(
                 RiskAlert.student_id == student_id,
-                RiskAlert.status == "ACTIVE"
+                RiskAlert.status.notin_(CLOSED_ALERT_STATUSES)
             ).order_by(desc(RiskAlert.created_at)).all()
 
         # Top Recommendations
@@ -230,7 +235,7 @@ class DashboardService:
         dept_student_ids = [s.id for s in dept_students]
         active_risk_alerts = (
             self.db.query(RiskAlert)
-            .filter(RiskAlert.student_id.in_(dept_student_ids), RiskAlert.status == "ACTIVE")
+            .filter(RiskAlert.student_id.in_(dept_student_ids), RiskAlert.status.notin_(CLOSED_ALERT_STATUSES))
             .all()
         )
 
@@ -393,7 +398,7 @@ class DashboardService:
         if mentee_ids:
             mentee_alerts = (
                 self.db.query(RiskAlert)
-                .filter(RiskAlert.student_id.in_(mentee_ids), RiskAlert.status == "ACTIVE")
+                .filter(RiskAlert.student_id.in_(mentee_ids), RiskAlert.status.notin_(CLOSED_ALERT_STATUSES))
                 .order_by(desc(RiskAlert.created_at))
                 .limit(6)
                 .all()
@@ -556,10 +561,10 @@ class DashboardService:
 
         # Risk Alerts Distribution
         alerts = self.db.query(RiskAlert).all()
-        critical_alerts = len([a for a in alerts if a.severity == "CRITICAL" and a.status == "ACTIVE"])
-        high_alerts = len([a for a in alerts if a.severity == "HIGH" and a.status == "ACTIVE"])
-        moderate_alerts = len([a for a in alerts if a.severity == "MODERATE" and a.status == "ACTIVE"])
-        low_alerts = len([a for a in alerts if a.severity in ["NORMAL", "LOW"] and a.status == "ACTIVE"])
+        critical_alerts = len([a for a in alerts if a.severity == "CRITICAL" and a.status not in CLOSED_ALERT_STATUSES])
+        high_alerts = len([a for a in alerts if a.severity == "HIGH" and a.status not in CLOSED_ALERT_STATUSES])
+        moderate_alerts = len([a for a in alerts if a.severity == "MODERATE" and a.status not in CLOSED_ALERT_STATUSES])
+        low_alerts = len([a for a in alerts if a.severity in ["NORMAL", "LOW"] and a.status not in CLOSED_ALERT_STATUSES])
 
         risk_distribution = [
             {"severity": "Critical", "count": critical_alerts},

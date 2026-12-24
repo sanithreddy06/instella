@@ -21,7 +21,7 @@ from app.main import app
 
 client = TestClient(app)
 
-# --- ACEDRA: the assistant is a private, authenticated feature; AI calls run as the demo student ---
+# --- KampPro: the assistant is a private, authenticated feature; AI calls run as the demo student ---
 _ai = TestClient(app)
 _ai_login = _ai.post("/api/v1/auth/login", json={"email": "aarav.sharma@reva.in", "password": "StudentPass123!"})
 _ai.headers.update({"Authorization": f"Bearer {_ai_login.json()['access_token']}"})

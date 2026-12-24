@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, Menu as MenuIcon, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Check, ChevronDown, Eye, EyeOff, GraduationCap, HeartHandshake, Menu as MenuIcon, ShieldCheck, UserRound, X } from 'lucide-react';
 import { api, ApiError, errorMessage } from '../lib/api';
 import { homeFor, useAuth } from '../lib/auth';
 import { MODULES, ROLE_LABEL } from '../lib/format';
@@ -8,7 +8,7 @@ import { AcedraWordmark } from '../components/brand';
 import { LegalLinks } from '../components/legal';
 import { openCookiePreferences } from '../lib/consent';
 import { PLACEHOLDER, SITE } from '../lib/site';
-import { Button, Checkbox, cx, Field, Input, Notice, Select, Textarea } from '../components/ui';
+import { Button, Checkbox, cx, Field, Input, Menu, Notice, Select, Textarea } from '../components/ui';
 import type { EnquiryOptions, EnquiryReceipt, InvitationInfo, LegalDocumentSummary, TokenResponse } from '../types/api';
 
 /* ------------------------------------------------------------------ public frame */
@@ -25,7 +25,7 @@ function PublicNav() {
     <header className="border-b border-line">
       <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">Skip to content</a>
       <div className="mx-auto flex h-14 max-w-content items-center gap-6 px-5 sm:px-8">
-        <Link to="/" aria-label="ACEDRA home"><AcedraWordmark size={24} /></Link>
+        <Link to="/" aria-label="KampPro home"><AcedraWordmark size={24} /></Link>
         <nav className="hidden items-center gap-5 text-[13.5px] text-muted md:flex" aria-label="Site">
           {SITE_NAV.map(([to, label]) => <NavLink key={to} to={to} className={navCls}>{label}</NavLink>)}
         </nav>
@@ -52,7 +52,7 @@ function PublicNav() {
 }
 
 const FOOTER: [string, [string, string][]][] = [
-  ['Platform', [['/solutions', 'Capabilities'], ['/about', 'About ACEDRA'], ['/security', 'Security'], ['/faq', 'FAQ']]],
+  ['Platform', [['/solutions', 'Capabilities'], ['/about', 'About KampPro'], ['/security', 'Security'], ['/faq', 'FAQ']]],
   ['Institutions', [['/enquire', 'Institutional enquiry'], ['/contact', 'Contact'], ['/login', 'Institutional sign-in']]],
   ['Legal', [['/legal/terms', 'Terms and conditions'], ['/legal/privacy', 'Privacy policy'], ['/legal/cookies', 'Cookie policy'], ['/accessibility', 'Accessibility']]],
 ];
@@ -117,9 +117,9 @@ function ExampleAlert() {
 
 const STEPS = [
   ['Enquiry', 'Your institution shares its context and the capabilities it is interested in.'],
-  ['Conversation', 'An ACEDRA team member contacts you, meets your academic office and documents requirements.'],
+  ['Conversation', 'A KampPro team member contacts you, meets your academic office and documents requirements.'],
   ['Agreement', 'Scope, modules and any additional services are recorded in a service agreement.'],
-  ['Workspace set-up', 'We create your university’s workspace and assign a dedicated ACEDRA contact who configures it with you.'],
+  ['Workspace set-up', 'We create your university’s workspace and assign a dedicated KampPro contact who configures it with you.'],
   ['Administrator access', 'Your initial administrator is invited on your official email domain and configures users and rules.'],
   ['Go live', 'Students and staff are invited. Each person sees only what their role permits.'],
 ];
@@ -133,7 +133,7 @@ export function HomePage() {
             Notice which students need support — and see exactly why.
           </h1>
           <p className="mt-5 max-w-[34rem] text-[16px] leading-relaxed text-muted">
-            ACEDRA brings a university’s academic records, early-warning rules, mentoring and placement readiness into one
+            KampPro brings a university’s academic records, early-warning rules, mentoring and placement readiness into one
             workspace. Every alert and recommendation shows the evidence behind it, so faculty and mentors can act early and fairly.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
@@ -185,7 +185,7 @@ export function HomePage() {
         <div className="mx-auto max-w-content px-5 py-16 sm:px-8">
           <div className="grid gap-10 lg:grid-cols-[1fr_2fr]">
             <div>
-              <h2 className="font-serif text-[30px] font-medium leading-tight">How a university joins ACEDRA</h2>
+              <h2 className="font-serif text-[30px] font-medium leading-tight">How a university joins KampPro</h2>
               <p className="mt-3 text-[14px] text-muted">Each university gets its own configured workspace on the shared platform: its own departments, rules, documents and branding, with data kept separate from every other institution.</p>
             </div>
             <ol className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
@@ -207,9 +207,9 @@ export function HomePage() {
             {[
               ['Separate workspaces', 'Every record belongs to exactly one university. Access across institutions is blocked at the data layer and tested.'],
               ['Least privilege', 'Students see only themselves; faculty see the sections they teach; mentors see assigned mentees.'],
-              ['ACEDRA staff don’t browse records', 'Configuring your workspace does not grant access to student records. Any support access needs your named approval, is time-limited and audited.'],
+              ['KampPro staff don’t browse records', 'Configuring your workspace does not grant access to student records. Any support access needs your named approval, is time-limited and audited.'],
               ['Invitation-only accounts', 'An approved email domain is required, but it is never enough by itself — every account is invited.'],
-              ['Explainable by design', 'Rules, thresholds and evidence are visible. ACEDRA does not claim predictive models it does not use.'],
+              ['Explainable by design', 'Rules, thresholds and evidence are visible. KampPro does not claim predictive models it does not use.'],
               ['Support, not sanction', 'Alerts and readiness indicators guide support. They are never used for automatic penalties or placement guarantees.'],
             ].map(([t, d]) => (
               <li key={t} className="flex gap-3"><Check size={16} className="mt-0.5 shrink-0 text-forest" /><div><div className="text-[14px] font-semibold">{t}</div><p className="mt-0.5 text-[13.5px] leading-relaxed text-muted">{d}</p></div></li>
@@ -221,7 +221,7 @@ export function HomePage() {
       <section className="border-t border-line bg-forest text-on-forest">
         <div className="mx-auto flex max-w-content flex-col gap-5 px-5 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div>
-            <h2 className="font-serif text-[28px] font-medium text-on-forest">Talk to the ACEDRA team</h2>
+            <h2 className="font-serif text-[28px] font-medium text-on-forest">Talk to the KampPro team</h2>
             <p className="mt-1.5 max-w-xl text-[14px] opacity-80">Tell us about your institution. We’ll respond by your preferred contact method and arrange a conversation with your academic office.</p>
           </div>
           <Link to="/enquire"><Button className="border-0 bg-paper text-forest hover:bg-paper/90">Start an enquiry</Button></Link>
@@ -295,13 +295,13 @@ export function EnquiryPage() {
         <div className="mx-auto max-w-prose px-5 py-20">
           <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-ok-soft text-ok"><Check size={20} /></div>
           <h1 className="font-serif text-[34px] font-medium">Thank you — your enquiry has been received</h1>
-          <p className="mt-3 text-[15px] text-muted">Your reference is <strong className="text-ink tnum">{done.reference}</strong>. A member of the ACEDRA team will review the details and contact you by your preferred method. We’ve sent an acknowledgement to the address you provided.</p>
+          <p className="mt-3 text-[15px] text-muted">Your reference is <strong className="text-ink tnum">{done.reference}</strong>. A member of the KampPro team will review the details and contact you by your preferred method. We’ve sent an acknowledgement to the address you provided.</p>
           {done.email_service_estimate && (
-            <Notice tone="info" title="ACEDRA-assisted student email accounts">
+            <Notice tone="info" title="KampPro-assisted student email accounts">
               Recorded for {done.email_service_estimate.accounts.toLocaleString('en-IN')} accounts. This is an additional, chargeable service and is not part of the standard platform; pricing is confirmed in the service agreement.
             </Notice>
           )}
-          <Link to="/" className="mt-8 inline-flex items-center gap-1.5 text-[13.5px] text-forest hover:underline"><ArrowLeft size={14} />Back to the ACEDRA website</Link>
+          <Link to="/" className="mt-8 inline-flex items-center gap-1.5 text-[13.5px] text-forest hover:underline"><ArrowLeft size={14} />Back to the KampPro website</Link>
         </div>
       </PublicFrame>
     );
@@ -359,13 +359,13 @@ export function EnquiryPage() {
             <Field label="Expected outcomes" className="sm:col-span-2"><Textarea value={f.expected_outcomes} onChange={(e) => set('expected_outcomes', e.target.value)} placeholder="What would success look like in your first year?" /></Field>
           </Section>
 
-          <Section title="Student email accounts" help="ACEDRA accounts are invited on your institutional email domain.">
+          <Section title="Student email accounts" help="KampPro accounts are invited on your institutional email domain.">
             <div className="space-y-3 sm:col-span-2">
               <Checkbox label="Our students already have institutional email addresses" checked={f.has_student_emails} onChange={(v) => set('has_student_emails', v)} />
               <div role="radiogroup" aria-label="Email provisioning" className="grid gap-3 sm:grid-cols-2">
                 {[
                   ['existing', 'We’ll provide existing addresses', 'Included in the standard service.'],
-                  ['rio_assisted', 'Request ACEDRA-assisted account creation', 'An additional, chargeable service — not part of the standard platform.'],
+                  ['rio_assisted', 'Request KampPro-assisted account creation', 'An additional, chargeable service — not part of the standard platform.'],
                 ].map(([v, t, d]) => (
                   <label key={v} className={cx('cursor-pointer rounded-lg border p-3.5', f.email_provisioning === v ? 'border-forest bg-forest-soft/40' : 'border-line-strong bg-surface')}>
                     <input type="radio" className="sr-only" name="prov" checked={f.email_provisioning === v} onChange={() => set('email_provisioning', v)} />
@@ -390,7 +390,7 @@ export function EnquiryPage() {
             <Field label="Additional information" className="sm:col-span-2"><Textarea value={f.additional_information} onChange={(e) => set('additional_information', e.target.value)} /></Field>
             <input tabIndex={-1} autoComplete="off" aria-hidden className="hidden" value={f.website} onChange={(e) => set('website', e.target.value)} />
             <div className="sm:col-span-2">
-              <Checkbox label="ACEDRA may contact me about this enquiry" description="We use these details only to respond to your enquiry." checked={f.consent_to_contact} onChange={(v) => set('consent_to_contact', v)} />
+              <Checkbox label="KampPro may contact me about this enquiry" description="We use these details only to respond to your enquiry." checked={f.consent_to_contact} onChange={(v) => set('consent_to_contact', v)} />
               {errors.consent_to_contact && <span className="mt-1 block text-[12px] text-danger">{errors.consent_to_contact}</span>}
             </div>
           </Section>
@@ -405,7 +405,7 @@ export function EnquiryPage() {
 function AuthFrame({ title, lede, children, footer }: { title: string; lede?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-paper">
-      <header className="mx-auto flex h-16 w-full max-w-content items-center px-5 sm:px-8"><Link to="/" aria-label="ACEDRA home"><AcedraWordmark size={26} tagline /></Link></header>
+      <header className="mx-auto flex h-16 w-full max-w-content items-center px-5 sm:px-8"><Link to="/" aria-label="KampPro home"><AcedraWordmark size={26} tagline /></Link></header>
       <main className="flex flex-1 items-start justify-center px-5 pt-10 sm:pt-20">
         <div className="w-full max-w-[22rem]">
           <h1 className="font-serif text-[30px] font-medium leading-tight">{title}</h1>
@@ -419,62 +419,127 @@ function AuthFrame({ title, lede, children, footer }: { title: string; lede?: Re
   );
 }
 
+/** The four phase-1 demo accounts. They share one password (set by database/seeds/set_demo_password.py). */
+const DEMO_PASSWORD = 'KampPro@2026';
+const DEMO_ACCOUNTS: { email: string; name: string; role: string; sees: string; icon: ReactNode; tone: string }[] = [
+  { email: 'kamppro.superadmin@gmail.com', name: 'Meera Krishnan', role: 'KampPro super admin', sees: 'Onboard universities, calendar, activity log', icon: <ShieldCheck size={17} />, tone: 'bg-forest-soft text-forest' },
+  { email: 'anitha.rao.reva@gmail.com', name: 'Dr. Anitha Rao', role: 'REVA University admin', sees: 'All students, departments and early alerts', icon: <Building2 size={17} />, tone: 'bg-violet-soft text-violet' },
+  { email: 'suresh.hegde.reva@gmail.com', name: 'Prof. Suresh Hegde', role: 'REVA mentor', sees: 'Mentees at risk and the actions taken', icon: <HeartHandshake size={17} />, tone: 'bg-bronze-soft text-bronze' },
+  { email: 'aarav.sharma.reva@gmail.com', name: 'Aarav Sharma', role: 'REVA student', sees: 'Own progress, alerts and improvement plan', icon: <GraduationCap size={17} />, tone: 'bg-info-soft text-info' },
+];
+const showDemo = !import.meta.env.PROD || import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === 'true';
+
 export function LoginPage() {
   const { signIn } = useAuth();
   const nav = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [reveal, setReveal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const picked = DEMO_ACCOUNTS.find((a) => a.email === email.trim().toLowerCase() && password === DEMO_PASSWORD);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setError(null); setLoading(true);
     try { const me = await signIn(email, password); nav(homeFor(me.role), { replace: true }); }
     catch (err) { setError(errorMessage(err)); } finally { setLoading(false); }
   };
   return (
-    <AuthFrame title="Sign in" lede="Use the account your institution invited you to."
-      footer={<>New to ACEDRA? Accounts are created by your university — ask your administrator for an invitation. Institutions can <Link to="/enquire" className="link">request a consultation</Link>.</>}>
-      <form onSubmit={submit} className="space-y-4">
-        {error && <Notice tone="danger">{error}</Notice>}
-        <Field label="Email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus /></Field>
-        <Field label="Password"><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></Field>
-        <Button type="submit" variant="primary" className="w-full" loading={loading}>Sign in</Button>
-        <div className="text-center"><Link to="/forgot-password" className="text-[12.5px] text-muted hover:text-ink">Forgot your password?</Link></div>
-      </form>
-      <DemoAccounts onPick={(e, p) => { setEmail(e); setPassword(p); }} />
-    </AuthFrame>
-  );
-}
+    <div className="flex min-h-screen bg-paper">
+      {/* Brand panel */}
+      <aside className="relative hidden w-[44%] max-w-[560px] flex-col justify-between overflow-hidden p-10 text-white lg:flex" style={{ background: 'linear-gradient(150deg, #0F5A54 0%, #0B4440 60%, #08332F 100%)' }}>
+        <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full" style={{ background: 'radial-gradient(circle, rgba(240,138,112,0.45), rgba(240,138,112,0) 70%)' }} />
+        <span aria-hidden className="pointer-events-none absolute -bottom-28 -left-16 h-80 w-80 rounded-full" style={{ background: 'radial-gradient(circle, rgba(158,224,214,0.25), rgba(158,224,214,0) 70%)' }} />
+        <Link to="/" aria-label="KampPro home" className="relative w-fit"><AcedraWordmark size={34} inverted /></Link>
+        <div className="relative">
+          <h2 className="text-[30px] font-semibold leading-tight text-white">Every student seen.<br />Every risk caught early.</h2>
+          <p className="mt-3 max-w-sm text-[14px] text-white/75">KampPro brings marks, attendance and early warnings into one place, so mentors can act before a student falls behind.</p>
+          <ul className="mt-8 space-y-3 text-[13.5px]">
+            {['Onboard a university in five guided steps', 'Spot at-risk students with clear, explainable rules', 'Give every student a plan they can follow'].map((t) => (
+              <li key={t} className="flex items-center gap-2.5 text-white/90"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/15"><Check size={12} /></span>{t}</li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative text-[12px] text-white/50">© KampPro · Demo data only</p>
+      </aside>
 
-function DemoAccounts({ onPick }: { onPick: (e: string, p: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const rows: [string, string, string][] = [
-    ['ACEDRA super administrator', 'superadmin@acedra.example', 'PlatformPass123!'],
-    ['ACEDRA employee (REVA, Deccan)', 'arjun.rao@acedra.example', 'PlatformPass123!'],
-    ['REVA · administrator (Dr. Anitha Rao)', 'anitha.rao@reva.in', 'AdminPass123!'],
-    ['REVA · faculty (Dr. Kavya Menon)', 'kavya.menon@reva.in', 'FacultyPass123!'],
-    ['REVA · mentor (Prof. Suresh Hegde)', 'suresh.hegde@reva.in', 'MentorPass123!'],
-    ['REVA · placement officer (Rahul Deshpande)', 'rahul.deshpande@reva.in', 'PlacementPass123!'],
-    ['REVA · student (Aarav Sharma)', 'aarav.sharma@reva.in', 'StudentPass123!'],
-    ['Northfield · administrator', 'admin@northfield.example', 'AdminPass123!'],
-    ['Northfield · student', 'student@northfield.example', 'StudentPass123!'],
-    ['Deccan Tech · mentor', 'mentor@deccan-tech.example', 'MentorPass123!'],
-  ];
-  if (import.meta.env.PROD && import.meta.env.VITE_SHOW_DEMO_ACCOUNTS !== 'true') return null;
-  return (
-    <div className="mt-8 border-t border-line pt-4">
-      <button type="button" className="text-[12.5px] text-muted hover:text-ink" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        {open ? 'Hide' : 'Show'} demo accounts
-      </button>
-      {open && (
-        <ul className="mt-2 divide-y divide-line rounded border border-line bg-surface">
-          {rows.map(([l, e, p]) => (
-            <li key={e}><button type="button" onClick={() => onPick(e, p)} className="w-full px-3 py-2 text-left hover:bg-sunken">
-              <div className="text-[12.5px] font-medium text-ink">{l}</div><div className="text-[12px] text-muted">{e}</div>
-            </button></li>
-          ))}
-        </ul>
-      )}
+      {/* Form */}
+      <main className="flex flex-1 flex-col">
+        <header className="flex h-16 items-center px-6 lg:hidden"><Link to="/" aria-label="KampPro home"><AcedraWordmark size={26} /></Link></header>
+        <div className="flex flex-1 items-center justify-center px-5 py-10">
+          <div className="kp-rise w-full max-w-[25rem]">
+            <h1 className="text-[28px] font-semibold leading-tight text-ink">Welcome back</h1>
+            <p className="mt-1.5 text-[13.5px] text-muted">{showDemo ? 'Pick an account below, or sign in with your own.' : 'Use the account your institution invited you to.'}</p>
+
+            {showDemo && (
+              <div className="mt-6">
+                <span className="label mb-1.5 block">Accounts</span>
+                <Menu width="w-full" align="left" trigger={(open, toggle) => (
+                  <button type="button" onClick={toggle} aria-haspopup="listbox" aria-expanded={open}
+                    className={cx('flex w-full items-center gap-3 rounded-xl border bg-surface p-2.5 text-left shadow-card transition',
+                      open ? 'border-forest ring-2 ring-forest/15' : 'border-line-strong hover:border-forest/50')}>
+                    {picked ? (
+                      <>
+                        <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', picked.tone)}>{picked.icon}</span>
+                        <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold text-ink">{picked.name}</span>
+                          <span className="block truncate text-[12px] text-muted">{picked.role}</span></span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sunken text-faint"><UserRound size={17} /></span>
+                        <span className="min-w-0 flex-1 text-[13.5px] text-muted">Choose who to sign in as…</span>
+                      </>
+                    )}
+                    <ChevronDown size={16} className={cx('mr-1 shrink-0 text-faint transition-transform', open && 'rotate-180')} />
+                  </button>
+                )}>
+                  {(close) => (
+                    <ul role="listbox" aria-label="Accounts" className="p-1">
+                      {DEMO_ACCOUNTS.map((a) => {
+                        const on = picked?.email === a.email;
+                        return (
+                          <li key={a.email} role="option" aria-selected={on}>
+                            <button type="button" onClick={() => { setEmail(a.email); setPassword(DEMO_PASSWORD); setError(null); close(); }}
+                              className={cx('flex w-full items-center gap-3 rounded-lg p-2.5 text-left transition-colors', on ? 'bg-forest-soft/70' : 'hover:bg-sunken')}>
+                              <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', a.tone)}>{a.icon}</span>
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center gap-2"><span className="truncate text-[13.5px] font-semibold text-ink">{a.role}</span></span>
+                                <span className="block truncate text-[12px] text-muted">{a.name} · {a.sees}</span>
+                              </span>
+                              {on && <Check size={16} className="shrink-0 text-forest" />}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </Menu>
+                <div className="my-6 flex items-center gap-3 text-[11.5px] uppercase tracking-wide text-faint"><span className="h-px flex-1 bg-line" />or sign in with your email<span className="h-px flex-1 bg-line" /></div>
+              </div>
+            )}
+
+            <form onSubmit={submit} className={cx('space-y-4', !showDemo && 'mt-6')}>
+              {error && <Notice tone="danger">{error}</Notice>}
+              <Field label="Email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus={!showDemo} placeholder="you@university.edu.in" /></Field>
+              <Field label="Password">
+                <div className="relative">
+                  <Input type={reveal ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className="pr-10" />
+                  <button type="button" onClick={() => setReveal((r) => !r)} aria-label={reveal ? 'Hide password' : 'Show password'}
+                    className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-faint hover:bg-sunken hover:text-ink">
+                    {reveal ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </Field>
+              <Button type="submit" variant="primary" className="h-11 w-full text-[14px]" loading={loading} icon={!loading ? <ArrowRight size={16} /> : undefined}>
+                {picked ? `Sign in as ${picked.name}` : 'Sign in'}
+              </Button>
+              <div className="text-center"><Link to="/forgot-password" className="text-[12.5px] text-muted hover:text-forest">Forgot your password?</Link></div>
+            </form>
+
+            <p className="mt-8 text-[12.5px] text-muted">New to KampPro? Accounts are created by your university. Institutions can <Link to="/enquire" className="link">request a consultation</Link>.</p>
+          </div>
+        </div>
+        <footer className="px-5 py-5"><LegalLinks className="justify-center" /></footer>
+      </main>
     </div>
   );
 }
@@ -595,5 +660,5 @@ export function ResetPasswordPage() {
 }
 
 export function NotFoundPage() {
-  return <AuthFrame title="Page not found" lede="The page you’re looking for doesn’t exist or you don’t have access to it." footer={<Link to="/" className="link">Go to the ACEDRA website</Link>}><span /></AuthFrame>;
+  return <AuthFrame title="Page not found" lede="The page you’re looking for doesn’t exist or you don’t have access to it." footer={<Link to="/" className="link">Go to the KampPro website</Link>}><span /></AuthFrame>;
 }

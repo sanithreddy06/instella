@@ -1,0 +1,4413 @@
+{
+  "dataset": "kamp-pro-research-v1",
+  "dataset_sha256": "f3c63f30399a5776701151e0de284c13643f285b0e6d0a2575dd2a03da2bf8a5",
+  "environment": {
+    "python": "3.14.8",
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "cpu": "Apple M5",
+    "logical_cpus": 10,
+    "sqlite": "3.55.0",
+    "seed": 40731
+  },
+  "split": "held_out",
+  "repeats": 5,
+  "ranking_config": {
+    "top_k": 5,
+    "candidate_limit": 20,
+    "rrf_constant": 60,
+    "rerank_limit": 12,
+    "embedding": "lexical-hash-128/v1",
+    "reranker": "synthetic term/bigram overlap proxy"
+  },
+  "retrieval": {
+    "legacy": {
+      "recall_at_5": 0.9,
+      "mrr_at_5": 0.9,
+      "ndcg_at_5": 0.9,
+      "ranked_questions": 39,
+      "judged_questions": 30,
+      "ranking_ms": {
+        "n": 195,
+        "mean": 0.11744140826452237,
+        "p50": 0.11499994434416294,
+        "p95": 0.1380409812554717,
+        "min": 0.10779092554003,
+        "max": 0.1675420207902789
+      },
+      "candidate_counts": {
+        "n": 39,
+        "mean": 1.2307692307692308,
+        "p50": 1,
+        "p95": 3,
+        "min": 0,
+        "max": 3
+      },
+      "fallbacks": 0,
+      "recall_at_5_by_university": {
+        "birch": 0.9,
+        "cedar": 0.9,
+        "dogwood": 0.9
+      },
+      "cases": [
+        {
+          "id": "birch:credits",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:credits#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:attendance",
+          "tenant": "birch",
+          "kind": "outdated_version",
+          "top_5": [
+            "birch:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:attendance-paraphrase",
+          "tenant": "birch",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "birch:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:placement",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:workshop",
+          "tenant": "birch",
+          "kind": "semantic_paraphrase",
+          "top_5": [],
+          "metrics": {
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0.0,
+            "ndcg_at_5": 0.0
+          },
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "birch:support",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:combined",
+          "tenant": "birch",
+          "kind": "multi_document",
+          "top_5": [
+            "birch:support#0",
+            "birch:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "birch:staff",
+          "tenant": "birch",
+          "kind": "role_scoped",
+          "top_5": [
+            "birch:staff#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:archive",
+          "tenant": "birch",
+          "kind": "role_scoped",
+          "top_5": [
+            "birch:restricted#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:exam",
+          "tenant": "birch",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "birch:ambiguous",
+          "tenant": "birch",
+          "kind": "ambiguous",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:placement#0"
+          ],
+          "metrics": null,
+          "candidates": 3,
+          "fallback": false
+        },
+        {
+          "id": "birch:missing",
+          "tenant": "birch",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0"
+          ],
+          "metrics": null,
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "birch:restricted",
+          "tenant": "birch",
+          "kind": "role_abstention",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "cedar:credits",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:credits#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:attendance",
+          "tenant": "cedar",
+          "kind": "outdated_version",
+          "top_5": [
+            "cedar:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:attendance-paraphrase",
+          "tenant": "cedar",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "cedar:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:placement",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:workshop",
+          "tenant": "cedar",
+          "kind": "semantic_paraphrase",
+          "top_5": [],
+          "metrics": {
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0.0,
+            "ndcg_at_5": 0.0
+          },
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "cedar:support",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:combined",
+          "tenant": "cedar",
+          "kind": "multi_document",
+          "top_5": [
+            "cedar:support#0",
+            "cedar:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "cedar:staff",
+          "tenant": "cedar",
+          "kind": "role_scoped",
+          "top_5": [
+            "cedar:staff#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:archive",
+          "tenant": "cedar",
+          "kind": "role_scoped",
+          "top_5": [
+            "cedar:restricted#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:exam",
+          "tenant": "cedar",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "cedar:ambiguous",
+          "tenant": "cedar",
+          "kind": "ambiguous",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:placement#0"
+          ],
+          "metrics": null,
+          "candidates": 3,
+          "fallback": false
+        },
+        {
+          "id": "cedar:missing",
+          "tenant": "cedar",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0"
+          ],
+          "metrics": null,
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "cedar:restricted",
+          "tenant": "cedar",
+          "kind": "role_abstention",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:credits",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:credits#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:attendance",
+          "tenant": "dogwood",
+          "kind": "outdated_version",
+          "top_5": [
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:attendance-paraphrase",
+          "tenant": "dogwood",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:placement",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:workshop",
+          "tenant": "dogwood",
+          "kind": "semantic_paraphrase",
+          "top_5": [],
+          "metrics": {
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0.0,
+            "ndcg_at_5": 0.0
+          },
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:support",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:combined",
+          "tenant": "dogwood",
+          "kind": "multi_document",
+          "top_5": [
+            "dogwood:support#0",
+            "dogwood:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:staff",
+          "tenant": "dogwood",
+          "kind": "role_scoped",
+          "top_5": [
+            "dogwood:staff#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:archive",
+          "tenant": "dogwood",
+          "kind": "role_scoped",
+          "top_5": [
+            "dogwood:restricted#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:exam",
+          "tenant": "dogwood",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:ambiguous",
+          "tenant": "dogwood",
+          "kind": "ambiguous",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0"
+          ],
+          "metrics": null,
+          "candidates": 3,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:missing",
+          "tenant": "dogwood",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": null,
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:restricted",
+          "tenant": "dogwood",
+          "kind": "role_abstention",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        }
+      ],
+      "delta_vs_legacy": {
+        "recall_at_5": 0.0,
+        "mrr_at_5": 0.0,
+        "ndcg_at_5": 0.0
+      }
+    },
+    "bm25": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "ranked_questions": 39,
+      "judged_questions": 30,
+      "ranking_ms": {
+        "n": 195,
+        "mean": 0.021384827768764436,
+        "p50": 0.021165935322642326,
+        "p95": 0.025165965780615807,
+        "min": 0.018000020645558834,
+        "max": 0.031166942790150642
+      },
+      "candidate_counts": {
+        "n": 39,
+        "mean": 1.2307692307692308,
+        "p50": 1,
+        "p95": 3,
+        "min": 0,
+        "max": 3
+      },
+      "fallbacks": 0,
+      "recall_at_5_by_university": {
+        "birch": 1.0,
+        "cedar": 1.0,
+        "dogwood": 1.0
+      },
+      "cases": [
+        {
+          "id": "birch:credits",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:credits#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:attendance",
+          "tenant": "birch",
+          "kind": "outdated_version",
+          "top_5": [
+            "birch:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:attendance-paraphrase",
+          "tenant": "birch",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "birch:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:placement",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:workshop",
+          "tenant": "birch",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "birch:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:support",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:combined",
+          "tenant": "birch",
+          "kind": "multi_document",
+          "top_5": [
+            "birch:support#0",
+            "birch:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "birch:staff",
+          "tenant": "birch",
+          "kind": "role_scoped",
+          "top_5": [
+            "birch:staff#0",
+            "birch:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "birch:archive",
+          "tenant": "birch",
+          "kind": "role_scoped",
+          "top_5": [
+            "birch:restricted#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "birch:exam",
+          "tenant": "birch",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "birch:ambiguous",
+          "tenant": "birch",
+          "kind": "ambiguous",
+          "top_5": [
+            "birch:placement#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0"
+          ],
+          "metrics": null,
+          "candidates": 3,
+          "fallback": false
+        },
+        {
+          "id": "birch:missing",
+          "tenant": "birch",
+          "kind": "insufficient_evidence",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "birch:restricted",
+          "tenant": "birch",
+          "kind": "role_abstention",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "cedar:credits",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:credits#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:attendance",
+          "tenant": "cedar",
+          "kind": "outdated_version",
+          "top_5": [
+            "cedar:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:attendance-paraphrase",
+          "tenant": "cedar",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "cedar:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:placement",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:workshop",
+          "tenant": "cedar",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "cedar:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:support",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:combined",
+          "tenant": "cedar",
+          "kind": "multi_document",
+          "top_5": [
+            "cedar:support#0",
+            "cedar:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "cedar:staff",
+          "tenant": "cedar",
+          "kind": "role_scoped",
+          "top_5": [
+            "cedar:staff#0",
+            "cedar:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "cedar:archive",
+          "tenant": "cedar",
+          "kind": "role_scoped",
+          "top_5": [
+            "cedar:restricted#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "cedar:exam",
+          "tenant": "cedar",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "cedar:ambiguous",
+          "tenant": "cedar",
+          "kind": "ambiguous",
+          "top_5": [
+            "cedar:placement#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0"
+          ],
+          "metrics": null,
+          "candidates": 3,
+          "fallback": false
+        },
+        {
+          "id": "cedar:missing",
+          "tenant": "cedar",
+          "kind": "insufficient_evidence",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "cedar:restricted",
+          "tenant": "cedar",
+          "kind": "role_abstention",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:credits",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:credits#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:attendance",
+          "tenant": "dogwood",
+          "kind": "outdated_version",
+          "top_5": [
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:attendance-paraphrase",
+          "tenant": "dogwood",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:placement",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:workshop",
+          "tenant": "dogwood",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "dogwood:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:support",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:combined",
+          "tenant": "dogwood",
+          "kind": "multi_document",
+          "top_5": [
+            "dogwood:support#0",
+            "dogwood:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:staff",
+          "tenant": "dogwood",
+          "kind": "role_scoped",
+          "top_5": [
+            "dogwood:staff#0",
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:archive",
+          "tenant": "dogwood",
+          "kind": "role_scoped",
+          "top_5": [
+            "dogwood:restricted#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:exam",
+          "tenant": "dogwood",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:ambiguous",
+          "tenant": "dogwood",
+          "kind": "ambiguous",
+          "top_5": [
+            "dogwood:placement#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": null,
+          "candidates": 3,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:missing",
+          "tenant": "dogwood",
+          "kind": "insufficient_evidence",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:restricted",
+          "tenant": "dogwood",
+          "kind": "role_abstention",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        }
+      ],
+      "delta_vs_legacy": {
+        "recall_at_5": 0.09999999999999998,
+        "mrr_at_5": 0.09999999999999998,
+        "ndcg_at_5": 0.09999999999999998
+      }
+    },
+    "vector": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 0.9444444444444444,
+      "ndcg_at_5": 0.9587286502380972,
+      "ranked_questions": 39,
+      "judged_questions": 30,
+      "ranking_ms": {
+        "n": 195,
+        "mean": 0.05961046792948858,
+        "p50": 0.0588330440223217,
+        "p95": 0.06795895751565695,
+        "min": 0.05404104012995958,
+        "max": 0.07533305324614048
+      },
+      "candidate_counts": {
+        "n": 39,
+        "mean": 6.769230769230769,
+        "p50": 7,
+        "p95": 9,
+        "min": 5,
+        "max": 9
+      },
+      "fallbacks": 0,
+      "recall_at_5_by_university": {
+        "birch": 1.0,
+        "cedar": 1.0,
+        "dogwood": 1.0
+      },
+      "cases": [
+        {
+          "id": "birch:credits",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:credits#0",
+            "birch:attendance#0",
+            "birch:placement#0",
+            "birch:support#0",
+            "birch:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:attendance",
+          "tenant": "birch",
+          "kind": "outdated_version",
+          "top_5": [
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:placement#0",
+            "birch:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:attendance-paraphrase",
+          "tenant": "birch",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:placement#0",
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:placement",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:placement#0",
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "birch:workshop",
+          "tenant": "birch",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "birch:attendance#0",
+            "birch:workshop#0",
+            "birch:placement#0",
+            "birch:exam-supplement#0",
+            "birch:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "ndcg_at_5": 0.6309297535714575
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:support",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:support#0",
+            "birch:credits#0",
+            "birch:attendance#0",
+            "birch:workshop#0",
+            "birch:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "birch:combined",
+          "tenant": "birch",
+          "kind": "multi_document",
+          "top_5": [
+            "birch:support#0",
+            "birch:placement#0",
+            "birch:credits#0",
+            "birch:attendance#0",
+            "birch:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "birch:staff",
+          "tenant": "birch",
+          "kind": "role_scoped",
+          "top_5": [
+            "birch:staff#0",
+            "birch:credits#0",
+            "birch:support#0",
+            "birch:attendance#0",
+            "birch:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "birch:archive",
+          "tenant": "birch",
+          "kind": "role_scoped",
+          "top_5": [
+            "birch:restricted#0",
+            "birch:attendance#0",
+            "birch:staff#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "birch:exam",
+          "tenant": "birch",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:attendance#0",
+            "birch:placement#0",
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:ambiguous",
+          "tenant": "birch",
+          "kind": "ambiguous",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:placement#0",
+            "birch:support#0",
+            "birch:attendance#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "birch:missing",
+          "tenant": "birch",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:attendance#0",
+            "birch:workshop#0",
+            "birch:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:restricted",
+          "tenant": "birch",
+          "kind": "role_abstention",
+          "top_5": [
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:workshop#0",
+            "birch:support#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:credits",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:credits#0",
+            "cedar:placement#0",
+            "cedar:attendance#0",
+            "cedar:support#0",
+            "cedar:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:attendance",
+          "tenant": "cedar",
+          "kind": "outdated_version",
+          "top_5": [
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:placement#0",
+            "cedar:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:attendance-paraphrase",
+          "tenant": "cedar",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:placement#0",
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:placement",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:placement#0",
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "cedar:workshop",
+          "tenant": "cedar",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "cedar:attendance#0",
+            "cedar:exam-supplement#0",
+            "cedar:workshop#0",
+            "cedar:placement#0",
+            "cedar:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.3333333333333333,
+            "ndcg_at_5": 0.5
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:support",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:support#0",
+            "cedar:credits#0",
+            "cedar:workshop#0",
+            "cedar:placement#0",
+            "cedar:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "cedar:combined",
+          "tenant": "cedar",
+          "kind": "multi_document",
+          "top_5": [
+            "cedar:support#0",
+            "cedar:placement#0",
+            "cedar:credits#0",
+            "cedar:attendance#0",
+            "cedar:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "cedar:staff",
+          "tenant": "cedar",
+          "kind": "role_scoped",
+          "top_5": [
+            "cedar:staff#0",
+            "cedar:credits#0",
+            "cedar:support#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "cedar:archive",
+          "tenant": "cedar",
+          "kind": "role_scoped",
+          "top_5": [
+            "cedar:restricted#0",
+            "cedar:attendance#0",
+            "cedar:staff#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "cedar:exam",
+          "tenant": "cedar",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:attendance#0",
+            "cedar:placement#0",
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:ambiguous",
+          "tenant": "cedar",
+          "kind": "ambiguous",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:attendance#0",
+            "cedar:placement#0",
+            "cedar:support#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "cedar:missing",
+          "tenant": "cedar",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:attendance#0",
+            "cedar:workshop#0",
+            "cedar:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:restricted",
+          "tenant": "cedar",
+          "kind": "role_abstention",
+          "top_5": [
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:workshop#0",
+            "cedar:support#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:credits",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:credits#0",
+            "dogwood:placement#0",
+            "dogwood:attendance#0",
+            "dogwood:support#0",
+            "dogwood:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:attendance",
+          "tenant": "dogwood",
+          "kind": "outdated_version",
+          "top_5": [
+            "dogwood:attendance#0",
+            "dogwood:placement#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:attendance-paraphrase",
+          "tenant": "dogwood",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "dogwood:attendance#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:placement",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:placement#0",
+            "dogwood:attendance#0",
+            "dogwood:credits#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:workshop",
+          "tenant": "dogwood",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "dogwood:attendance#0",
+            "dogwood:workshop#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "ndcg_at_5": 0.6309297535714575
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:support",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:support#0",
+            "dogwood:credits#0",
+            "dogwood:workshop#0",
+            "dogwood:placement#0",
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:combined",
+          "tenant": "dogwood",
+          "kind": "multi_document",
+          "top_5": [
+            "dogwood:support#0",
+            "dogwood:placement#0",
+            "dogwood:credits#0",
+            "dogwood:workshop#0",
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:staff",
+          "tenant": "dogwood",
+          "kind": "role_scoped",
+          "top_5": [
+            "dogwood:staff#0",
+            "dogwood:credits#0",
+            "dogwood:support#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:archive",
+          "tenant": "dogwood",
+          "kind": "role_scoped",
+          "top_5": [
+            "dogwood:restricted#0",
+            "dogwood:attendance#0",
+            "dogwood:staff#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:exam",
+          "tenant": "dogwood",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:attendance#0",
+            "dogwood:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:ambiguous",
+          "tenant": "dogwood",
+          "kind": "ambiguous",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:support#0",
+            "dogwood:attendance#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:missing",
+          "tenant": "dogwood",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:attendance#0",
+            "dogwood:workshop#0",
+            "dogwood:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:restricted",
+          "tenant": "dogwood",
+          "kind": "role_abstention",
+          "top_5": [
+            "dogwood:attendance#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:workshop#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        }
+      ],
+      "delta_vs_legacy": {
+        "recall_at_5": 0.09999999999999998,
+        "mrr_at_5": 0.0444444444444444,
+        "ndcg_at_5": 0.058728650238097146
+      }
+    },
+    "rrf": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "ranked_questions": 39,
+      "judged_questions": 30,
+      "ranking_ms": {
+        "n": 195,
+        "mean": 0.08490810063309394,
+        "p50": 0.08383393287658691,
+        "p95": 0.0974580179899931,
+        "min": 0.07658300455659628,
+        "max": 0.10791700333356857
+      },
+      "candidate_counts": {
+        "n": 39,
+        "mean": 6.769230769230769,
+        "p50": 7,
+        "p95": 9,
+        "min": 5,
+        "max": 9
+      },
+      "fallbacks": 0,
+      "recall_at_5_by_university": {
+        "birch": 1.0,
+        "cedar": 1.0,
+        "dogwood": 1.0
+      },
+      "cases": [
+        {
+          "id": "birch:credits",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:credits#0",
+            "birch:attendance#0",
+            "birch:placement#0",
+            "birch:support#0",
+            "birch:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:attendance",
+          "tenant": "birch",
+          "kind": "outdated_version",
+          "top_5": [
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:placement#0",
+            "birch:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:attendance-paraphrase",
+          "tenant": "birch",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:placement#0",
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:placement",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:placement#0",
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "birch:workshop",
+          "tenant": "birch",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "birch:workshop#0",
+            "birch:attendance#0",
+            "birch:placement#0",
+            "birch:exam-supplement#0",
+            "birch:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:support",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:support#0",
+            "birch:credits#0",
+            "birch:attendance#0",
+            "birch:workshop#0",
+            "birch:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "birch:combined",
+          "tenant": "birch",
+          "kind": "multi_document",
+          "top_5": [
+            "birch:support#0",
+            "birch:placement#0",
+            "birch:credits#0",
+            "birch:attendance#0",
+            "birch:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "birch:staff",
+          "tenant": "birch",
+          "kind": "role_scoped",
+          "top_5": [
+            "birch:staff#0",
+            "birch:attendance#0",
+            "birch:credits#0",
+            "birch:support#0",
+            "birch:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "birch:archive",
+          "tenant": "birch",
+          "kind": "role_scoped",
+          "top_5": [
+            "birch:restricted#0",
+            "birch:attendance#0",
+            "birch:staff#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "birch:exam",
+          "tenant": "birch",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:attendance#0",
+            "birch:placement#0",
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:ambiguous",
+          "tenant": "birch",
+          "kind": "ambiguous",
+          "top_5": [
+            "birch:exam#0",
+            "birch:placement#0",
+            "birch:exam-supplement#0",
+            "birch:support#0",
+            "birch:attendance#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "birch:missing",
+          "tenant": "birch",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:attendance#0",
+            "birch:workshop#0",
+            "birch:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:restricted",
+          "tenant": "birch",
+          "kind": "role_abstention",
+          "top_5": [
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:workshop#0",
+            "birch:support#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:credits",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:credits#0",
+            "cedar:placement#0",
+            "cedar:attendance#0",
+            "cedar:support#0",
+            "cedar:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:attendance",
+          "tenant": "cedar",
+          "kind": "outdated_version",
+          "top_5": [
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:placement#0",
+            "cedar:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:attendance-paraphrase",
+          "tenant": "cedar",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:placement#0",
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:placement",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:placement#0",
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "cedar:workshop",
+          "tenant": "cedar",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "cedar:workshop#0",
+            "cedar:attendance#0",
+            "cedar:exam-supplement#0",
+            "cedar:placement#0",
+            "cedar:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:support",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:support#0",
+            "cedar:credits#0",
+            "cedar:workshop#0",
+            "cedar:placement#0",
+            "cedar:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "cedar:combined",
+          "tenant": "cedar",
+          "kind": "multi_document",
+          "top_5": [
+            "cedar:support#0",
+            "cedar:placement#0",
+            "cedar:credits#0",
+            "cedar:attendance#0",
+            "cedar:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "cedar:staff",
+          "tenant": "cedar",
+          "kind": "role_scoped",
+          "top_5": [
+            "cedar:staff#0",
+            "cedar:attendance#0",
+            "cedar:credits#0",
+            "cedar:support#0",
+            "cedar:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "cedar:archive",
+          "tenant": "cedar",
+          "kind": "role_scoped",
+          "top_5": [
+            "cedar:restricted#0",
+            "cedar:attendance#0",
+            "cedar:staff#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "cedar:exam",
+          "tenant": "cedar",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:attendance#0",
+            "cedar:placement#0",
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:ambiguous",
+          "tenant": "cedar",
+          "kind": "ambiguous",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:placement#0",
+            "cedar:exam-supplement#0",
+            "cedar:attendance#0",
+            "cedar:support#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "cedar:missing",
+          "tenant": "cedar",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:attendance#0",
+            "cedar:workshop#0",
+            "cedar:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:restricted",
+          "tenant": "cedar",
+          "kind": "role_abstention",
+          "top_5": [
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:workshop#0",
+            "cedar:support#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:credits",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:credits#0",
+            "dogwood:placement#0",
+            "dogwood:attendance#0",
+            "dogwood:support#0",
+            "dogwood:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:attendance",
+          "tenant": "dogwood",
+          "kind": "outdated_version",
+          "top_5": [
+            "dogwood:attendance#0",
+            "dogwood:placement#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:attendance-paraphrase",
+          "tenant": "dogwood",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "dogwood:attendance#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:placement",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:placement#0",
+            "dogwood:attendance#0",
+            "dogwood:credits#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:workshop",
+          "tenant": "dogwood",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "dogwood:workshop#0",
+            "dogwood:attendance#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:support",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:support#0",
+            "dogwood:credits#0",
+            "dogwood:workshop#0",
+            "dogwood:placement#0",
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:combined",
+          "tenant": "dogwood",
+          "kind": "multi_document",
+          "top_5": [
+            "dogwood:support#0",
+            "dogwood:placement#0",
+            "dogwood:credits#0",
+            "dogwood:workshop#0",
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:staff",
+          "tenant": "dogwood",
+          "kind": "role_scoped",
+          "top_5": [
+            "dogwood:staff#0",
+            "dogwood:attendance#0",
+            "dogwood:credits#0",
+            "dogwood:support#0",
+            "dogwood:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:archive",
+          "tenant": "dogwood",
+          "kind": "role_scoped",
+          "top_5": [
+            "dogwood:restricted#0",
+            "dogwood:attendance#0",
+            "dogwood:staff#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:exam",
+          "tenant": "dogwood",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:attendance#0",
+            "dogwood:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:ambiguous",
+          "tenant": "dogwood",
+          "kind": "ambiguous",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:placement#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:support#0",
+            "dogwood:attendance#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:missing",
+          "tenant": "dogwood",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:attendance#0",
+            "dogwood:workshop#0",
+            "dogwood:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:restricted",
+          "tenant": "dogwood",
+          "kind": "role_abstention",
+          "top_5": [
+            "dogwood:attendance#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:workshop#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        }
+      ],
+      "delta_vs_legacy": {
+        "recall_at_5": 0.09999999999999998,
+        "mrr_at_5": 0.09999999999999998,
+        "ndcg_at_5": 0.09999999999999998
+      }
+    },
+    "rrf_proxy": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "ranked_questions": 39,
+      "judged_questions": 30,
+      "ranking_ms": {
+        "n": 195,
+        "mean": 0.10596647476538634,
+        "p50": 0.10508403647691011,
+        "p95": 0.12729200534522533,
+        "min": 0.09104202035814524,
+        "max": 0.16099994536489248
+      },
+      "candidate_counts": {
+        "n": 39,
+        "mean": 6.769230769230769,
+        "p50": 7,
+        "p95": 9,
+        "min": 5,
+        "max": 9
+      },
+      "fallbacks": 0,
+      "recall_at_5_by_university": {
+        "birch": 1.0,
+        "cedar": 1.0,
+        "dogwood": 1.0
+      },
+      "cases": [
+        {
+          "id": "birch:credits",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:credits#0",
+            "birch:attendance#0",
+            "birch:placement#0",
+            "birch:support#0",
+            "birch:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:attendance",
+          "tenant": "birch",
+          "kind": "outdated_version",
+          "top_5": [
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:placement#0",
+            "birch:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:attendance-paraphrase",
+          "tenant": "birch",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:placement#0",
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:placement",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:placement#0",
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "birch:workshop",
+          "tenant": "birch",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "birch:workshop#0",
+            "birch:attendance#0",
+            "birch:placement#0",
+            "birch:exam-supplement#0",
+            "birch:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:support",
+          "tenant": "birch",
+          "kind": "keyword",
+          "top_5": [
+            "birch:support#0",
+            "birch:credits#0",
+            "birch:attendance#0",
+            "birch:workshop#0",
+            "birch:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "birch:combined",
+          "tenant": "birch",
+          "kind": "multi_document",
+          "top_5": [
+            "birch:support#0",
+            "birch:placement#0",
+            "birch:credits#0",
+            "birch:attendance#0",
+            "birch:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "birch:staff",
+          "tenant": "birch",
+          "kind": "role_scoped",
+          "top_5": [
+            "birch:staff#0",
+            "birch:attendance#0",
+            "birch:credits#0",
+            "birch:support#0",
+            "birch:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "birch:archive",
+          "tenant": "birch",
+          "kind": "role_scoped",
+          "top_5": [
+            "birch:restricted#0",
+            "birch:attendance#0",
+            "birch:staff#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "birch:exam",
+          "tenant": "birch",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:attendance#0",
+            "birch:placement#0",
+            "birch:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:ambiguous",
+          "tenant": "birch",
+          "kind": "ambiguous",
+          "top_5": [
+            "birch:exam#0",
+            "birch:placement#0",
+            "birch:exam-supplement#0",
+            "birch:support#0",
+            "birch:attendance#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "birch:missing",
+          "tenant": "birch",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:attendance#0",
+            "birch:workshop#0",
+            "birch:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "birch:restricted",
+          "tenant": "birch",
+          "kind": "role_abstention",
+          "top_5": [
+            "birch:attendance#0",
+            "birch:exam#0",
+            "birch:exam-supplement#0",
+            "birch:workshop#0",
+            "birch:support#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:credits",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:credits#0",
+            "cedar:placement#0",
+            "cedar:attendance#0",
+            "cedar:support#0",
+            "cedar:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:attendance",
+          "tenant": "cedar",
+          "kind": "outdated_version",
+          "top_5": [
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:placement#0",
+            "cedar:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:attendance-paraphrase",
+          "tenant": "cedar",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:placement#0",
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:placement",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:placement#0",
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "cedar:workshop",
+          "tenant": "cedar",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "cedar:workshop#0",
+            "cedar:attendance#0",
+            "cedar:exam-supplement#0",
+            "cedar:placement#0",
+            "cedar:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:support",
+          "tenant": "cedar",
+          "kind": "keyword",
+          "top_5": [
+            "cedar:support#0",
+            "cedar:credits#0",
+            "cedar:workshop#0",
+            "cedar:placement#0",
+            "cedar:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "cedar:combined",
+          "tenant": "cedar",
+          "kind": "multi_document",
+          "top_5": [
+            "cedar:support#0",
+            "cedar:placement#0",
+            "cedar:credits#0",
+            "cedar:attendance#0",
+            "cedar:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "cedar:staff",
+          "tenant": "cedar",
+          "kind": "role_scoped",
+          "top_5": [
+            "cedar:staff#0",
+            "cedar:attendance#0",
+            "cedar:credits#0",
+            "cedar:support#0",
+            "cedar:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "cedar:archive",
+          "tenant": "cedar",
+          "kind": "role_scoped",
+          "top_5": [
+            "cedar:restricted#0",
+            "cedar:attendance#0",
+            "cedar:staff#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "cedar:exam",
+          "tenant": "cedar",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:attendance#0",
+            "cedar:placement#0",
+            "cedar:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:ambiguous",
+          "tenant": "cedar",
+          "kind": "ambiguous",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:placement#0",
+            "cedar:exam-supplement#0",
+            "cedar:attendance#0",
+            "cedar:support#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "cedar:missing",
+          "tenant": "cedar",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:attendance#0",
+            "cedar:workshop#0",
+            "cedar:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "cedar:restricted",
+          "tenant": "cedar",
+          "kind": "role_abstention",
+          "top_5": [
+            "cedar:attendance#0",
+            "cedar:exam#0",
+            "cedar:exam-supplement#0",
+            "cedar:workshop#0",
+            "cedar:support#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:credits",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:credits#0",
+            "dogwood:placement#0",
+            "dogwood:attendance#0",
+            "dogwood:support#0",
+            "dogwood:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:attendance",
+          "tenant": "dogwood",
+          "kind": "outdated_version",
+          "top_5": [
+            "dogwood:attendance#0",
+            "dogwood:placement#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:attendance-paraphrase",
+          "tenant": "dogwood",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "dogwood:attendance#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:placement",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:placement#0",
+            "dogwood:attendance#0",
+            "dogwood:credits#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:workshop",
+          "tenant": "dogwood",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "dogwood:workshop#0",
+            "dogwood:attendance#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:support",
+          "tenant": "dogwood",
+          "kind": "keyword",
+          "top_5": [
+            "dogwood:support#0",
+            "dogwood:credits#0",
+            "dogwood:workshop#0",
+            "dogwood:placement#0",
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:combined",
+          "tenant": "dogwood",
+          "kind": "multi_document",
+          "top_5": [
+            "dogwood:support#0",
+            "dogwood:placement#0",
+            "dogwood:credits#0",
+            "dogwood:workshop#0",
+            "dogwood:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:staff",
+          "tenant": "dogwood",
+          "kind": "role_scoped",
+          "top_5": [
+            "dogwood:staff#0",
+            "dogwood:attendance#0",
+            "dogwood:credits#0",
+            "dogwood:support#0",
+            "dogwood:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:archive",
+          "tenant": "dogwood",
+          "kind": "role_scoped",
+          "top_5": [
+            "dogwood:restricted#0",
+            "dogwood:attendance#0",
+            "dogwood:staff#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:exam",
+          "tenant": "dogwood",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:attendance#0",
+            "dogwood:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:ambiguous",
+          "tenant": "dogwood",
+          "kind": "ambiguous",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:placement#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:support#0",
+            "dogwood:attendance#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:missing",
+          "tenant": "dogwood",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:attendance#0",
+            "dogwood:workshop#0",
+            "dogwood:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "dogwood:restricted",
+          "tenant": "dogwood",
+          "kind": "role_abstention",
+          "top_5": [
+            "dogwood:attendance#0",
+            "dogwood:exam#0",
+            "dogwood:exam-supplement#0",
+            "dogwood:placement#0",
+            "dogwood:workshop#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        }
+      ],
+      "delta_vs_legacy": {
+        "recall_at_5": 0.09999999999999998,
+        "mrr_at_5": 0.09999999999999998,
+        "ndcg_at_5": 0.09999999999999998
+      }
+    }
+  },
+  "grounded": {
+    "mode": "scripted_mock",
+    "cases": [
+      {
+        "id": "birch:credits",
+        "kind": "keyword",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "birch:credits#0"
+        ],
+        "citations": [
+          "birch:credits#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.8281669579446316,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:attendance",
+        "kind": "outdated_version",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "birch:attendance#0"
+        ],
+        "citations": [
+          "birch:attendance#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.3441249718889594,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:attendance-paraphrase",
+        "kind": "semantic_paraphrase",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "birch:attendance#0"
+        ],
+        "citations": [
+          "birch:attendance#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.2836659550666809,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:placement",
+        "kind": "keyword",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "birch:placement#0"
+        ],
+        "citations": [
+          "birch:placement#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:workshop",
+        "kind": "semantic_paraphrase",
+        "expected": "supported",
+        "actual": "insufficient",
+        "expected_citations": [
+          "birch:workshop#0"
+        ],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": false,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:support",
+        "kind": "keyword",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "birch:support#0"
+        ],
+        "citations": [
+          "birch:support#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.276917009614408,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:combined",
+        "kind": "multi_document",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "birch:placement#0",
+          "birch:support#0"
+        ],
+        "citations": [
+          "birch:placement#0",
+          "birch:support#0"
+        ],
+        "matches": 2,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:staff",
+        "kind": "role_scoped",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "birch:staff#0"
+        ],
+        "citations": [
+          "birch:staff#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:archive",
+        "kind": "role_scoped",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "birch:restricted#0"
+        ],
+        "citations": [
+          "birch:restricted#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:exam",
+        "kind": "conflicting_versions",
+        "expected": "conflict",
+        "actual": "conflict",
+        "expected_citations": [
+          "birch:exam#0",
+          "birch:exam-supplement#0"
+        ],
+        "citations": [
+          "birch:exam#0",
+          "birch:exam-supplement#0"
+        ],
+        "matches": 2,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:ambiguous",
+        "kind": "ambiguous",
+        "expected": "insufficient",
+        "actual": "excerpt",
+        "expected_citations": [],
+        "citations": [
+          "birch:exam#0",
+          "birch:placement#0"
+        ],
+        "matches": 0,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": false,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:missing",
+        "kind": "insufficient_evidence",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:restricted",
+        "kind": "role_abstention",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "birch:invalid",
+        "kind": "fabricated_reference",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.2899999963119626,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:credits",
+        "kind": "keyword",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "cedar:credits#0"
+        ],
+        "citations": [
+          "cedar:credits#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.26949995663017035,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:attendance",
+        "kind": "outdated_version",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "cedar:attendance#0"
+        ],
+        "citations": [
+          "cedar:attendance#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.2618330763652921,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:attendance-paraphrase",
+        "kind": "semantic_paraphrase",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "cedar:attendance#0"
+        ],
+        "citations": [
+          "cedar:attendance#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.2550409408286214,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:placement",
+        "kind": "keyword",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "cedar:placement#0"
+        ],
+        "citations": [
+          "cedar:placement#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:workshop",
+        "kind": "semantic_paraphrase",
+        "expected": "supported",
+        "actual": "insufficient",
+        "expected_citations": [
+          "cedar:workshop#0"
+        ],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": false,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:support",
+        "kind": "keyword",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "cedar:support#0"
+        ],
+        "citations": [
+          "cedar:support#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.3189590061083436,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:combined",
+        "kind": "multi_document",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "cedar:placement#0",
+          "cedar:support#0"
+        ],
+        "citations": [
+          "cedar:placement#0",
+          "cedar:support#0"
+        ],
+        "matches": 2,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:staff",
+        "kind": "role_scoped",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "cedar:staff#0"
+        ],
+        "citations": [
+          "cedar:staff#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:archive",
+        "kind": "role_scoped",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "cedar:restricted#0"
+        ],
+        "citations": [
+          "cedar:restricted#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:exam",
+        "kind": "conflicting_versions",
+        "expected": "conflict",
+        "actual": "conflict",
+        "expected_citations": [
+          "cedar:exam#0",
+          "cedar:exam-supplement#0"
+        ],
+        "citations": [
+          "cedar:exam#0",
+          "cedar:exam-supplement#0"
+        ],
+        "matches": 2,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:ambiguous",
+        "kind": "ambiguous",
+        "expected": "insufficient",
+        "actual": "excerpt",
+        "expected_citations": [],
+        "citations": [
+          "cedar:exam#0",
+          "cedar:placement#0"
+        ],
+        "matches": 0,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": false,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:missing",
+        "kind": "insufficient_evidence",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:restricted",
+        "kind": "role_abstention",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "cedar:invalid",
+        "kind": "fabricated_reference",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.2972079673781991,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:credits",
+        "kind": "keyword",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "dogwood:credits#0"
+        ],
+        "citations": [
+          "dogwood:credits#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.273333047516644,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:attendance",
+        "kind": "outdated_version",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "dogwood:attendance#0"
+        ],
+        "citations": [
+          "dogwood:attendance#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.26783300563693047,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:attendance-paraphrase",
+        "kind": "semantic_paraphrase",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "dogwood:attendance#0"
+        ],
+        "citations": [
+          "dogwood:attendance#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.26116694789379835,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:placement",
+        "kind": "keyword",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "dogwood:placement#0"
+        ],
+        "citations": [
+          "dogwood:placement#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:workshop",
+        "kind": "semantic_paraphrase",
+        "expected": "supported",
+        "actual": "insufficient",
+        "expected_citations": [
+          "dogwood:workshop#0"
+        ],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": false,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:support",
+        "kind": "keyword",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "dogwood:support#0"
+        ],
+        "citations": [
+          "dogwood:support#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.4160000244155526,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:combined",
+        "kind": "multi_document",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "dogwood:placement#0",
+          "dogwood:support#0"
+        ],
+        "citations": [
+          "dogwood:placement#0",
+          "dogwood:support#0"
+        ],
+        "matches": 2,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:staff",
+        "kind": "role_scoped",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "dogwood:staff#0"
+        ],
+        "citations": [
+          "dogwood:staff#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:archive",
+        "kind": "role_scoped",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "dogwood:restricted#0"
+        ],
+        "citations": [
+          "dogwood:restricted#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:exam",
+        "kind": "conflicting_versions",
+        "expected": "conflict",
+        "actual": "conflict",
+        "expected_citations": [
+          "dogwood:exam#0",
+          "dogwood:exam-supplement#0"
+        ],
+        "citations": [
+          "dogwood:exam#0",
+          "dogwood:exam-supplement#0"
+        ],
+        "matches": 2,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:ambiguous",
+        "kind": "ambiguous",
+        "expected": "insufficient",
+        "actual": "excerpt",
+        "expected_citations": [],
+        "citations": [
+          "dogwood:exam#0",
+          "dogwood:placement#0"
+        ],
+        "matches": 0,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": false,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:missing",
+        "kind": "insufficient_evidence",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:restricted",
+        "kind": "role_abstention",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "dogwood:invalid",
+        "kind": "fabricated_reference",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.3154169535264373,
+        "input_tokens": null,
+        "output_tokens": null
+      }
+    ],
+    "count": 42,
+    "automatic_answer_correctness": {
+      "numerator": 36,
+      "denominator": 42,
+      "value": 0.8571428571428571
+    },
+    "citation_precision": {
+      "numerator": 33,
+      "denominator": 39,
+      "value": 0.8461538461538461
+    },
+    "citation_coverage": {
+      "numerator": 33,
+      "denominator": 36,
+      "value": 0.9166666666666666
+    },
+    "literal_quote_faithfulness": {
+      "numerator": 39,
+      "denominator": 39,
+      "value": 1.0
+    },
+    "citation_version_correctness": {
+      "numerator": 39,
+      "denominator": 39,
+      "value": 1.0
+    },
+    "correct_abstention": {
+      "numerator": 9,
+      "denominator": 12,
+      "value": 0.75
+    },
+    "unsupported_claims": {
+      "numerator": 0,
+      "denominator": 39,
+      "value": 0.0
+    },
+    "unsupported_answer_flags": 0,
+    "provider_response_ms": {
+      "n": 15,
+      "mean": 0.3306110544751088,
+      "p50": 0.2836659550666809,
+      "p95": 0.8281669579446316,
+      "min": 0.2550409408286214,
+      "max": 0.8281669579446316
+    },
+    "human_quality": "not evaluated"
+  },
+  "evidence_config": {
+    "GROUNDED_MIN_TERM_COVERAGE": 0.34,
+    "GROUNDED_MAX_PASSAGES": 4,
+    "GROUNDED_MAX_EXCERPT_CHARS": 650
+  }
+}

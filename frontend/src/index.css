@@ -3,54 +3,109 @@
 @tailwind utilities;
 
 /* ---------------------------------------------------------------- tokens */
+/* Palette: deep teal (primary) with a muted coral accent on soft, slightly cool neutrals.
+   "forest" is the primary token name and "bronze" the accent token name; the names predate the palette. */
 :root {
-  --paper: 246 244 238;      /* ivory with a grey cast */
-  --surface: 253 252 249;
-  --sunken: 239 236 228;     /* soft stone */
-  --line: 228 224 213;
-  --line-strong: 206 201 187;
-  --ink: 37 38 31;           /* graphite */
-  --muted: 98 97 88;         /* warm grey; ≥4.5:1 on paper, surface and sunken */
-  --faint: 106 104 94;       /* ≥4.5:1 on paper and surface (was 150 148 137, ~2.8:1) */
-  --forest: 46 74 59;        /* single primary */
-  --forest-soft: 225 233 225;
-  --on-forest: 246 244 238;
-  --olive: 113 118 80;
-  --bronze: 124 92 48;       /* attention signal only; ≥4.5:1 on bronze-soft */
-  --bronze-soft: 242 233 216;
-  --danger: 154 61 45;
-  --danger-soft: 244 226 220;
-  --caution: 150 108 30;
-  --caution-soft: 245 236 214;
-  --ok: 64 110 72;
-  --ok-soft: 226 237 224;
-  --shadow: 40 36 24;
+  --paper: 244 247 247;      /* page background, a whisper of teal */
+  --surface: 255 255 255;    /* cards */
+  --sunken: 238 243 243;
+  --line: 224 231 231;
+  --line-strong: 200 211 211;
+  --ink: 21 34 38;           /* deep slate-teal text */
+  --muted: 74 89 94;         /* ≥4.5:1 on paper, surface and sunken */
+  --faint: 98 112 117;
+  --forest: 15 118 110;      /* teal #0F766E */
+  --forest-soft: 220 241 238;
+  --on-forest: 255 255 255;
+  --olive: 94 112 92;
+  --bronze: 196 84 66;       /* coral #C45442: attention and highlights */
+  --bronze-soft: 253 234 228;
+  --danger: 176 38 52;
+  --danger-soft: 252 228 230;
+  --caution: 156 100 20;
+  --caution-soft: 252 243 220;
+  --ok: 22 122 84;
+  --ok-soft: 222 244 233;
+  --info: 41 104 168;        /* calm steel blue */
+  --info-soft: 226 238 249;
+  --violet: 112 82 160;      /* muted plum */
+  --violet-soft: 238 233 247;
+  --shadow: 18 38 42;
   color-scheme: light;
 }
 .dark {
-  --paper: 23 24 20;
-  --surface: 31 32 27;
-  --sunken: 38 39 33;
-  --line: 52 53 45;
-  --line-strong: 72 73 63;
-  --ink: 235 233 225;
-  --muted: 166 164 150;
-  --faint: 146 144 131;
-  --forest: 143 178 152;
-  --forest-soft: 39 54 44;
-  --on-forest: 23 24 20;
-  --olive: 171 175 132;
-  --bronze: 212 172 116;
-  --bronze-soft: 58 48 33;
-  --danger: 226 140 120;
-  --danger-soft: 62 36 30;
-  --caution: 224 182 104;
-  --caution-soft: 58 48 26;
-  --ok: 150 196 156;
-  --ok-soft: 34 52 38;
+  --paper: 13 20 22;
+  --surface: 20 29 32;
+  --sunken: 27 38 41;
+  --line: 40 54 57;
+  --line-strong: 60 77 80;
+  --ink: 232 240 240;
+  --muted: 160 176 178;
+  --faint: 137 153 156;
+  --forest: 94 210 194;      /* light teal */
+  --forest-soft: 14 52 50;
+  --on-forest: 6 26 25;
+  --olive: 170 190 160;
+  --bronze: 247 150 128;     /* light coral */
+  --bronze-soft: 70 36 30;
+  --danger: 244 122 128;
+  --danger-soft: 70 24 30;
+  --caution: 236 190 110;
+  --caution-soft: 60 46 18;
+  --ok: 110 214 160;
+  --ok-soft: 16 52 38;
+  --info: 130 180 230;
+  --info-soft: 22 40 62;
+  --violet: 186 165 230;
+  --violet-soft: 44 34 66;
   --shadow: 0 0 0;
   color-scheme: dark;
 }
+
+/* KampPro platform workspace (super admin and staff): a soft butter-yellow canvas so it is unmistakably
+   the internal console, with white cards that lift off it. University workspaces keep the neutral canvas. */
+.theme-platform {
+  --paper: 255 250 230;
+  --sunken: 250 243 214;
+  --line: 238 228 196;
+  --line-strong: 222 208 166;
+}
+.dark .theme-platform {
+  --paper: 26 24 16;
+  --sunken: 36 33 22;
+  --line: 56 52 36;
+  --line-strong: 78 72 50;
+}
+
+/* Platform sidebar: deep teal panel that frames the yellow canvas. */
+.kp-sidebar { background: linear-gradient(180deg, #0F5A54 0%, #0B4440 100%); color: #E6F2F0; border-color: transparent; }
+.kp-sidebar .kp-nav-link { color: rgb(214 236 232 / 0.82); }
+.kp-sidebar .kp-nav-link:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
+.kp-sidebar .kp-nav-link.kp-active { background: rgb(255 255 255 / 0.14); color: #fff; box-shadow: inset 3px 0 0 #F08A70; }
+.kp-sidebar .kp-brand-sub { color: rgb(214 236 232 / 0.7); }
+.kp-sidebar .kp-wordmark .text-ink { color: #fff; }
+.kp-sidebar .kp-wordmark .text-forest { color: #9EE0D6; }
+.kp-sidebar .kp-divider { border-color: rgb(255 255 255 / 0.1); }
+
+/* ---------------------------------------------------------------- KampPro mark motion */
+.kp-mark { overflow: visible; transition: transform 220ms ease; }
+.kp-mark .kp-ripple, .kp-mark .kp-dot { transform-box: fill-box; transform-origin: center; }
+.kp-mark .kp-ripple { opacity: 0; }
+.kp-animated .kp-stem, .kp-animated .kp-arm-up, .kp-animated .kp-arm-down {
+  stroke-dasharray: 20; stroke-dashoffset: 20; animation: kp-draw 520ms ease-out forwards;
+}
+.kp-animated .kp-arm-up { animation-delay: 140ms; }
+.kp-animated .kp-arm-down { animation-delay: 260ms; }
+.kp-animated .kp-dot { transform: scale(0); animation: kp-pop 420ms 520ms cubic-bezier(0.3, 1.7, 0.5, 1) forwards; }
+.kp-mark:hover, .kp-wordmark:hover .kp-mark, a:hover .kp-mark { transform: rotate(-6deg) scale(1.06); }
+.kp-mark:hover .kp-ripple, .kp-wordmark:hover .kp-ripple, a:hover .kp-ripple { animation: kp-ripple 1.1s ease-out infinite; }
+@keyframes kp-draw { to { stroke-dashoffset: 0; } }
+@keyframes kp-pop { to { transform: scale(1); } }
+@keyframes kp-ripple { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.8); } }
+
+/* Gentle entrance for platform pages and cards */
+@keyframes kp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.kp-rise { animation: kp-rise 380ms ease-out both; }
 
 /* ---------------------------------------------------------------- base */
 @layer base {
@@ -65,7 +120,7 @@
 }
 
 @layer components {
-  .page-title { @apply font-serif text-[28px] leading-[1.15] font-medium tracking-[-0.01em] text-ink; }
+  .page-title { @apply font-sans text-[24px] leading-[1.2] font-semibold tracking-[-0.015em] text-ink; }
   .section-title { @apply text-[13px] font-semibold text-ink; }
   .label { @apply text-[12.5px] font-medium text-muted; }
   .link { @apply text-forest underline decoration-forest/30 underline-offset-2 hover:decoration-forest; }
@@ -85,3 +140,7 @@
 .animate-in { animation: acedra-in 160ms ease-out; }
 @keyframes acedra-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 .skeleton { background: rgb(var(--sunken)); animation: acedra-pulse 1.4s ease-in-out infinite; border-radius: 4px; }
+
+/* University workspaces use the same teal sidebar; keep its secondary text legible on the dark panel. */
+.kp-sidebar .text-muted, .kp-sidebar .text-faint { color: rgb(214 236 232 / 0.72); }
+.kp-sidebar .border-line { border-color: rgb(255 255 255 / 0.12); }

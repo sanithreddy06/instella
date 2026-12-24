@@ -61,6 +61,8 @@ class Document(Base, TimestampMixin, TenantMixin):
     file_size_bytes = Column(Integer, default=0)
     file_hash = Column(String(64), nullable=True, index=True)  # SHA-256
     content_raw = Column(Text, nullable=True)
+    source_sections = Column(JSON, nullable=True)
+    index_version = Column(String(32), nullable=True)
     chunk_count = Column(Integer, default=0)
     access_permission = Column(String(50), nullable=False, default=DocumentAccessPermission.PUBLIC.value, index=True)
     is_active = Column(Boolean, default=True, index=True)
@@ -79,6 +81,7 @@ class DocumentChunk(Base, TenantMixin):
     id = Column(Integer, primary_key=True, index=True)
     document_id = Column(Integer, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
     chunk_index = Column(Integer, nullable=False)
+    index_version = Column(String(32), nullable=True)
     content = Column(Text, nullable=False)
     token_count = Column(Integer, default=0)
     section_heading = Column(String(255), nullable=True)

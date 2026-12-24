@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "model_version": "logistic_regression-v1-71fee43a4c5a",
+  "dataset_version": "kamppro-synthetic-risk-v1",
+  "domain": "synthetic_only",
+  "features": [
+    "overall_attendance_pct",
+    "weakest_attendance_pct",
+    "weakest_assessment_pct",
+    "prior_sgpa_drop",
+    "prior_backlog_count",
+    "no_assessment_recorded"
+  ],
+  "medians": [
+    83.33,
+    78.26,
+    58.66,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "means": [
+    83.17303666666585,
+    78.44335333333387,
+    58.49735666666711,
+    0.2175299999999999,
+    0.37566666666666665,
+    0.128
+  ],
+  "scales": [
+    7.984137591415562,
+    8.623266014402926,
+    12.919612939743509,
+    0.37851058871143206,
+    0.5560646445233656,
+    0.3340898082851364
+  ],
+  "coefficients": [
+    -0.3358190324549072,
+    0.018204932346716607,
+    -0.7051654693519464,
+    0.0682352566401769,
+    0.1556801593875301,
+    0.050176149628260086
+  ],
+  "intercept": -1.2509525761373192,
+  "threshold": 0.29
+}

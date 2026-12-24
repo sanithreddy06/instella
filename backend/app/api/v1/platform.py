@@ -1,4 +1,4 @@
-"""ACEDRA internal platform administration. Never reachable by university accounts (404)."""
+"""KampPro internal platform administration. Never reachable by university accounts (404)."""
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -21,6 +21,7 @@ from app.models.platform import (
     EmailMessage,
     EmployeeAssignment,
     EmployeeProfile,
+    EnquiryActivity,
     Enquiry,
     EnquiryStatus,
     ProvisioningStatus,
@@ -40,7 +41,7 @@ from app.schemas.legal import (
     LegalPublish,
 )
 from app.services import legal_service
-from app.services.invitation_service import InvitationService
+from app.services.invitation_service import InvitationService, test_mode_invite_link
 from app.services.legal_service import LegalDocumentAdmin
 from app.services.platform_service import PlatformService
 
@@ -245,6 +246,160 @@ def create_tenant_from_enquiry(enquiry_id: int, body: CreateTenantFromEnquiry, d
     return _university_out(db, uni, full=True)
 
 
+class StaffEnquiryIn(BaseModel):
+    """A university added by KampPro staff (phone call, referral, meeting) rather than the public website form."""
+    university_name: str = Field(..., min_length=3, max_length=255)
+    official_website: Optional[str] = Field(None, max_length=255)
+    institution_type: str = Field(..., min_length=2, max_length=80)
+    location: str = Field(..., min_length=2, max_length=255)
+    student_population: str = Field(..., min_length=1, max_length=40)
+    contact_name: str = Field(..., min_length=2, max_length=255)
+    contact_designation: str = Field(..., min_length=2, max_length=150)
+    contact_email: EmailStr
+    contact_phone: Optional[str] = Field(None, max_length=40)
+    requested_modules: List[str] = Field(default_factory=lambda: list(ALL_MODULES))
+    additional_information: Optional[str] = Field(None, max_length=5000)
+
+
+class ApproveIn(BaseModel):
+    reference: Optional[str] = Field(None, max_length=120)  # generated when left empty
+    agreed_modules: List[str] = Field(..., min_length=1)
+    notes: Optional[str] = Field(None, max_length=4000)
+
+
+@router.post("/enquiries", status_code=201)
+def create_enquiry(body: StaffEnquiryIn, db: Session = Depends(get_db),
+                   user: User = Depends(require_platform_user)) -> Any:
+    data = body.model_dump()
+    data["requested_modules"] = [m for m in data["requested_modules"] if m in ALL_MODULES] or list(ALL_MODULES)
+    e = PlatformService(db, user).create_enquiry_by_staff(data)
+    db.commit()
+    db.refresh(e)
+    return _enquiry_out(e, full=True)
+
+
+@router.post("/enquiries/{enquiry_id}/approve")
+def approve_enquiry(enquiry_id: int, body: ApproveIn, db: Session = Depends(get_db),
+                    user: User = Depends(require_platform_user)) -> Any:
+    e = PlatformService(db, user).approve_enquiry(_get_enquiry(db, enquiry_id), body.reference,
+                                                  body.agreed_modules, body.notes)
+    db.commit()
+    db.refresh(e)
+    return _enquiry_out(e, full=True)
+
+
+@router.delete("/enquiries/{enquiry_id}")
+def delete_enquiry(enquiry_id: int, db: Session = Depends(get_db),
+                   user: User = Depends(require_platform_admin)) -> Any:
+    PlatformService(db, user).delete_enquiry(_get_enquiry(db, enquiry_id))
+    db.commit()
+    return {"deleted": True}
+
+
+# ------------------------------------------------------------------ onboarding tracker
+def _onboarding_item(db: Session, svc: PlatformService, e: Optional[Enquiry], u: Optional[University],
+                     full: bool = False) -> dict:
+    return {
+        "id": e.id if e else None,
+        "university_id": u.id if u else None,
+        "name": u.name if u else e.university_name,
+        "contact": ({"name": e.contact_name, "designation": e.contact_designation, "email": e.contact_email}
+                    if e else None),
+        "owner": _user_brief(e.owner) if e else _user_brief(u.primary_employee),
+        "updated_at": _dt((e.updated_at if e else None) or (u.created_at if u else None)),
+        "enquiry": _enquiry_out(e, full=full) if e else None,
+        "university": _university_out(db, u, full=full) if u else None,
+        **svc.onboarding_state(e, u),
+    }
+
+
+@router.get("/onboarding")
+def list_onboarding(include_live: bool = False, db: Session = Depends(get_db),
+                    user: User = Depends(require_platform_user)) -> Any:
+    """Every university between first contact and go-live, with its next step."""
+    svc = PlatformService(db, user)
+    items = []
+    seen_unis = set()
+    open_enquiries = db.query(Enquiry).filter(Enquiry.status.notin_([EnquiryStatus.REJECTED, EnquiryStatus.CLOSED])) \
+        .order_by(Enquiry.updated_at.desc()).all()
+    for e in open_enquiries:
+        u = db.query(University).filter(University.id == e.university_id).first() if e.university_id else None
+        if u:
+            seen_unis.add(u.id)
+        item = _onboarding_item(db, svc, e, u)
+        if include_live or item["current"] != "done":
+            items.append(item)
+    for u in db.query(University).filter(University.id.notin_(seen_unis or {0})).all():
+        item = _onboarding_item(db, svc, None, u)
+        if include_live or item["current"] != "done":
+            items.append(item)
+    return items
+
+
+@router.get("/onboarding/{enquiry_id}")
+def get_onboarding(enquiry_id: int, db: Session = Depends(get_db), user: User = Depends(require_platform_user)) -> Any:
+    e = _get_enquiry(db, enquiry_id)
+    u = db.query(University).filter(University.id == e.university_id).first() if e.university_id else None
+    return _onboarding_item(db, PlatformService(db, user), e, u, full=True)
+
+
+# ------------------------------------------------------------------ calendar
+class CalendarEventIn(BaseModel):
+    enquiry_id: int
+    kind: str = Field(..., pattern="^(meeting|follow_up)$")
+    at: datetime
+    note: str = Field(..., min_length=2, max_length=2000)
+
+
+@router.get("/calendar")
+def calendar(start: datetime, end: datetime, db: Session = Depends(get_db)) -> Any:
+    """Everything with a date in [start, end): meetings and follow-ups you scheduled, go-lives and new enquiries."""
+    events = []
+    acts = db.query(EnquiryActivity).filter(EnquiryActivity.kind.in_(["meeting", "follow_up"]),
+                                            EnquiryActivity.meeting_at >= start, EnquiryActivity.meeting_at < end).all()
+    for a in acts:
+        e = a.enquiry
+        events.append({"id": f"a{a.id}", "activity_id": a.id, "type": a.kind, "at": _dt(a.meeting_at),
+                       "title": e.university_name if e else "Enquiry", "note": a.body,
+                       "who": a.author.full_name if a.author else None,
+                       "link": f"/platform/onboarding/{e.id}" if e and e.status != EnquiryStatus.ACTIVE else
+                       (f"/platform/universities/{e.university_id}" if e and e.university_id else None)})
+    for u in db.query(University).filter(University.activated_at >= start, University.activated_at < end).all():
+        events.append({"id": f"u{u.id}", "type": "go_live", "at": _dt(u.activated_at), "title": u.name,
+                       "note": "Went live on KampPro", "link": f"/platform/universities/{u.id}"})
+    for e in db.query(Enquiry).filter(Enquiry.created_at >= start, Enquiry.created_at < end).all():
+        events.append({"id": f"e{e.id}", "type": "enquiry", "at": _dt(e.created_at), "title": e.university_name,
+                       "note": f"New enquiry from {e.contact_name}", "link": f"/platform/onboarding/{e.id}"})
+    return sorted(events, key=lambda x: x["at"] or "")
+
+
+@router.post("/calendar/events", status_code=201)
+def add_calendar_event(body: CalendarEventIn, db: Session = Depends(get_db),
+                       user: User = Depends(require_platform_user)) -> Any:
+    e = _get_enquiry(db, body.enquiry_id)
+    svc = PlatformService(db, user)
+    act = svc.add_enquiry_activity(e, body.kind, body.note, body.at)
+    db.flush()
+    svc.log("CALENDAR_EVENT_ADDED", "enquiry", e.id, {"kind": body.kind, "at": body.at.isoformat()})
+    db.commit()
+    return {"id": act.id}
+
+
+@router.delete("/calendar/events/{activity_id}")
+def delete_calendar_event(activity_id: int, db: Session = Depends(get_db),
+                          user: User = Depends(require_platform_user)) -> Any:
+    a = db.query(EnquiryActivity).filter(EnquiryActivity.id == activity_id,
+                                         EnquiryActivity.kind.in_(["meeting", "follow_up"])).first()
+    if not a:
+        raise HTTPException(status_code=404, detail="Event not found")
+    svc = PlatformService(db, user)
+    svc.require("tenant.coordinate")
+    svc.log("CALENDAR_EVENT_REMOVED", "enquiry", a.enquiry_id, {"kind": a.kind, "at": _dt(a.meeting_at)})
+    db.delete(a)
+    db.commit()
+    return {"deleted": True}
+
+
 # ------------------------------------------------------------------ universities
 class DomainIn(BaseModel):
     domain: str = Field(..., max_length=255)
@@ -364,9 +519,34 @@ def provision_admin(university_id: int, body: AdminIn, db: Session = Depends(get
                     user: User = Depends(require_platform_user)) -> Any:
     svc = PlatformService(db, user)
     uni = svc.get_university(university_id)
-    svc.provision_initial_admin(uni, body.email, body.full_name, body.title)
+    _, token = svc.provision_initial_admin(uni, body.email, body.full_name, body.title)
     db.commit()
-    return _university_out(db, uni, full=True)
+    out = _university_out(db, uni, full=True)
+    # Test mode delivers no email, so hand the sign-in link back to the person onboarding.
+    # With a real mail provider the link only ever travels by email.
+    link = test_mode_invite_link(token)
+    if link:
+        out["invite_link"] = link
+    return out
+
+
+@router.post("/universities/{university_id}/admins/{user_id}/resend-invitation")
+def resend_admin_invitation(university_id: int, user_id: int, db: Session = Depends(get_db),
+                            user: User = Depends(require_platform_user)) -> Any:
+    svc = PlatformService(db, user)
+    uni = svc.get_university(university_id)
+    svc.require_tenant_config(uni)
+    admin = db.query(User).filter(User.id == user_id, User.university_id == uni.id, User.role == "admin").first()
+    if not admin:
+        raise HTTPException(status_code=404, detail="Administrator not found")
+    _, token = InvitationService(db).resend(admin, user)
+    svc.log("TENANT_ADMIN_INVITE_RESENT", "university", uni.id, {"user_id": admin.id}, university_id=uni.id)
+    db.commit()
+    out = {"message": f"A new invitation was sent to {admin.email}."}
+    link = test_mode_invite_link(token)
+    if link:
+        out["invite_link"] = link
+    return out
 
 
 @router.post("/universities/{university_id}/status")
@@ -376,6 +556,19 @@ def set_university_status(university_id: int, body: StatusIn, db: Session = Depe
     uni = svc.set_status(svc.get_university(university_id), body.status, body.reason)
     db.commit()
     return _university_out(db, uni, full=True)
+
+
+@router.delete("/universities/{university_id}")
+def delete_university(university_id: int, confirm_name: str = Query(..., description="Must match the university name"),
+                      delete_enquiry: bool = False, db: Session = Depends(get_db),
+                      user: User = Depends(require_platform_admin)) -> Any:
+    svc = PlatformService(db, user)
+    uni = svc.get_university(university_id)
+    if confirm_name.strip().lower() != uni.name.strip().lower():
+        raise HTTPException(status_code=422, detail="Type the university's full name exactly to confirm deletion.")
+    result = svc.delete_university(uni, delete_enquiry=delete_enquiry)
+    db.commit()
+    return result
 
 
 @router.get("/universities/{university_id}/grants")
@@ -506,7 +699,7 @@ def create_employee(body: EmployeeIn, db: Session = Depends(get_db), user: User 
     if body.role not in (PlatformRole.EMPLOYEE.value, PlatformRole.SUPER_ADMIN.value):
         raise HTTPException(status_code=422, detail="Invalid platform role")
     perms = [p for p in body.permissions if p in VALID_PERMS]
-    new_user, _, _ = InvitationService(db).create_user_with_invitation(
+    new_user, _, token = InvitationService(db).create_user_with_invitation(
         email=body.email, full_name=body.full_name, role=body.role, university=None, invited_by=user,
         title=body.title, phone=body.phone)
     count = db.query(EmployeeProfile).count() + 1
@@ -514,7 +707,27 @@ def create_employee(body: EmployeeIn, db: Session = Depends(get_db), user: User 
                            phone=body.phone, permissions=perms))
     PlatformService(db, user).log("EMPLOYEE_INVITED", "user", new_user.id, {"role": body.role})
     db.commit()
-    return _employee_out(db, new_user)
+    out = _employee_out(db, new_user)
+    link = test_mode_invite_link(token)
+    if link:
+        out["invite_link"] = link
+    return out
+
+
+@router.post("/employees/{user_id}/resend-invitation")
+def resend_employee_invitation(user_id: int, db: Session = Depends(get_db),
+                               user: User = Depends(require_platform_admin)) -> Any:
+    emp = db.query(User).filter(User.id == user_id, User.university_id.is_(None)).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Team member not found")
+    _, token = InvitationService(db).resend(emp, user)
+    PlatformService(db, user).log("EMPLOYEE_INVITE_RESENT", "user", emp.id)
+    db.commit()
+    out = {"message": f"A new invitation was sent to {emp.email}."}
+    link = test_mode_invite_link(token)
+    if link:
+        out["invite_link"] = link
+    return out
 
 
 @router.patch("/employees/{user_id}")
@@ -555,10 +768,30 @@ def platform_audit(university_id: Optional[int] = None, action: Optional[str] = 
         q = q.filter(AuditLog.action == action)
     total = q.count()
     rows = q.order_by(AuditLog.created_at.desc()).offset(skip).limit(limit).all()
-    unis = {u.id: u.short_name for u in db.query(University).all()}
+    unis = {u.id: u.name for u in db.query(University).all()}
+    enquiries = {e.id: e.university_name for e in db.query(Enquiry.id, Enquiry.university_name).all()}
+    users = {u.id: u.full_name for u in db.query(User.id, User.full_name).filter(
+        User.id.in_({int(a.resource_id) for a in rows if a.resource_type == "user" and (a.resource_id or "").isdigit()} or {0}))}
+    live = {"university": unis, "enquiry": enquiries, "user": users}
+    kind = {"university": "University", "enquiry": "Enquiry", "user": "Person", "auth": "Sign-in",
+            "legal_document": "Legal document", "student_data_grant": "Data access grant", "system": "Settings"}
+
+    def label(a: AuditLog) -> Optional[str]:
+        """The name saved with the event, else the record's current name, else nothing."""
+        d = a.details or {}
+        if d.get("name"):
+            return d["name"]
+        rid = int(a.resource_id) if (a.resource_id or "").isdigit() else None
+        return live.get(a.resource_type, {}).get(rid) if rid else None
+
+    def university(a: AuditLog) -> Optional[str]:
+        d = a.details or {}
+        return unis.get(a.university_id) or d.get("university_name") or (label(a) if a.resource_type == "university" else None)
+
     return {"total": total, "items": [{
         "id": a.id, "action": a.action, "resource_type": a.resource_type, "resource_id": a.resource_id,
-        "university": unis.get(a.university_id), "actor": a.user.full_name if a.user else None,
+        "resource_label": label(a), "resource_kind": kind.get(a.resource_type, (a.resource_type or "").replace("_", " ").capitalize() or None),
+        "university": university(a), "actor": a.user.full_name if a.user else None,
         "ip_address": a.ip_address, "details": a.details, "created_at": _dt(a.created_at),
     } for a in rows]}
 
@@ -581,7 +814,7 @@ def platform_meta(user: User = Depends(require_platform_user)) -> Any:
             "provisioning_statuses": ProvisioningStatus.ALL, "role": user.role}
 
 
-# ------------------------------------------------------------------ legal documents (global ACEDRA terms)
+# ------------------------------------------------------------------ legal documents (global KampPro terms)
 def _legal_out(doc: LegalDocument, current_ids: set) -> LegalDocumentAdminOut:
     out = LegalDocumentAdminOut.model_validate(doc)
     out.approved_by_name = doc.approved_by.full_name if doc.approved_by else None
@@ -592,7 +825,7 @@ def _legal_out(doc: LegalDocument, current_ids: set) -> LegalDocumentAdminOut:
 
 @router.get("/legal-documents", response_model=List[LegalDocumentAdminOut])
 def list_legal_documents(db: Session = Depends(get_db)) -> Any:
-    """Every version of every legal document, newest first. Visible to the whole ACEDRA team."""
+    """Every version of every legal document, newest first. Visible to the whole KampPro team."""
     current = {legal_service.current_document(db, t).id for t in LEGAL_DOCUMENT_TYPES}
     docs = db.query(LegalDocument).order_by(LegalDocument.doc_type, LegalDocument.created_at.desc()).all()
     return [_legal_out(d, current) for d in docs]

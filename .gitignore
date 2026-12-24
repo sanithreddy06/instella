@@ -56,3 +56,22 @@ release/
 
 # ---------------------------------------------------------------- Local run logs (start.command)
 .run/
+
+# Local runtime and private material
+.ruff_cache/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db-wal
+*.db-shm
+*.sqlite3-wal
+*.sqlite3-shm
+uploads/
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+~$*
+docs/report/
+documentation/archive_v0.1/screenshots/

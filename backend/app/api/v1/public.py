@@ -1,4 +1,4 @@
-"""Public, unauthenticated endpoints for the ACEDRA website. No student data, no chatbot."""
+"""Public, unauthenticated endpoints for the KampPro website. No student data, no chatbot."""
 from typing import Any, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -82,7 +82,7 @@ def enquiry_options() -> Any:
 @limiter.limit(settings.ENQUIRY_RATE_LIMIT)
 def submit_enquiry(body: EnquiryIn, request: Request, db: Session = Depends(get_db)) -> Any:
     if not body.consent_to_contact:
-        raise HTTPException(status_code=422, detail="Please confirm that ACEDRA may contact you about this enquiry.")
+        raise HTTPException(status_code=422, detail="Please confirm that KampPro may contact you about this enquiry.")
     set_session_scope(db, TenantScope(bypass=True))
     data = body.model_dump(exclude={"website"})
     if body.website:  # bot filled the hidden field: accept silently, store nothing
@@ -92,7 +92,7 @@ def submit_enquiry(body: EnquiryIn, request: Request, db: Session = Depends(get_
     enquiry = PlatformService(db).submit_enquiry(data, get_client_ip(request))
     db.commit()
     return {"reference": enquiry.reference,
-            "message": "Thank you. Your enquiry has been received and the ACEDRA team will be in touch.",
+            "message": "Thank you. Your enquiry has been received and the KampPro team will be in touch.",
             "email_service_estimate": enquiry.email_service_estimate}
 
 
@@ -124,8 +124,8 @@ def legal_history(doc_type: str, db: Session = Depends(get_db)) -> Any:
 @router.post("/contact", status_code=201)
 @limiter.limit(settings.CONTACT_RATE_LIMIT)
 def submit_contact(body: ContactIn, request: Request, db: Session = Depends(get_db)) -> Any:
-    """Store a contact-form message for the ACEDRA team and acknowledge it by email."""
-    received = {"message": "Thank you. Your message has been received and the ACEDRA team will reply by email."}
+    """Store a contact-form message for the KampPro team and acknowledge it by email."""
+    received = {"message": "Thank you. Your message has been received and the KampPro team will reply by email."}
     if body.website:  # bot filled the hidden field: accept silently, store nothing
         return received
     set_session_scope(db, TenantScope(bypass=True))
@@ -134,7 +134,7 @@ def submit_contact(body: ContactIn, request: Request, db: Session = Depends(get_
     db.add(msg)
     EmailService(db).send(
         to_email=body.email, template="contact_acknowledgement", subject="We received your message",
-        body=f"Dear {msg.name},\n\nThank you for contacting ACEDRA about \"{msg.subject}\". A member of the team "
+        body=f"Dear {msg.name},\n\nThank you for contacting KampPro about \"{msg.subject}\". A member of the team "
              "will reply to this address.\n\nThis acknowledgement does not create any agreement or account.",
     )
     db.commit()

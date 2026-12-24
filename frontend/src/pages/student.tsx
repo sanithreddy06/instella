@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Plus } from 'lucide-react';
+import { ExternalLink, Plus, BellRing } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
 import { alertEvidence, cleanName, fmtDate, isBelow, limitText, num, pct, titleCase } from '../lib/format';
 import { PageHeader } from '../components/shell';
+import { AttendancePlanner } from '../components/planner';
 import { ChartContainer, TrendLine } from '../components/charts';
-import type { Application, CareerRole, Intervention, OpportunityMatch, PlacementReadiness, Recommendation, StudentAnalytics, StudentRiskProfile } from '../types/api';
+import type { Application, Intervention, OpportunityMatch, PlacementReadiness, Recommendation, StudentAnalytics, StudentRiskProfile } from '../types/api';
 import {
-  Async, Badge, Button, DataTable, Dialog, EmptyState, Field, Input, KeyValues, LoadingBlock, Meter, Notice, Panel,
+  Async, Badge, Button, cx, DataTable, Dialog, EmptyState, Field, Input, KeyValues, LoadingBlock, Meter, Notice, Panel,
   Select, Stat, StatStrip, StatusBadge, Tabs, Textarea, useToast,
 } from '../components/ui';
 
@@ -60,6 +61,8 @@ export function StudentOverview() {
           {readiness.data && <Stat label="Placement readiness" value={pct(readiness.data.readiness_score)} note={readiness.data.target_role?.title} />}
         </StatStrip>
       )}</Async>
+
+      <div className="mb-8"><AttendancePlanner /></div>
 
       <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
         <div className="space-y-6">
@@ -256,9 +259,18 @@ export function StudentSupport() {
         <Panel title="Alerts">
           <Async state={risk}>{(r) => r.alerts?.length ? (
             <ul className="divide-y divide-line">
-              {r.alerts.map((a) => (
-                <li key={a.id} className="py-3.5 first:pt-0 last:pb-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{a.rule_name}</span><div className="flex gap-1.5"><StatusBadge status={a.severity} /><StatusBadge status={a.status} /></div></div>
+              {[...r.alerts].sort((x, y) => Number(x.is_system_generated) - Number(y.is_system_generated)).map((a) => (
+                <li key={a.id} className={cx('py-3.5 first:pt-0 last:pb-0', !a.is_system_generated && 'relative -mx-5 bg-bronze-soft/30 px-5')}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium">{a.is_system_generated ? a.rule_name : 'Attendance alert from your mentor'}{a.subject_name && <span className="font-normal text-muted"> · {a.subject_name}</span>}</span>
+                    <div className="flex gap-1.5"><StatusBadge status={a.severity} /><StatusBadge status={a.status} label={a.status === 'FLAGGED' ? 'New' : undefined} /></div>
+                  </div>
+                  {!a.is_system_generated && (
+                    <div className="mt-2.5 rounded-lg border border-bronze/25 bg-surface p-3">
+                      <div className="mb-1.5 flex items-center gap-2 text-[12.5px] font-semibold text-bronze"><BellRing size={14} />From {a.assigned_mentor_name || 'your mentor'}</div>
+                      <p className="whitespace-pre-line text-[13.5px] leading-relaxed text-ink">{a.ai_explanation}</p>
+                    </div>
+                  )}
                   <div className="mt-2 grid grid-cols-3 gap-3 text-[13px]">
                     <div><div className="label">Observed</div>{a.observed_display || a.observed_value}</div>
                     <div><div className="label">Alert when</div>{limitText(a.threshold_display, a.threshold_value) || 'Combined rule'}</div>
@@ -369,12 +381,10 @@ function notEligibleReason(o: OpportunityMatch) {
   if (b.semester_eligible === false) r.push(`open to semesters ${(o.eligible_semesters || []).join(', ')}`);
   return r.join('; ') || 'Not eligible';
 }
-export function StudentCareer() {
+/** Placement-office opportunities with eligibility, the student's applications, and applying. */
+export function CampusDrives() {
   const sid = useStudentId();
   const toast = useToast();
-  const roles = useApi<CareerRole[]>('/placement/roles');
-  const [role, setRole] = useState('');
-  const readiness = useApi<PlacementReadiness>(`/placement/readiness/${sid}`, role ? { role } : undefined);
   const opps = useApi<OpportunityMatch[]>(`/placement/students/${sid}/matching-opportunities`);
   const apps = useApi<Application[]>('/placement/applications');
   const [applyTo, setApplyTo] = useState<OpportunityMatch | null>(null);
@@ -387,41 +397,8 @@ export function StudentCareer() {
   };
   return (
     <div>
-      <PageHeader title="Career readiness" lede="How your verified and self-reported skills compare with what a role needs. This is guidance, not a guarantee of placement or an employer certification."
-        actions={<Select value={role} onChange={(e) => setRole(e.target.value)} className="w-56" aria-label="Career role">
-          <option value="">My target role</option>{roles.data?.map((r) => <option key={r.code} value={r.code}>{r.title}</option>)}</Select>} />
-      <Async state={readiness}>{(r) => (
-        <>
-          <StatStrip className="mb-6">
-            <Stat label="Readiness" value={pct(r.readiness_score)} note={titleCase(r.readiness_tier)} />
-            <Stat label="Skills matched" value={`${r.skills_matched_count} / ${r.total_role_skills_count}`} />
-            <Stat label="Below level" value={r.skills_below_proficiency_count} tone={r.skills_below_proficiency_count ? 'attention' : undefined} />
-            <Stat label="Missing" value={r.skills_missing_count} tone={r.skills_missing_count ? 'attention' : undefined} />
-            <Stat label="Core skills met" value={r.mandatory_skills_met ? 'Yes' : 'Not yet'} />
-          </StatStrip>
-          <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-            <Panel padded={false} title={`What ${r.target_role?.title || 'this role'} needs`} description="Score weights critical skills more heavily; self-reported skills earn half credit until faculty verify them.">
-              <DataTable rows={r.skill_gaps || []} rowKey={(g) => g.skill_name} columns={[
-                { key: 'skill', header: 'Skill', render: (g) => <div><span className="font-medium">{g.skill_name}</span>{g.is_mandatory && <span className="ml-1.5 text-[11.5px] text-muted">core</span>}</div> },
-                { key: 'need', header: 'Needed', render: (g) => g.required_proficiency },
-                { key: 'have', header: 'You', render: (g) => g.student_proficiency || '—' },
-                { key: 'status', header: 'Status', render: (g) => <StatusBadge status={g.status === 'MATCHED' ? 'ready' : g.status === 'MISSING' ? 'open' : 'pending'} label={titleCase(g.status)} /> },
-              ]} />
-            </Panel>
-            <Panel title="Next steps">
-              <ul className="space-y-3 text-[13px]">
-                {(r.skill_gaps || []).filter((g) => g.status !== 'MATCHED').slice(0, 5).map((g) => (
-                  <li key={g.skill_name}><div className="font-medium">{g.skill_name}</div><p className="text-muted">{g.suggested_improvement}</p>
-                    {g.recommended_resource_url && <a className="link text-[12.5px]" href={g.recommended_resource_url} target="_blank" rel="noreferrer noopener">Suggested resource</a>}</li>
-                ))}
-                {!(r.skill_gaps || []).some((g) => g.status !== 'MATCHED') && <EmptyState title="You meet every listed skill for this role" />}
-              </ul>
-            </Panel>
-          </div>
-        </>
-      )}</Async>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Panel padded={false} title="Open opportunities" description="Eligibility uses your current CGPA, attendance, backlogs, department and semester.">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel padded={false} title="Campus drives" description="Posted by your placement office. Eligibility uses your current CGPA, attendance, backlogs, department and semester.">
           <Async state={opps}>{(list) => (
             <DataTable rows={[...list].sort((a, b) => Number(b.is_eligible) - Number(a.is_eligible))} empty={<EmptyState title="No open opportunities right now" />} columns={[
               { key: 'company', header: 'Opportunity', render: (o) => <div><div className="font-medium">{o.title}</div><div className="text-[12px] text-muted">{o.company_name} · {o.location} · {o.ctc_stipend}</div></div> },

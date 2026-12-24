@@ -104,7 +104,6 @@ class AuthService:
             "full_name": user.full_name,
             "role": user.role,
             "title": user.title,
-            "phone": user.phone,
             "department_id": user.department_id,
             "department_name": user.department.name if user.department else None,
             "avatar_url": user.avatar_url,
@@ -201,7 +200,7 @@ class AuthService:
             "email": inv.email,
             "full_name": inv.user.full_name if inv.user else None,
             "role": inv.role,
-            "university_name": uni.name if uni else "ACEDRA",
+            "university_name": uni.name if uni else "KampPro",
             "expires_at": inv.expires_at.isoformat(),
         }
 
@@ -231,8 +230,8 @@ class AuthService:
                               expires_at=utcnow() + timedelta(minutes=settings.PASSWORD_RESET_TTL_MINUTES)))
         link = f"{settings.PUBLIC_APP_URL}/reset-password?token={token}"
         EmailService(self.db).send(
-            user.email, "Reset your ACEDRA password",
-            f"Hello {user.full_name},\n\nA password reset was requested for your ACEDRA account.\n"
+            user.email, "Reset your KampPro password",
+            f"Hello {user.full_name},\n\nA password reset was requested for your KampPro account.\n"
             f"Use this link within {settings.PASSWORD_RESET_TTL_MINUTES} minutes:\n{link}\n\n"
             "If you did not request this, you can ignore this email.",
             template="password_reset", university_id=user.university_id,

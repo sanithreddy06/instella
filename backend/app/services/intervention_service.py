@@ -212,6 +212,25 @@ class InterventionService:
         db.refresh(intervention)
         return intervention
 
+    @staticmethod
+    def _resolve_linked_alert(db: Session, intervention: Intervention, user: User, summary: Optional[str]) -> None:
+        """A case that is resolved or closed settles the alert it was opened for, so alert counts stay true."""
+        if not intervention.risk_alert_id:
+            return
+        from app.models.risk import RiskAlertHistory
+        alert = db.query(RiskAlert).filter(RiskAlert.id == intervention.risk_alert_id).first()
+        if not alert or alert.status in ("RESOLVED", "CLOSED"):
+            return
+        old = alert.status
+        alert.status = "RESOLVED"
+        alert.resolution_reason = "Support case resolved"
+        alert.resolved_by_id = user.id
+        alert.resolved_at = utcnow()
+        db.add(RiskAlertHistory(
+            alert_id=alert.id, action="RESOLVED", old_status=old, new_status="RESOLVED", performed_by_id=user.id,
+            notes=f"Resolved because support case #{intervention.id} was resolved."
+                  + (f" Outcome: {summary.strip()}" if summary and summary.strip() else "")))
+
     @classmethod
     def update_intervention_status(
         cls,
@@ -240,6 +259,7 @@ class InterventionService:
             intervention.resolved_at = utcnow()
             if payload.resolution_summary:
                 intervention.resolution_summary = payload.resolution_summary
+            cls._resolve_linked_alert(db, intervention, current_user, payload.resolution_summary)
 
         # Add system audit note
         summary_note = f"Status transitioned from {old_status} to {new_status}."

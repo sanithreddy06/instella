@@ -60,7 +60,7 @@ export function CookieConsent() {
         <section ref={banner} aria-label="Cookie and storage choices" role="region"
           className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-2xl rounded-lg border border-line bg-surface p-4 shadow-pop sm:inset-x-6">
           <p className="text-[13px] leading-relaxed text-ink">
-            ACEDRA uses no advertising or analytics cookies. We use essential browser storage to keep you signed in, and — only
+            KampPro uses no advertising or analytics cookies. We use essential browser storage to keep you signed in, and — only
             if you allow it — to remember your light or dark appearance. <Link to="/legal/cookies" className="link">Cookie policy</Link>
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -71,7 +71,7 @@ export function CookieConsent() {
         </section>
       )}
       <Dialog open={open} onClose={() => setOpen(false)} title="Cookie preferences"
-        description="ACEDRA sets no cookies and uses no trackers. These settings cover browser storage."
+        description="KampPro sets no cookies and uses no trackers. These settings cover browser storage."
         footer={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" onClick={() => choose(prefs)}>Save choices</Button></>}>
         <div className="space-y-4 text-[13px]">
           <div className="rounded border border-line p-3">
@@ -191,7 +191,7 @@ export function LegalAcceptanceGate({ children }: { children: ReactNode }) {
   return (
     <GateFrame title={updated ? 'Please review the updated terms' : 'Before you continue'}>
       <p className="text-[14px] leading-relaxed text-muted">
-        To use ACEDRA you need to accept the current version of the following {pending.length === 1 ? 'document' : 'documents'}.
+        To use KampPro you need to accept the current version of the following {pending.length === 1 ? 'document' : 'documents'}.
         Open each one to read it; it opens in a new tab.
       </p>
       <ul className="mt-5 divide-y divide-line rounded-lg border border-line bg-surface">

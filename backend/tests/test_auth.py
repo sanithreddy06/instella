@@ -10,7 +10,7 @@ def test_health_check():
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "healthy"
-    assert data["service"] == "ACEDRA"
+    assert data["service"] == "KampPro"
 
 
 def test_login_success_student():

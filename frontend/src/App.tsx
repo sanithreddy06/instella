@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { homeFor, Role, useAuth } from './lib/auth';
-import { AppShell } from './components/shell';
+import { AppShell, SectionTabs } from './components/shell';
 import { AcedraMark } from './components/brand';
 import { LoadingBlock } from './components/ui';
 import { AcceptInvitationPage, EnquiryPage, ForgotPasswordPage, HomePage, LoginPage, NotFoundPage, ResetPasswordPage } from './pages/public';
@@ -25,7 +25,6 @@ const StudentOverview = lazy(() => studentPages().then((m) => ({ default: m.Stud
 const StudentAcademics = lazy(() => studentPages().then((m) => ({ default: m.StudentAcademics })));
 const StudentSupport = lazy(() => studentPages().then((m) => ({ default: m.StudentSupport })));
 const StudentPlan = lazy(() => studentPages().then((m) => ({ default: m.StudentPlan })));
-const StudentCareer = lazy(() => studentPages().then((m) => ({ default: m.StudentCareer })));
 const StudentsPage = lazy(() => staffPages().then((m) => ({ default: m.StudentsPage })));
 const StudentDetailPage = lazy(() => staffPages().then((m) => ({ default: m.StudentDetailPage })));
 const AlertsPage = lazy(() => staffPages().then((m) => ({ default: m.AlertsPage })));
@@ -53,7 +52,14 @@ const EnquiryDetailPage = lazy(() => platformPages().then((m) => ({ default: m.E
 const UniversitiesPage = lazy(() => platformPages().then((m) => ({ default: m.UniversitiesPage })));
 const UniversityDetailPage = lazy(() => platformPages().then((m) => ({ default: m.UniversityDetailPage })));
 const TeamPage = lazy(() => platformPages().then((m) => ({ default: m.TeamPage })));
-const OutboxPage = lazy(() => platformPages().then((m) => ({ default: m.OutboxPage })));
+const onboardingPages = () => import('./pages/onboarding');
+const OnboardingListPage = lazy(() => onboardingPages().then((m) => ({ default: m.OnboardingListPage })));
+const OnboardingWizardPage = lazy(() => onboardingPages().then((m) => ({ default: m.OnboardingWizardPage })));
+const KampProAssistantPage = lazy(() => import('./components/assistant').then((m) => ({ default: m.KampProAssistantPage })));
+const CareerPage = lazy(() => import('./pages/career').then((m) => ({ default: m.CareerPage })));
+const SaathiPage = lazy(() => import('./pages/saathi').then((m) => ({ default: m.SaathiPage })));
+const SmartSetupPage = lazy(() => import('./pages/setup').then((m) => ({ default: m.SmartSetupPage })));
+const CalendarPage = lazy(() => import('./pages/calendar').then((m) => ({ default: m.CalendarPage })));
 const AboutPage = lazy(() => sitePages().then((m) => ({ default: m.AboutPage })));
 const SolutionsPage = lazy(() => sitePages().then((m) => ({ default: m.SolutionsPage })));
 const ContactPage = lazy(() => sitePages().then((m) => ({ default: m.ContactPage })));
@@ -61,10 +67,8 @@ const FaqPage = lazy(() => sitePages().then((m) => ({ default: m.FaqPage })));
 const SecurityPage = lazy(() => sitePages().then((m) => ({ default: m.SecurityPage })));
 const AccessibilityPage = lazy(() => sitePages().then((m) => ({ default: m.AccessibilityPage })));
 const LegalDocumentPage = lazy(() => sitePages().then((m) => ({ default: m.LegalDocumentPage })));
-const LegalAdminPage = lazy(() => legalAdminPages().then((m) => ({ default: m.LegalAdminPage })));
 const ContactMessagesPage = lazy(() => legalAdminPages().then((m) => ({ default: m.ContactMessagesPage })));
 const AccountPage = lazy(() => commonPages().then((m) => ({ default: m.AccountPage })));
-const AssistantPage = lazy(() => commonPages().then((m) => ({ default: m.AssistantPage })));
 
 const UNI: Role[] = ['student', 'faculty', 'mentor', 'admin', 'placement_officer'];
 const PLATFORM: Role[] = ['platform_admin', 'platform_employee'];
@@ -73,7 +77,7 @@ function RequireAuth({ roles, children }: { roles: Role[]; children: JSX.Element
   const { me, ready } = useAuth();
   const loc = useLocation();
   if (!ready) return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4" aria-busy="true" aria-label="Loading ACEDRA">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4" aria-busy="true" aria-label="Loading KampPro">
       <AcedraMark size={36} className="animate-pulse" />
       <div className="w-48"><LoadingBlock rows={2} /></div>
     </div>
@@ -127,24 +131,26 @@ export default function App() {
         <Route path="academics" element={<Only roles={['student']}><StudentAcademics /></Only>} />
         <Route path="support" element={<Only roles={['student']}><ModuleGate module="risk_identification" name="Early warning"><StudentSupport /></ModuleGate></Only>} />
         <Route path="plan" element={<Only roles={['student']}><ModuleGate module="recommendations" name="Recommendations"><StudentPlan /></ModuleGate></Only>} />
-        <Route path="career" element={<Only roles={['student']}><ModuleGate module="placement_readiness" name="Placement readiness"><StudentCareer /></ModuleGate></Only>} />
-        <Route path="assistant" element={<AssistantPage />} />
+        <Route path="career" element={<Only roles={['student']}><ModuleGate module="placement_readiness" name="Placement readiness"><CareerPage /></ModuleGate></Only>} />
+        <Route path="assistant" element={<KampProAssistantPage />} />
+        <Route path="saathi" element={<Only roles={['student']}><SaathiPage /></Only>} />
         <Route path="account" element={<AccountPage />} />
 
         <Route path="students" element={<Only roles={STAFF}><StudentsPage /></Only>} />
         <Route path="students/:id" element={<Only roles={STAFF}><StudentDetailPage /></Only>} />
-        <Route path="alerts" element={<Only roles={['faculty', 'mentor', 'admin']}><ModuleGate module="risk_identification" name="Early warning"><AlertsPage /></ModuleGate></Only>} />
-        <Route path="interventions" element={<Only roles={['faculty', 'mentor', 'admin']}><ModuleGate module="interventions" name="Interventions"><InterventionsPage /></ModuleGate></Only>} />
+        <Route path="alerts" element={<Only roles={['faculty', 'mentor', 'admin']}><ModuleGate module="risk_identification" name="Early warning"><><SectionTabs section="alerts" /><AlertsPage /></></ModuleGate></Only>} />
+        <Route path="interventions" element={<Only roles={['faculty', 'mentor', 'admin']}><ModuleGate module="interventions" name="Interventions"><><SectionTabs section="alerts" /><InterventionsPage /></></ModuleGate></Only>} />
 
-        <Route path="people" element={<Only roles={['admin']}><PeoplePage /></Only>} />
-        <Route path="structure" element={<Only roles={['admin']}><StructurePage /></Only>} />
-        <Route path="import" element={<Only roles={['admin']}><ImportPage /></Only>} />
-        <Route path="rules" element={<Only roles={['admin']}><ModuleGate module="risk_identification" name="Early warning"><RulesPage /></ModuleGate></Only>} />
-        <Route path="catalogue" element={<Only roles={['admin']}><ModuleGate module="recommendations" name="Recommendations"><CataloguePage /></ModuleGate></Only>} />
-        <Route path="documents" element={<Only roles={['admin']}><ModuleGate module="ai_assistant" name="The assistant"><DocumentsPage /></ModuleGate></Only>} />
-        <Route path="reports" element={<Only roles={['admin']}><ReportsPage /></Only>} />
-        <Route path="audit" element={<Only roles={['admin']}><AuditPage /></Only>} />
-        <Route path="settings" element={<Only roles={['admin']}><SettingsPage /></Only>} />
+        <Route path="people" element={<Only roles={['admin']}><><SectionTabs section="people" /><PeoplePage /></></Only>} />
+        <Route path="structure" element={<Only roles={['admin']}><><SectionTabs section="settings" /><StructurePage /></></Only>} />
+        <Route path="setup" element={<Only roles={['admin']}><><SectionTabs section="people" /><SmartSetupPage /></></Only>} />
+        <Route path="import" element={<Only roles={['admin']}><><SectionTabs section="people" /><ImportPage /></></Only>} />
+        <Route path="rules" element={<Only roles={['admin']}><ModuleGate module="risk_identification" name="Early warning"><><SectionTabs section="settings" /><RulesPage /></></ModuleGate></Only>} />
+        <Route path="catalogue" element={<Only roles={['admin']}><ModuleGate module="recommendations" name="Recommendations"><><SectionTabs section="settings" /><CataloguePage /></></ModuleGate></Only>} />
+        <Route path="documents" element={<Only roles={['admin']}><ModuleGate module="ai_assistant" name="The assistant"><><SectionTabs section="settings" /><DocumentsPage /></></ModuleGate></Only>} />
+        <Route path="reports" element={<Only roles={['admin']}><><SectionTabs section="settings" /><ReportsPage /></></Only>} />
+        <Route path="audit" element={<Only roles={['admin']}><><SectionTabs section="settings" /><AuditPage /></></Only>} />
+        <Route path="settings" element={<Only roles={['admin']}><><SectionTabs section="settings" /><SettingsPage /></></Only>} />
 
         <Route path="readiness" element={<Only roles={['placement_officer', 'admin']}><ModuleGate module="placement_readiness" name="Placement readiness"><PlacementReadinessPage /></ModuleGate></Only>} />
         <Route path="opportunities" element={<Only roles={['placement_officer', 'admin']}><ModuleGate module="placement_readiness" name="Placement readiness"><OpportunitiesPage /></ModuleGate></Only>} />
@@ -161,9 +167,12 @@ export default function App() {
         <Route path="universities/:id" element={<UniversityDetailPage />} />
         <Route path="team" element={<TeamPage />} />
         <Route path="audit" element={<AuditPage platform />} />
-        <Route path="outbox" element={<Only roles={['platform_admin']}><OutboxPage /></Only>} />
-        <Route path="legal" element={<LegalAdminPage />} />
-        <Route path="messages" element={<ContactMessagesPage />} />
+        <Route path="messages" element={<><SectionTabs section="onboarding" /><ContactMessagesPage /></>} />
+        <Route path="onboarding" element={<OnboardingListPage />} />
+        <Route path="onboarding/new" element={<OnboardingWizardPage />} />
+        <Route path="onboarding/:id" element={<OnboardingWizardPage />} />
+        <Route path="calendar" element={<CalendarPage />} />
+        <Route path="assistant" element={<KampProAssistantPage />} />
         <Route path="account" element={<AccountPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />

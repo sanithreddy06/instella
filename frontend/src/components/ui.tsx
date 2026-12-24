@@ -107,7 +107,7 @@ const toneCls: Record<Tone, string> = {
 };
 export function Badge({ tone = 'neutral', children, dot, className }: { tone?: Tone; children: ReactNode; dot?: boolean; className?: string }) {
   return (
-    <span className={cx('inline-flex items-center gap-1.5 rounded px-1.5 py-[1px] text-[12px] font-medium whitespace-nowrap', toneCls[tone], className)}>
+    <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2 py-[2px] text-[12px] font-medium whitespace-nowrap', toneCls[tone], className)}>
       {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}{children}
     </span>
   );
@@ -133,9 +133,9 @@ export function Panel({ title, description, actions, children, className, padded
   title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean; id?: string;
 }) {
   return (
-    <section id={id} className={cx('rounded-lg border border-line bg-surface', className)}>
+    <section id={id} className={cx('overflow-hidden rounded-xl border border-line bg-surface shadow-card', className)}>
       {(title || actions) && (
-        <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
+        <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-3.5">
           <div className="min-w-0">
             {title && <h2 className="section-title">{title}</h2>}
             {description && <p className="mt-0.5 text-[12.5px] text-muted">{description}</p>}
@@ -143,7 +143,7 @@ export function Panel({ title, description, actions, children, className, padded
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={padded ? 'p-4' : ''}>{children}</div>
+      <div className={padded ? 'p-5' : ''}>{children}</div>
     </section>
   );
 }
@@ -159,7 +159,7 @@ export function Stat({ label, value, note, tone, className }: { label: string; v
   );
 }
 export function StatStrip({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-10 border-y border-line py-4', className)}>{children}</div>;
+  return <div className={cx('grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl border border-line bg-surface px-5 py-4 shadow-card sm:flex sm:flex-wrap sm:gap-x-10', className)}>{children}</div>;
 }
 
 export function Meter({ value, max = 100, threshold, tone, label, className }: { value: number; max?: number; threshold?: number; tone?: 'auto' | 'forest' | 'olive'; label?: string; className?: string }) {
@@ -260,7 +260,7 @@ export function DataTable<T extends object>({ columns, rows, onRowClick, empty, 
         <thead>
           <tr className="border-b border-line">
             {columns.map((c) => (
-              <th key={c.key} scope="col" className={cx('px-4 py-2 text-left font-medium text-muted whitespace-nowrap', c.align === 'right' && 'text-right', c.hideOnMobile && 'hidden md:table-cell', c.className)}>
+              <th key={c.key} scope="col" className={cx('bg-sunken/50 px-4 py-2.5 text-left text-[12px] font-semibold uppercase tracking-wide text-faint whitespace-nowrap', c.align === 'right' && 'text-right', c.hideOnMobile && 'hidden md:table-cell', c.className)}>
                 {c.sort ? (
                   <button type="button" className="inline-flex items-center gap-1 hover:text-ink" onClick={() => setSort(sort?.key === c.key ? { key: c.key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key: c.key, dir: 'asc' })}>
                     {c.header}{sort?.key === c.key && (sort.dir === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}

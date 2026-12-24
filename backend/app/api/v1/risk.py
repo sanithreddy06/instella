@@ -27,6 +27,8 @@ from app.schemas.risk import (
     RiskStatisticsResponse,
     StudentRiskProfileResponse,
 )
+from app.schemas.risk_advisory import StudentRiskAdvisory
+from app.services.risk_advisory import student_advisory
 from app.services.risk_service import (
     ACTIVE_ALERT_STATUSES,
     RiskService,
@@ -308,6 +310,22 @@ def get_student_risk_profile(
     )
 
 
+@router.get("/students/{student_id}/advisory", response_model=StudentRiskAdvisory)
+def get_student_risk_advisory(
+    student_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    """Preview academic signals and voluntary support options without mutating alerts."""
+    _deny_placement_officer(current_user)
+    student = db.query(Student).filter(
+        Student.id == student_id, Student.university_id == current_user.university_id,
+    ).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found.")
+    return student_advisory(db, student)
+
+
 # -----------------------------------------------------------------------------
 # 6. RISK STATISTICS DASHBOARD
 # -----------------------------------------------------------------------------
@@ -347,3 +365,32 @@ def mark_notification_read(
     if not success:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found.")
     return {"message": "Notification marked as read."}
+
+
+# --- Mentor-raised alerts ---------------------------------------------------------------------------
+from pydantic import BaseModel as _BaseModel  # noqa: E402
+from pydantic import Field as _Field
+
+
+class MentorAlertIn(_BaseModel):
+    student_id: int
+    subject_id: Optional[int] = None
+    severity: Optional[str] = None  # defaults from the attendance: below the condonation floor is critical
+    message: str = _Field(..., min_length=5, max_length=1500)
+
+
+@router.get("/attendance-watch")
+def attendance_watch(db: Session = Depends(get_db),
+                     current_user: User = Depends(require_role("admin", "faculty", "mentor"))):
+    """Subjects where the caller's students are below the attendance rule, and any alert already open for them."""
+    from app.services.mentor_alerts import attendance_watch as watch
+    return watch(db)
+
+
+@router.post("/alerts", status_code=status.HTTP_201_CREATED)
+def raise_mentor_alert(body: MentorAlertIn, db: Session = Depends(get_db),
+                       current_user: User = Depends(require_role("admin", "faculty", "mentor"))):
+    """A mentor (or faculty/admin) sends an alert to a student they can see. The student is notified."""
+    from app.services.mentor_alerts import raise_alert
+    alert = raise_alert(db, current_user, body.student_id, body.subject_id, body.message, body.severity)
+    return alert_summary(alert)

@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { ArrowRight, Award, CalendarCheck, Copy, FlagTriangleRight, GraduationCap, HeartHandshake, Plus, RefreshCw, Sparkles, UserPlus, Users } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
 import { cleanName, fmtDate, num, pct, titleCase } from '../lib/format';
 import { PageHeader } from '../components/shell';
-import { ChartContainer, ColumnChart, Distribution } from '../components/charts';
+import { Distribution } from '../components/charts';
+import { AttendanceWatch } from '../components/attendanceWatch';
 import type { AdminAnalytics, AdminDashboard, MentorDashboard, PlacementDashboard, Application, CareerRole, DepartmentSummary, FacultyAnalytics, Opportunity, PlacementReadiness, RiskAlertList, RiskStatistics, RoleDashboard, StudentProfile } from '../types/api';
 import {
-  Async, Badge, Button, cx, DataTable, Dialog, Drawer, EmptyState, Field, Input, Meter, Notice, Pagination, Panel, SearchInput, Select,
+  Async, Avatar, Badge, Button, cx, DataTable, Dialog, Drawer, EmptyState, Field, Input, Meter, Notice, Pagination, Panel, SearchInput, Select,
   Stat, StatStrip, StatusBadge, Textarea, Toolbar, useToast,
 } from '../components/ui';
 
@@ -36,8 +37,7 @@ export function FacultyOverview() {
         <>
           <StatStrip className="mb-6">
             <Stat label="Average attendance" value={pct(d.average_cohort_attendance, 1)} tone={d.average_cohort_attendance < minAtt ? 'attention' : undefined} />
-            {/* The API reports the cohort’s average CGPA scaled to 100 as `average_cohort_marks`. */}
-            <Stat label="Average CGPA" value={num(d.average_cohort_marks / 10, 2)} />
+            <Stat label="Average internal marks" value={pct(d.average_cohort_marks, 0)} />
             <Stat label="Below attendance requirement" value={below.length} tone={below.length ? 'attention' : undefined} />
             {alerts.data && <Stat label="Open alerts" value={alerts.data.total} />}
           </StatStrip>
@@ -75,97 +75,289 @@ export function FacultyOverview() {
 }
 
 /* ------------------------------------------------------------------ mentor */
+interface Priority {
+  student_id: number; name: string; usn: string; semester: number; attendance: number; cgpa: number;
+  level: 'critical' | 'high' | 'watch'; why: string; suggestion: string;
+  case: { id: number; title: string; status: string } | null;
+}
+interface Priorities { brief: string; need_support: number; total: number; open_cases: number; items: Priority[]; took_ms: number }
+interface Prep { name: string; summary: string; talking_points: string[]; message: string; kind: 'ai' | 'template'; took_ms: number }
+
+const LEVEL: Record<Priority['level'], { label: string; cls: string; bar: string }> = {
+  critical: { label: 'Act today', cls: 'bg-danger-soft text-danger', bar: 'bg-danger' },
+  high: { label: 'This week', cls: 'bg-bronze-soft text-bronze', bar: 'bg-bronze' },
+  watch: { label: 'Keep an eye', cls: 'bg-info-soft text-info', bar: 'bg-info' },
+};
+
+/** AI meeting prep: summary, talking points and an editable draft message, for one student. */
+function PrepDrawer({ student, onClose }: { student: Priority; onClose: () => void }) {
+  const toast = useToast();
+  const [prep, setPrep] = useState<Prep | null>(null);
+  const [msg, setMsg] = useState('');
+  const [loading, setLoading] = useState(true);
+  const load = async () => {
+    setLoading(true);
+    try { const p = await api.post<Prep>('/assistant/prep', { student_id: student.student_id }); setPrep(p); setMsg(p.message); }
+    catch (e) { toast(errorMessage(e), 'error'); } finally { setLoading(false); }
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [student.student_id]);
+  const copy = async () => { try { await navigator.clipboard.writeText(msg); toast('Message copied'); } catch { toast('Copy blocked: select the text instead', 'error'); } };
+  return (
+    <Drawer open onClose={onClose} title={<span className="flex items-center gap-2"><Sparkles size={16} className="text-violet" />Prepare for {student.name.split(' ')[0]}</span>}
+      subtitle={`${student.usn} · Semester ${student.semester} · ${student.why}`}
+      footer={<><Link to={`/app/students/${student.student_id}`}><Button>Open full profile</Button></Link><Button variant="primary" onClick={onClose}>Done</Button></>}>
+      {loading && !prep ? (
+        <div className="space-y-3 py-2" aria-busy="true">
+          <div className="flex items-center gap-2 text-[13px] text-muted"><Sparkles size={14} className="animate-pulse text-violet" />KampPro Assistant is reading {student.name.split(' ')[0]}’s record…</div>
+          {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-4" style={{ width: `${90 - i * 12}%` }} />)}
+        </div>
+      ) : prep && (
+        <div className="space-y-5">
+          <section>
+            <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-faint">In short</h3>
+            <p className="text-[14px] leading-relaxed text-ink">{prep.summary}</p>
+          </section>
+          <section>
+            <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-faint">Talk about</h3>
+            <ol className="space-y-2">{prep.talking_points.map((t, i) => (
+              <li key={i} className="flex gap-2.5 text-[13.5px] text-ink"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-forest-soft text-[11px] font-semibold text-forest">{i + 1}</span>{t}</li>
+            ))}</ol>
+          </section>
+          <section>
+            <div className="mb-1.5 flex items-center justify-between">
+              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-faint">Message to send</h3>
+              <span className="flex gap-1">
+                <Button size="sm" variant="ghost" loading={loading} icon={<RefreshCw size={13} />} onClick={load}>New draft</Button>
+                <Button size="sm" icon={<Copy size={13} />} onClick={copy}>Copy</Button>
+              </span>
+            </div>
+            <Textarea value={msg} onChange={(e) => setMsg(e.target.value)} className="min-h-[150px]" aria-label="Draft message" />
+          </section>
+          <p className="flex items-center gap-1.5 text-[11.5px] text-faint">
+            <Sparkles size={12} />{prep.kind === 'ai' ? `Written by KampPro Assistant from live records in ${(prep.took_ms / 1000).toFixed(1)} s.` : 'Prepared from live records.'} Read it before sending.
+          </p>
+        </div>
+      )}
+    </Drawer>
+  );
+}
+
 export function MentorOverview() {
-  const nav = useNavigate();
+  const { me } = useAuth();
+  const p = useApi<Priorities>('/assistant/priorities');
   const d = useApi<RoleDashboard<MentorDashboard['quick_stats'], MentorDashboard['details']>>('/dashboards/me');
+  const [prepFor, setPrepFor] = useState<Priority | null>(null);
   const q = d.data?.quick_stats;
-  const needs = (d.data?.details.mentee_roster || []).filter((m) => m.status && m.status !== 'On Track');
+  const det = d.data?.details;
+  const first = cleanName(me?.full_name || '').replace(/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i, '').split(' ')[0];
   return (
     <div>
-      <PageHeader title={q ? (q.pending_followups_count ? `${cap(say(q.pending_followups_count))} follow-up${q.pending_followups_count === 1 ? '' : 's'} coming up.` : 'No follow-ups due.') : 'Your caseload'}
-        lede={q ? `${q.total_mentees} mentees · ${q.open_interventions} open intervention${q.open_interventions === 1 ? '' : 's'} · ${q.at_risk_count} flagged for support` : undefined}
-        actions={<Link to="/app/interventions"><Button variant="primary">Open interventions</Button></Link>} />
-      <Async state={d} rows={4}>{({ details: det }) => (
-        <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr]">
-          <div className="space-y-6">
-            <Panel title="Upcoming follow-ups" padded={false}>
-              {det.pending_followups?.length ? <ul className="divide-y divide-line">{det.pending_followups.map((f) => (
-                <li key={f.id} className="flex items-center justify-between gap-3 px-4 py-2.5"><div><div className="font-medium">{cleanName(f.student_name)}</div><div className="text-[12px] text-muted">{f.intervention_title || `Case #${f.intervention_id}`}</div></div><span className="text-[13px] tnum">{fmtDate(f.scheduled_date)}</span></li>
-              ))}</ul> : <div className="px-4"><EmptyState title="Nothing scheduled" /></div>}
-            </Panel>
-            <Panel title="Active interventions" padded={false}>
-              {det.active_interventions?.length ? <ul className="divide-y divide-line">{det.active_interventions.map((i) => (
-                <li key={i.id} className="px-4 py-2.5"><div className="flex items-center justify-between gap-2"><span className="font-medium">{i.title}</span><StatusBadge status={i.status} /></div><div className="text-[12px] text-muted">{cleanName(i.student_name)} · updated {fmtDate(i.updated_at)}</div></li>
-              ))}</ul> : <div className="px-4"><EmptyState title="No active interventions" /></div>}
-            </Panel>
+      <section className="relative mb-6 overflow-hidden rounded-2xl p-6 text-white shadow-lift sm:p-8" style={{ background: 'linear-gradient(120deg, #0F5A54 0%, #127A71 55%, #1B8C80 100%)' }}>
+        <span aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full" style={{ background: 'radial-gradient(circle, rgba(240,138,112,0.5), rgba(240,138,112,0) 70%)' }} />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-[12.5px] font-medium uppercase tracking-[0.12em] text-white/70">{hello()}, {first}</p>
+            <p className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[#F7B7A6]"><Sparkles size={13} />Your AI brief</p>
+            <h1 className="mt-1 text-[22px] font-semibold leading-snug text-white sm:text-[24px]">{p.data ? p.data.brief : 'Reading your mentees’ records…'}</h1>
           </div>
-          <Panel title="Mentees" description={needs.length ? `${needs.length} flagged for support appear first` : undefined} padded={false}>
-            <DataTable rows={[...needs, ...(det.mentee_roster || []).filter((m) => !needs.includes(m))]} onRowClick={(m) => nav(`/app/students/${m.id}`)}
-              empty={<EmptyState title="No mentees assigned yet" />} columns={[
-                { key: 'n', header: 'Student', render: (m) => <div><div className="font-medium">{cleanName(m.name)}</div><div className="text-[12px] text-muted">{m.usn} · Sem {m.semester}</div></div> },
-                { key: 'c', header: 'CGPA', align: 'right', render: (m) => num(m.cgpa, 2) },
-                { key: 'a', header: 'Attendance', align: 'right', render: (m) => pct(m.attendance) },
-                { key: 's', header: 'Status', render: (m) => <Badge tone={m.status === 'On Track' ? 'ok' : 'bronze'} dot>{m.status}</Badge> },
-              ]} />
+          <Link to="/app/assistant"><Button className="bg-[#F08A70] text-white hover:bg-[#E77A5F]" icon={<Sparkles size={15} />}>Ask KampPro Assistant</Button></Link>
+        </div>
+      </section>
+
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiCard to="/app/students" icon={<Users size={18} />} label="Mentees" value={q?.total_mentees ?? p.data?.total ?? '…'} hint="Assigned to you" />
+        <KpiCard to="/app/alerts" tone="coral" icon={<FlagTriangleRight size={18} />} label="Need you" value={p.data?.need_support ?? '…'} hint="Ranked below by urgency" />
+        <KpiCard to="/app/interventions" tone="plum" icon={<HeartHandshake size={18} />} label="Open support cases" value={q?.open_interventions ?? '…'} hint="Cases you’re running" />
+        <KpiCard to="/app/interventions" tone="blue" icon={<CalendarCheck size={18} />} label="Follow-ups due" value={q?.pending_followups_count ?? '…'} hint="Scheduled check-ins" />
+      </div>
+
+      <div className="mb-6"><AttendanceWatch /></div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
+        <Panel title={<span className="flex items-center gap-2">Today’s priorities <Badge tone="olive" className="bg-violet-soft text-violet"><Sparkles size={11} />AI-ranked</Badge></span>}
+          description="Who needs you most, why, and one suggested next step. Updated from live records every time you open this page." padded={false}>
+          <Async state={p}>{(x) => x.items.length ? (
+            <ul className="divide-y divide-line">{x.items.map((it) => (
+              <li key={it.student_id} className="relative px-5 py-4">
+                <span className={cx('absolute inset-y-3 left-0 w-1 rounded-r', LEVEL[it.level].bar)} aria-hidden />
+                <div className="flex flex-wrap items-start gap-3">
+                  <Avatar name={it.name} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to={`/app/students/${it.student_id}`} className="font-semibold text-ink hover:text-forest">{it.name}</Link>
+                      <span className={cx('rounded-full px-2 py-[1px] text-[11.5px] font-semibold', LEVEL[it.level].cls)}>{LEVEL[it.level].label}</span>
+                    </div>
+                    <div className="text-[12.5px] text-muted">{it.why}</div>
+                    <div className="mt-2 flex gap-2 rounded-lg bg-violet-soft/50 px-3 py-2 text-[13px] text-ink">
+                      <Sparkles size={14} className="mt-0.5 shrink-0 text-violet" /><span>{it.suggestion}</span>
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      <Button size="sm" variant="primary" icon={<Sparkles size={13} />} onClick={() => setPrepFor(it)}>Prepare for meeting</Button>
+                      {it.case
+                        ? <Link to="/app/interventions"><Button size="sm" icon={<HeartHandshake size={13} />}>Open case</Button></Link>
+                        : <Link to={`/app/alerts`}><Button size="sm" icon={<FlagTriangleRight size={13} />}>Review alerts</Button></Link>}
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))}</ul>
+          ) : <div className="px-5"><EmptyState title="Everyone is on track">No mentee needs you right now. Nice work.</EmptyState></div>}</Async>
+        </Panel>
+
+        <div className="space-y-6">
+          <Panel title="Upcoming follow-ups" padded={false}>
+            {det?.pending_followups?.length ? <ul className="divide-y divide-line">{det.pending_followups.slice(0, 6).map((f) => (
+              <li key={f.id} className="flex items-center gap-3 px-5 py-2.5">
+                <span className="w-10 shrink-0 text-center leading-tight"><span className="block text-[10.5px] font-semibold uppercase text-bronze">{fmtDate(f.scheduled_date).split(' ')[1] || ''}</span><span className="block text-[16px] font-semibold text-ink tnum">{fmtDate(f.scheduled_date).split(' ')[0]}</span></span>
+                <span className="min-w-0"><span className="block truncate font-medium text-ink">{cleanName(f.student_name)}</span><span className="block truncate text-[12px] text-muted">{f.intervention_title || `Case #${f.intervention_id}`}</span></span>
+              </li>
+            ))}</ul> : <div className="px-5"><EmptyState title="Nothing scheduled">Schedule a follow-up from any support case.</EmptyState></div>}
+          </Panel>
+          <Panel title="All mentees" description="Lowest attendance first" padded={false}
+            actions={<Link to="/app/students"><Button size="sm" variant="ghost" icon={<ArrowRight size={14} />}>See all</Button></Link>}>
+            <ul className="divide-y divide-line">{[...(det?.mentee_roster || [])].sort((a, b) => a.attendance - b.attendance).slice(0, 8).map((m) => (
+              <li key={m.id}>
+                <Link to={`/app/students/${m.id}`} className="flex items-center gap-3 px-5 py-2.5 hover:bg-sunken/60">
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-medium text-ink">{cleanName(m.name)}</span><span className="text-[12px] text-muted">Sem {m.semester} · CGPA {num(m.cgpa, 2)}</span></span>
+                  <span className={cx('text-[13px] font-semibold tnum', m.attendance < (me?.university?.academic_structure?.minimum_attendance_percent ?? 75) ? 'text-bronze' : 'text-ink')}>{pct(m.attendance)}</span>
+                </Link>
+              </li>
+            ))}</ul>
           </Panel>
         </div>
-      )}</Async>
+      </div>
+
+      {prepFor && <PrepDrawer student={prepFor} onClose={() => setPrepFor(null)} />}
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ administrator */
+const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+
+/** A big clickable number that leads to the list behind it. */
+function KpiCard({ to, label, value, hint, tone = 'teal', icon }: { to: string; label: string; value: ReactNode; hint: ReactNode; tone?: 'teal' | 'coral' | 'plum' | 'blue'; icon: ReactNode }) {
+  const toneCls = { teal: 'bg-forest-soft text-forest', coral: 'bg-bronze-soft text-bronze', plum: 'bg-violet-soft text-violet', blue: 'bg-info-soft text-info' }[tone];
+  return (
+    <Link to={to} className="group flex flex-col rounded-xl border border-line bg-surface p-4 shadow-card transition hover:-translate-y-0.5 hover:border-forest/40 hover:shadow-lift">
+      <span className="flex items-center justify-between">
+        <span className={cx('flex h-9 w-9 items-center justify-center rounded-lg', toneCls)}>{icon}</span>
+        <ArrowRight size={16} className="text-faint transition group-hover:translate-x-0.5 group-hover:text-forest" />
+      </span>
+      <span className={cx('mt-3 text-[28px] font-semibold leading-none tnum', tone === 'coral' ? 'text-bronze' : 'text-ink')}>{value}</span>
+      <span className="mt-2 text-[13.5px] font-semibold text-ink">{label}</span>
+      <span className="text-[12.5px] text-muted">{hint}</span>
+    </Link>
+  );
+}
+
 export function AdminOverview() {
   const { me, hasModule } = useAuth();
+  const riskOn = hasModule('risk_identification');
   const a = useApi<AdminAnalytics>('/students/analytics/admin');
-  const risk = useApi<RiskStatistics>(hasModule('risk_identification') ? '/risk/statistics' : null);
-  const dash = useApi<RoleDashboard<AdminDashboard['quick_stats'], AdminDashboard['details']>>('/dashboards/me');
-  const s = a.data?.institutional_stats;
+  const risk = useApi<RiskStatistics>(riskOn ? '/risk/statistics' : null);
+  const urgent = useApi<RiskAlertList>(riskOn ? '/risk/alerts' : null, { status: 'ACTIVE', severity: 'CRITICAL', limit: 6 });
+  const depts = useApi<DepartmentSummary[]>('/tenant/departments');
+  const dash = useApi<RoleDashboard<AdminDashboard['quick_stats'], AdminDashboard['details']>>(hasModule('interventions') ? '/dashboards/me' : null);
+  const minAtt = me?.university?.academic_structure?.minimum_attendance_percent ?? 75;
+  const firstName = cleanName(me?.full_name || '').replace(/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i, '').split(' ')[0];
+  const deptId = (code: string) => depts.data?.find((d) => d.code === code)?.id;
+  const iv = dash.data?.quick_stats?.intervention_stats;
+  const openCases = iv ? iv.in_progress + iv.assigned + iv.open : null;
+
   return (
     <div>
-      <PageHeader meta={me?.university?.name} title={s ? `${s.total_students} students in ${say(s.total_departments)} departments.` : 'Institution overview'}
-        lede={risk.data ? `${risk.data.total_students_at_risk} students currently have open early alerts.` : undefined} />
+      <section className="relative mb-6 overflow-hidden rounded-2xl p-6 text-white shadow-lift sm:p-8" style={{ background: 'linear-gradient(120deg, #0F5A54 0%, #127A71 55%, #1B8C80 100%)' }}>
+        <span aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full" style={{ background: 'radial-gradient(circle, rgba(240,138,112,0.5), rgba(240,138,112,0) 70%)' }} />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[12.5px] font-medium uppercase tracking-[0.12em] text-white/70">{me?.university?.name}</p>
+            <h1 className="mt-1 text-[28px] font-semibold leading-tight text-white">{hello()}, {firstName}</h1>
+            <p className="mt-1.5 max-w-xl text-[14px] text-white/80">
+              {risk.data ? (risk.data.total_students_at_risk
+                ? `${risk.data.total_students_at_risk} students need support right now${risk.data.severity_distribution.critical ? `, ${risk.data.severity_distribution.critical} of their alerts are critical` : ''}.`
+                : 'No student has an open alert. Everything is on track.') : 'Here is how your university is doing.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/app/people"><Button className="border-white/30 bg-white/10 text-white hover:bg-white/20" icon={<UserPlus size={15} />}>Invite people</Button></Link>
+            {riskOn && <Link to="/app/alerts"><Button className="bg-[#F08A70] text-white hover:bg-[#E77A5F]" icon={<FlagTriangleRight size={15} />}>Review alerts</Button></Link>}
+          </div>
+        </div>
+      </section>
+
       <Async state={a} rows={4}>{(d) => (
-        <>
-          <StatStrip className="mb-6">
-            <Stat label="Average CGPA" value={num(d.institutional_stats.campus_average_cgpa, 2)} />
-            <Stat label="Average attendance" value={pct(d.institutional_stats.campus_average_attendance, 1)} />
-            <Stat label="Active students" value={d.institutional_stats.active_students} />
-            <Stat label="Faculty" value={d.institutional_stats.total_faculty} />
-            {risk.data && <Stat label="Open alerts" value={risk.data.total_active_alerts} tone={risk.data.total_active_alerts ? 'attention' : undefined} />}
-          </StatStrip>
-          <Panel title="Departments" padded={false} className="mb-6">
-            <DataTable rows={d.department_wise_stats} rowKey={(r) => r.department_code} columns={[
-              { key: 'n', header: 'Department', sort: (r) => r.department_name, render: (r) => <div><div className="font-medium">{r.department_name}</div><div className="text-[12px] text-muted">{r.hod_name ? `HOD ${r.hod_name}` : r.department_code}</div></div> },
-              { key: 's', header: 'Students', align: 'right', sort: (r) => r.total_students, render: (r) => r.total_students },
-              { key: 'c', header: 'Avg CGPA', align: 'right', sort: (r) => r.average_cgpa, render: (r) => num(r.average_cgpa, 2) },
-              { key: 'a', header: 'Avg attendance', align: 'right', sort: (r) => r.average_attendance, render: (r) => pct(r.average_attendance, 1) },
-              { key: 'r', header: 'With open alerts', align: 'right', sort: (r) => r.at_risk_count, render: (r) => <span className={r.at_risk_count ? 'font-medium text-bronze' : ''}>{r.at_risk_count}</span> },
-            ]} />
-          </Panel>
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Panel title="Attendance">
-              <Distribution rows={[{ label: '85% and above', value: d.attendance_distribution.above_85 }, { label: '75–85%', value: d.attendance_distribution.between_75_85 }, { label: 'Below 75%', value: d.attendance_distribution.below_75_at_risk, attention: true }]} />
-            </Panel>
-            <Panel title="CGPA">
-              <Distribution rows={[{ label: '9 and above', value: d.cgpa_distribution.tier_1_above_9 }, { label: '8–9', value: d.cgpa_distribution.tier_2_8_to_9 }, { label: '7–8', value: d.cgpa_distribution.tier_3_7_to_8 }, { label: '6–7', value: d.cgpa_distribution.tier_4_6_to_7 }, { label: 'Below 6', value: d.cgpa_distribution.below_6_at_risk, attention: true }]} />
-            </Panel>
-            <Panel title={`Students by ${(me?.university?.academic_structure?.term_label || 'semester').toLowerCase()}`}>
-              <ChartContainer height={150}><ColumnChart data={d.semester_wise_performance.map((x) => ({ ...x, label: `${x.semester.charAt(0)}${x.semester_number}` }))} x="label" y="student_count" name="Students" /></ChartContainer>
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <KpiCard to="/app/students" icon={<GraduationCap size={18} />} label="Students" value={d.institutional_stats.active_students}
+              hint={`${d.institutional_stats.total_departments} departments · ${d.institutional_stats.total_faculty} faculty`} />
+            {riskOn && <KpiCard to="/app/alerts" tone="coral" icon={<FlagTriangleRight size={18} />} label="Need support" value={risk.data?.total_students_at_risk ?? '…'}
+              hint={risk.data ? `${risk.data.total_active_alerts} open alerts` : 'Loading'} />}
+            <KpiCard to="/app/students" tone="blue" icon={<CalendarCheck size={18} />} label="Average attendance" value={pct(d.institutional_stats.campus_average_attendance, 1)}
+              hint={`${d.attendance_distribution.below_75_at_risk} below the ${minAtt}% rule`} />
+            {openCases !== null
+              ? <KpiCard to="/app/interventions" tone="plum" icon={<HeartHandshake size={18} />} label="Open support cases" value={openCases} hint={`${iv?.resolved ?? 0} resolved so far`} />
+              : <KpiCard to="/app/students" tone="plum" icon={<Award size={18} />} label="Average CGPA" value={num(d.institutional_stats.campus_average_cgpa, 2)} hint="Across all students" />}
+          </div>
+
+          <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr]">
+            {riskOn ? (
+              <Panel title="Needs attention now" description="Critical alerts, newest first. Click a student to see why and act." padded={false}
+                actions={<Link to="/app/alerts?severity=CRITICAL"><Button size="sm" variant="ghost" icon={<ArrowRight size={14} />}>All critical</Button></Link>}>
+                <Async state={urgent}>{(l) => l.items.length ? (
+                  <ul className="divide-y divide-line">{l.items.map((x) => (
+                    <li key={x.id}>
+                      <Link to={`/app/students/${x.student_id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-sunken/60">
+                        <Avatar name={cleanName(x.student_name)} size={34} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold text-ink">{cleanName(x.student_name)}</span>
+                          <span className="block truncate text-[12px] text-muted">{x.rule_name}{x.observed_display ? ` · ${x.observed_display}` : ''}</span>
+                        </span>
+                        <span className="hidden text-right text-[12px] text-muted sm:block">{x.student_department}<br />Sem {x.student_semester}</span>
+                        <StatusBadge status={x.severity} />
+                      </Link>
+                    </li>
+                  ))}</ul>
+                ) : <div className="px-5"><EmptyState title="No critical alerts">Nothing urgent. Lower-priority alerts are under Alerts &amp; support.</EmptyState></div>}</Async>
+              </Panel>
+            ) : null}
+            <Panel title="At a glance" padded={false}>
+              <div className="space-y-5 p-5">
+                <div><h3 className="mb-2 text-[12.5px] font-semibold text-muted">Attendance</h3>
+                  <Distribution rows={[{ label: '85% and above', value: d.attendance_distribution.above_85 }, { label: `${minAtt}–85%`, value: d.attendance_distribution.between_75_85 }, { label: `Below ${minAtt}%`, value: d.attendance_distribution.below_75_at_risk, attention: true }]} /></div>
+                <div><h3 className="mb-2 text-[12.5px] font-semibold text-muted">CGPA</h3>
+                  <Distribution rows={[{ label: '8 and above', value: d.cgpa_distribution.tier_1_above_9 + d.cgpa_distribution.tier_2_8_to_9 }, { label: '6–8', value: d.cgpa_distribution.tier_3_7_to_8 + d.cgpa_distribution.tier_4_6_to_7 }, { label: 'Below 6', value: d.cgpa_distribution.below_6_at_risk, attention: true }]} /></div>
+              </div>
             </Panel>
           </div>
-          {dash.data?.quick_stats?.intervention_stats && (
-            <Panel title="Support activity" className="mt-6">
-              <StatStrip className="border-0 py-0">
-                <Stat label="Interventions" value={dash.data.quick_stats.intervention_stats.total} />
-                <Stat label="In progress" value={dash.data.quick_stats.intervention_stats.in_progress + dash.data.quick_stats.intervention_stats.assigned} />
-                <Stat label="Resolved" value={dash.data.quick_stats.intervention_stats.resolved} tone="good" />
-                <Stat label="Recommendations issued" value={dash.data.quick_stats.recommendation_stats.total} />
-                <Stat label="Recommendations completed" value={dash.data.quick_stats.recommendation_stats.completed} />
-              </StatStrip>
-            </Panel>
-          )}
-        </>
+
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-[15px] font-semibold text-ink">Departments</h2>
+              <Link to="/app/structure"><Button size="sm" variant="ghost" icon={<ArrowRight size={14} />}>Manage</Button></Link>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {d.department_wise_stats.map((r) => {
+                const id = deptId(r.department_code);
+                return (
+                  <Link key={r.department_code} to={id ? `/app/students?department_id=${id}` : '/app/students'}
+                    className="group flex flex-col rounded-xl border border-line bg-surface p-4 shadow-card transition hover:-translate-y-0.5 hover:border-forest/40 hover:shadow-lift">
+                    <span className="block min-h-[40px] text-[14px] font-semibold leading-snug text-ink group-hover:text-forest">{r.department_name}</span>
+                    <span className="mt-0.5 block truncate text-[12px] text-muted">{r.hod_name ? `HOD ${r.hod_name}` : r.department_code}</span>
+                    <span className="mt-2">{r.at_risk_count > 0 ? <Badge tone="bronze">{r.at_risk_count} need support</Badge> : <Badge tone="ok">All on track</Badge>}</span>
+                    <span className="mt-4 grid grid-cols-3 gap-2 text-center">
+                      <span><span className="block text-[18px] font-semibold text-ink tnum">{r.total_students}</span><span className="text-[11.5px] text-muted">Students</span></span>
+                      <span><span className="block text-[18px] font-semibold text-ink tnum">{num(r.average_cgpa, 1)}</span><span className="text-[11.5px] text-muted">CGPA</span></span>
+                      <span><span className={cx('block text-[18px] font-semibold tnum', r.average_attendance < minAtt ? 'text-bronze' : 'text-ink')}>{Math.round(r.average_attendance)}%</span><span className="text-[11.5px] text-muted">Attend.</span></span>
+                    </span>
+                    <Meter value={r.average_attendance} threshold={minAtt} className="mt-3" label={`${r.department_name} attendance`} />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       )}</Async>
     </div>
   );
@@ -178,7 +370,7 @@ export function PlacementOverview() {
   return (
     <div>
       <PageHeader title={q ? `${q.eligible_count} of ${q.total_students} students meet placement eligibility.` : 'Placement overview'}
-        lede={q ? `${q.opportunities_count} ${q.opportunities_count === 1 ? 'opportunity' : 'opportunities'} · ${q.placed_count} placed so far` : undefined}
+        lede={q ? `${q.opportunities_count} open opportunities · ${q.placed_count} placed so far` : undefined}
         actions={<Link to="/app/opportunities"><Button variant="primary">Manage opportunities</Button></Link>} />
       <Async state={d} rows={4}>{(x) => (
         <>
@@ -287,7 +479,7 @@ export function OpportunitiesPage() {
   };
   return (
     <div>
-      <PageHeader title="Opportunities" lede="Placement drives and internships with clear eligibility. Students see every open opportunity; those they do not qualify for are marked “Not eligible”."
+      <PageHeader title="Opportunities" lede="Placement drives and internships with clear eligibility. Students only see those they qualify for."
         actions={me?.role === 'placement_officer' && <Button variant="primary" icon={<Plus size={14} />} onClick={() => setOpen(true)}>New opportunity</Button>} />
       <Panel padded={false}>
         <Async state={opps}>{(list) => (

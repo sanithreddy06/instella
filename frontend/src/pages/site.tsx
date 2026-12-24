@@ -17,7 +17,7 @@ import type { LegalDocType, LegalDocument, LegalDocumentSummary } from '../types
 
 /* ------------------------------------------------------------------ shared layout */
 function useTitle(title: string) {
-  useEffect(() => { const prev = document.title; document.title = `${title} — ACEDRA`; return () => { document.title = prev; }; }, [title]);
+  useEffect(() => { const prev = document.title; document.title = `${title} — KampPro`; return () => { document.title = prev; }; }, [title]);
 }
 
 function Breadcrumbs({ trail }: { trail: [string, string?][] }) {
@@ -74,27 +74,27 @@ const configured = (v: string | null, what: string) => v ?? <Placeholder>{PLACEH
 /* ------------------------------------------------------------------ about */
 export function AboutPage() {
   return (
-    <InfoPage title="About ACEDRA" trail={[['About']]}
-      lede="ACEDRA is software that helps a university notice which students need support, understand why, and follow that support through to an outcome.">
-      <Section title="What ACEDRA does">
+    <InfoPage title="About KampPro" trail={[['About']]}
+      lede="KampPro is software that helps a university notice which students need support, understand why, and follow that support through to an outcome.">
+      <Section title="What KampPro does">
         <p>Universities already hold the information that shows when a student is starting to struggle: attendance, internal assessments, examination results, backlogs and mentoring notes. It is usually spread across spreadsheets and systems, and reviewed too late.</p>
-        <p>ACEDRA brings those records into one workspace for each institution, applies the institution’s own early-warning rules, and gives faculty and mentors a clear list of who may need attention — with the evidence behind every alert.</p>
+        <p>KampPro brings those records into one workspace for each institution, applies the institution’s own early-warning rules, and gives faculty and mentors a clear list of who may need attention — with the evidence behind every alert.</p>
       </Section>
       <Section title="Principles we build to">
         <Bullets items={[
-          <><strong>Explainable, not predictive.</strong> Alerts and readiness indicators come from rules and calculations an institution can read and change. ACEDRA does not claim to use predictive models it does not use.</>,
+          <><strong>Explainable, not predictive.</strong> Alerts and readiness indicators come from rules and calculations an institution can read and change. KampPro does not claim to use predictive models it does not use.</>,
           <><strong>Support, not sanction.</strong> Alerts are prompts for a supportive conversation. They are not designed for automatic penalties or consequential decisions.</>,
           <><strong>Each institution’s data stays separate.</strong> Every record belongs to one university, and access across institutions is blocked in the data layer and covered by automated tests.</>,
-          <><strong>Least privilege.</strong> Students see only their own records; faculty see the sections they teach; mentors see their mentees. ACEDRA team members configure workspaces but do not browse student records.</>,
+          <><strong>Least privilege.</strong> Students see only their own records; faculty see the sections they teach; mentors see their mentees. KampPro team members configure workspaces but do not browse student records.</>,
         ]} />
       </Section>
       <Section title="How institutions work with us">
-        <p>ACEDRA is offered to universities and colleges, not to individuals. An institution starts with an <Link to="/enquire" className="link">enquiry</Link>; an ACEDRA team member then meets its academic office, agrees scope in a service agreement and configures the workspace with the institution’s first administrator.</p>
+        <p>KampPro is offered to universities and colleges, not to individuals. An institution starts with an <Link to="/enquire" className="link">enquiry</Link>; a KampPro team member then meets its academic office, agrees scope in a service agreement and configures the workspace with the institution’s first administrator.</p>
         <p>We do not list customers, partners or certifications on this website. If you need references or details of our security arrangements for a procurement process, ask us through the <Link to="/contact" className="link">contact form</Link>.</p>
       </Section>
-      <Section title="Who operates ACEDRA">
-        <p>ACEDRA is operated by {configured(SITE.operator, 'registered name of the operating entity')}.</p>
-        <p>Registered address: {configured(SITE.address, 'registered office address')}{SITE.demoContact && ' (demonstration placeholder)'}.</p>
+      <Section title="Who operates KampPro">
+        <p>KampPro is operated by {configured(SITE.operator, 'registered name of the operating entity')}.</p>
+        <p>Registered address: {configured(SITE.address, 'registered office address')}.</p>
       </Section>
     </InfoPage>
   );
@@ -112,7 +112,7 @@ const MODULE_DETAIL: Record<string, string[]> = {
 
 export function SolutionsPage() {
   return (
-    <InfoPage title="The ACEDRA platform" trail={[['Platform']]}
+    <InfoPage title="The KampPro platform" trail={[['Platform']]}
       lede="Six capabilities that share one set of records. Each institution chooses which to enable, and configures them to its own rules and academic structure.">
       <div className="grid gap-x-10 gap-y-2 md:grid-cols-2">
         {Object.entries(MODULES).map(([key, m]) => (
@@ -146,11 +146,11 @@ export function SolutionsPage() {
 /* ------------------------------------------------------------------ FAQ */
 const FAQS: [string, ReactNode][] = [
   ['Can I sign up as a student or faculty member?', 'No. There is no public registration. Your university creates your account and sends you an invitation to your institutional email address.'],
-  ['How does a university start using ACEDRA?', <>Submit an <Link to="/enquire" className="link">institutional enquiry</Link>. An ACEDRA team member reviews it, contacts your institution, and once a service agreement is in place sets up your workspace and invites your first administrator.</>],
-  ['Can ACEDRA staff see our student records?', 'Not by default. ACEDRA team members can configure your workspace (structure, modules, branding) but cannot open student records. If support needs that access, your institution must approve a specific, time-limited grant, and each access is written to the audit log.'],
-  ['Does ACEDRA predict which students will fail?', 'No. Alerts come from rules your institution configures, such as attendance or CGPA thresholds, and each alert shows the evidence. They indicate who may benefit from support, not a prediction about outcomes.'],
+  ['How does a university start using KampPro?', <>Submit an <Link to="/enquire" className="link">institutional enquiry</Link>. A KampPro team member reviews it, contacts your institution, and once a service agreement is in place sets up your workspace and invites your first administrator.</>],
+  ['Can KampPro staff see our student records?', 'Not by default. KampPro team members can configure your workspace (structure, modules, branding) but cannot open student records. If support needs that access, your institution must approve a specific, time-limited grant, and each access is written to the audit log.'],
+  ['Does KampPro predict which students will fail?', 'No. Alerts come from rules your institution configures, such as attendance or CGPA thresholds, and each alert shows the evidence. They indicate who may benefit from support, not a prediction about outcomes.'],
   ['Does the AI assistant send our data to an AI company?', 'Only if your deployment enables a language-model provider. By default none is configured and the assistant returns passages from your approved documents. If a provider is enabled, the Privacy Policy explains what is sent.'],
-  ['Does ACEDRA create email accounts for our staff or students?', 'No. ACEDRA invites people on your existing institutional email domains. Requests for help with email accounts are handled separately under your agreement.'],
+  ['Does KampPro create email accounts for our staff or students?', 'No. KampPro invites people on your existing institutional email domains. Requests for help with email accounts are handled separately under your agreement.'],
   ['Where is our data stored?', 'This depends on the hosting arrangements agreed for your deployment and is set out in your service agreement. We do not claim on this website that data is stored only in India.'],
   ['Which cookies does the website use?', <>None. The application uses browser storage to keep you signed in and, if you allow it, to remember your appearance setting. See the <Link to="/legal/cookies" className="link">Cookie policy</Link>.</>],
   ['How do I report a security issue?', <>See <Link to="/security" className="link">Security</Link> for how to report a vulnerability.</>],
@@ -158,7 +158,7 @@ const FAQS: [string, ReactNode][] = [
 
 export function FaqPage() {
   return (
-    <InfoPage title="Frequently asked questions" trail={[['FAQ']]} lede="Answers about how ACEDRA works for institutions and the people in them.">
+    <InfoPage title="Frequently asked questions" trail={[['FAQ']]} lede="Answers about how KampPro works for institutions and the people in them.">
       <div className="divide-y divide-line border-y border-line">
         {FAQS.map(([q, a]) => (
           <details key={q} className="group py-4">
@@ -178,7 +178,7 @@ export function FaqPage() {
 export function SecurityPage() {
   return (
     <InfoPage title="Security information" trail={[['Security']]}
-      lede="How the ACEDRA software protects accounts and keeps each institution’s data separate. Hosting-specific measures depend on each deployment and are confirmed in the service agreement.">
+      lede="How the KampPro software protects accounts and keeps each institution’s data separate. Hosting-specific measures depend on each deployment and are confirmed in the service agreement.">
       <Section title="Accounts and sign-in">
         <Bullets items={[
           'Invitation-only accounts on email domains the institution has approved.',
@@ -195,8 +195,8 @@ export function SecurityPage() {
           'Automated tests cover access across institutions and between roles.',
         ]} />
       </Section>
-      <Section title="ACEDRA team access">
-        <p>Configuration permissions are separate from student-data permissions. ACEDRA employees can configure the workspaces assigned to them but cannot read student records unless the institution approves a time-limited access grant. Grants and every access under them are recorded in the institution’s audit log.</p>
+      <Section title="KampPro team access">
+        <p>Configuration permissions are separate from student-data permissions. KampPro employees can configure the workspaces assigned to them but cannot read student records unless the institution approves a time-limited access grant. Grants and every access under them are recorded in the institution’s audit log.</p>
       </Section>
       <Section title="Application safeguards">
         <Bullets items={[
@@ -221,9 +221,9 @@ export function SecurityPage() {
 export function AccessibilityPage() {
   return (
     <InfoPage title="Accessibility statement" trail={[['Accessibility']]}
-      lede="We want everyone who uses ACEDRA, including people who use assistive technology, to be able to do their work. This statement describes what we have done, what we have checked and what we know is not yet good enough.">
+      lede="We want everyone who uses KampPro, including people who use assistive technology, to be able to do their work. This statement describes what we have done, what we have checked and what we know is not yet good enough.">
       <Section title="Our approach">
-        <p>We design ACEDRA with the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA as our reference. We have <strong>not</strong> completed a formal audit, and we do not claim full conformance.</p>
+        <p>We design KampPro with the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA as our reference. We have <strong>not</strong> completed a formal audit, and we do not claim full conformance.</p>
         <Bullets items={[
           'Semantic HTML: headings, landmarks (header, navigation, main, footer), lists, tables and form labels.',
           'Every form field has a visible label; errors are shown as text, not by colour alone.',
@@ -291,8 +291,8 @@ export function ContactPage() {
   };
 
   return (
-    <InfoPage title="Contact ACEDRA" trail={[['Contact']]}
-      lede="For questions from universities and colleges. If you want to bring ACEDRA to your institution, the institutional enquiry form collects the details we need to start."
+    <InfoPage title="Contact KampPro" trail={[['Contact']]}
+      lede="For questions from universities and colleges. If you want to bring KampPro to your institution, the institutional enquiry form collects the details we need to start."
       aside={
         <div className="space-y-5 text-[13.5px]">
           <div className="rounded-lg border border-line bg-surface p-4">
@@ -303,12 +303,10 @@ export function ContactPage() {
           <div className="rounded-lg border border-line p-4">
             <h2 className="text-[13px] font-semibold">Other ways to reach us</h2>
             <dl className="mt-2 space-y-2 text-muted">
-              <div><dt className="text-[12px] text-faint">Email</dt><dd>{SITE.supportEmail ? <a className="link" href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a> : configured(null, 'support email')}</dd></div>
-              <div><dt className="text-[12px] text-faint">Phone</dt><dd>{SITE.phone ? <a className="link" href={`tel:${SITE.phone.replace(/[^\d+]/g, '')}`}>{SITE.phone}</a> : configured(null, 'phone number')}</dd></div>
+              <div><dt className="text-[12px] text-faint">Email</dt><dd>{configured(SITE.supportEmail, 'support email')}</dd></div>
+              <div><dt className="text-[12px] text-faint">Phone</dt><dd>{configured(SITE.phone, 'phone number')}</dd></div>
               <div><dt className="text-[12px] text-faint">Address</dt><dd>{configured(SITE.address, 'office address')}</dd></div>
-              <div><dt className="text-[12px] text-faint">Website</dt><dd>{SITE.website ? <a className="link" href={SITE.website} target="_blank" rel="noopener noreferrer">{SITE.website.replace(/^https?:\/\//, '')}</a> : configured(null, 'website')}</dd></div>
             </dl>
-            {SITE.demoContact && <p className="mt-3 text-[12px] text-faint">Demonstration placeholders, not genuine contact details.</p>}
           </div>
           <p className="text-[12.5px] text-muted">Students and staff: for help with your account, contact your university’s administrator first.</p>
         </div>
@@ -316,7 +314,7 @@ export function ContactPage() {
       {sent ? (
         <Notice tone="ok" title="Thank you — your message has been received"
           action={<Button size="sm" onClick={() => setSent(null)}>Send another message</Button>}>
-          We’ve sent an acknowledgement to {sent}. A member of the ACEDRA team will reply to that address.
+          We’ve sent an acknowledgement to {sent}. A member of the KampPro team will reply to that address.
         </Notice>
       ) : (
         <form onSubmit={submit} noValidate className="max-w-xl space-y-4" aria-describedby="contact-privacy">

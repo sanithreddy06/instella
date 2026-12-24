@@ -183,17 +183,13 @@ backend/tests/test_student_intelligence.py .......                       [100%]
 ## 9. Visual Interface Gallery
 
 ### 1. Mode A — Public AI Assistant
-![Public AI Assistant](/Users/sanith/Documents/RIO/RIO Prototype v0.1/documentation/screenshots/24_conversational_ai_public.png)
 *Public chat interface answering official REVA attendance and condonation guidelines with citations.*
 
 ### 2. Mode B — Personal Student Assistant
-![Personal Student Assistant](/Users/sanith/Documents/RIO/RIO Prototype v0.1/documentation/screenshots/25_conversational_ai_personal.png)
 *Authenticated assistant synthesizing student's real CGPA, attendance, backlog status, and Software Developer readiness.*
 
 ### 3. Administrator RAG Document Management
-![RAG Document Management](/Users/sanith/Documents/RIO/RIO Prototype v0.1/documentation/screenshots/26_rag_document_management.png)
 *Knowledge base console with uploaded documents, chunk counts, access permissions, and live vector retrieval tester.*
 
 ### 4. Interactive Citation Excerpt Modal
-![Citation Excerpt Modal](/Users/sanith/Documents/RIO/RIO Prototype v0.1/documentation/screenshots/27_rag_retrieval_citations.png)
 *Grounded citation modal showing verified passage snippet, section heading, page number, and vector relevance score.*

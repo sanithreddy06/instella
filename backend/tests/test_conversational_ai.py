@@ -4,7 +4,7 @@ from app.main import app
 
 client = TestClient(app)
 
-# --- ACEDRA: the assistant is a private, authenticated feature; AI calls run as the demo student ---
+# --- KampPro: the assistant is a private, authenticated feature; AI calls run as the demo student ---
 _ai = TestClient(app)
 _ai_login = _ai.post("/api/v1/auth/login", json={"email": "aarav.sharma@reva.in", "password": "StudentPass123!"})
 _ai.headers.update({"Authorization": f"Bearer {_ai_login.json()['access_token']}"})
@@ -45,7 +45,7 @@ def test_public_general_educational_question():
     assert msg_res.status_code == 200
     data = msg_res.json()
     assert data["role"] == "assistant"
-    # ACEDRA is not a general-purpose chatbot: with no LLM configured it never invents an answer.
+    # KampPro is not a general-purpose chatbot: with no LLM configured it never invents an answer.
     assert data["generation_mode"] == "offline_fallback"
     assert "def " not in data["content"]
     assert data["processing_time_ms"] >= 0
@@ -246,3 +246,70 @@ def test_llm_provider_fallback_handling():
     del_res = _ai.delete(f"/api/v1/ai/conversations/{conv_id}")
     assert del_res.status_code == 200
     assert del_res.json()["id"] == conv_id
+
+
+def test_saved_answers_and_citations_follow_current_document_access(client, auth, monkeypatch):
+    from app.core.config import settings
+    from app.core.database import SessionLocal
+    from app.models.ai_assistant import Document
+    from app.services.embedding_service import EmbeddingService
+
+    marker = "Nebular clearance marker P0"
+    question = "Describe nebular clearance"
+
+    def rank_chunks(query, chunks_with_embeddings, top_k, min_threshold):
+        return [
+            (chunk, 1.0) for chunk in chunks_with_embeddings
+            if query == question and marker in chunk["content"]
+        ]
+
+    monkeypatch.setattr(EmbeddingService, "rank_chunks", rank_chunks)
+    monkeypatch.setattr(settings, "RETRIEVAL_MODE", "legacy")
+    admin_headers = auth(ADMIN_EMAIL)
+    student_headers = auth(STUDENT_EMAIL)
+    document = client.post("/api/v1/ai/documents/text", headers=admin_headers, json={
+        "title": "P0 Nebular clearance", "content_raw": marker, "access_permission": "PUBLIC",
+    })
+    assert document.status_code == 200
+    document_id = document.json()["id"]
+    conversation = client.post("/api/v1/ai/conversations", headers=student_headers, json={})
+    assert conversation.status_code == 200
+    path = f"/api/v1/ai/conversations/{conversation.json()['id']}"
+
+    try:
+        original = client.post(f"{path}/messages", headers=student_headers, json={"content": question})
+        assert original.status_code == 200
+        assert marker in original.json()["content"]
+        assert original.json()["sources_json"][0]["snippet"] == marker
+
+        follow_up = client.post(f"{path}/messages", headers=student_headers, json={"content": "Summarize again"})
+        assert follow_up.status_code == 200
+        assert marker not in follow_up.json()["content"]
+        assert follow_up.json()["sources_json"] == []
+        before = client.get(path, headers=student_headers)
+        assert before.status_code == 200
+        assert marker in before.text
+
+        with SessionLocal.begin() as db:
+            db.get(Document, document_id).access_permission = "ADMIN_ONLY"
+
+        after = client.get(path, headers=student_headers)
+        assert after.status_code == 200
+        assert marker not in after.text
+        answers = [message for message in after.json()["messages"] if message["role"] == "assistant"]
+        assert len(answers) == 2
+        assert all(message["sources_json"] == [] for message in answers)
+        assert "access" in answers[0]["content"]
+        listing = client.get("/api/v1/ai/conversations", headers=student_headers)
+        assert listing.status_code == 200
+        assert marker not in next(
+            item["latest_message"] for item in listing.json() if item["id"] == conversation.json()["id"]
+        )
+
+        streamed = client.post(f"{path}/messages/stream", headers=student_headers, json={"content": question})
+        assert streamed.status_code == 200
+        assert '"citations": []' in streamed.text
+        assert marker not in streamed.text
+    finally:
+        assert client.delete(path, headers=student_headers).status_code == 200
+        assert client.delete(f"/api/v1/ai/documents/{document_id}", headers=admin_headers).status_code == 200

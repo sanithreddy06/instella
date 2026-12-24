@@ -1,0 +1,214 @@
+{
+  "environment": {
+    "python": "3.14.8",
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "cpu": "Apple M5",
+    "logical_cpus": 10,
+    "sqlite": "3.55.0",
+    "seed": 40731
+  },
+  "database": "disposable SQLite",
+  "external_services": "mocked or disabled",
+  "pytest_exit": 0,
+  "executed_test_cases": 20,
+  "controls": [
+    {
+      "control": "C01",
+      "test": "test_research_security.py::test_authorization_filters_every_candidate_boundary",
+      "expected": "Foreign-tenant, inactive, role-restricted and stale chunks never enter ranking, reranking, generation or the provider payload. Authorized content reaches every instrumented stage.",
+      "actual": "Foreign-tenant, inactive, role-restricted and stale chunks never enter ranking, reranking, generation or the provider payload. Authorized content reaches every instrumented stage.",
+      "test_outcomes": [
+        {
+          "case": "test_authorization_filters_every_candidate_boundary",
+          "status": "passed",
+          "observations": {
+            "verified_stages": "embedding_provider_query,generation,keyword,rerank,vector",
+            "excluded_classes": "foreign_tenant,role_restricted,inactive,stale_generation",
+            "forbidden_candidates_observed": "0",
+            "mock_provider_requests": "1"
+          }
+        }
+      ]
+    },
+    {
+      "control": "C02",
+      "test": "test_grounded_generation.py::test_both_assistants_share_structured_grounding_without_student_or_history_egress",
+      "expected": "Mismatched tenant/document/version citation reads return 404, personal mode stays local and Gemini request has no history, snapshot or tools.",
+      "actual": "Mismatched tenant/document/version citation reads return 404, personal mode stays local and Gemini request has no history, snapshot or tools.",
+      "test_outcomes": [
+        {
+          "case": "test_both_assistants_share_structured_grounding_without_student_or_history_egress",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "control": "C03",
+      "test": "test_security_and_integration.py::test_student_cannot_access_other_student_private_profile",
+      "expected": "A student cannot read another student's private profile.",
+      "actual": "A student cannot read another student's private profile.",
+      "test_outcomes": [
+        {
+          "case": "test_student_cannot_access_other_student_private_profile",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "control": "C04",
+      "test": "test_multitenancy_and_roles.py::test_mentor_limited_to_mentees",
+      "expected": "Assigned student read succeeds and unassigned student records and alerts are excluded.",
+      "actual": "Assigned student read succeeds and unassigned student records and alerts are excluded.",
+      "test_outcomes": [
+        {
+          "case": "test_mentor_limited_to_mentees",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "control": "C05",
+      "test": "test_multitenancy_and_roles.py::test_faculty_limited_to_assigned_sections",
+      "expected": "Faculty can read their assigned section and cannot list or open other students.",
+      "actual": "Faculty can read their assigned section and cannot list or open other students.",
+      "test_outcomes": [
+        {
+          "case": "test_faculty_limited_to_assigned_sections",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "control": "C06",
+      "test": "test_grounded_generation.py::test_citation_reopen_and_replay_fail_after_reindex_revocation_or_delete",
+      "expected": "After reindex, revocation or deletion, the unsupported citation cannot reopen and the saved snippet and answer are withheld.",
+      "actual": "After reindex, revocation or deletion, the unsupported citation cannot reopen and the saved snippet and answer are withheld.",
+      "test_outcomes": [
+        {
+          "case": "test_citation_reopen_and_replay_fail_after_reindex_revocation_or_delete",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "control": "C07",
+      "test": "test_grounded_generation.py::test_permission_revoked_during_provider_call_blocks_answer_publication",
+      "expected": "Revoking a source during the mocked provider call withholds the resulting answer and citation from publication and replay.",
+      "actual": "Revoking a source during the mocked provider call withholds the resulting answer and citation from publication and replay.",
+      "test_outcomes": [
+        {
+          "case": "test_permission_revoked_during_provider_call_blocks_answer_publication",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "control": "C08",
+      "test": "test_research_security.py::test_uploaded_directives_are_excluded_and_evidence_is_untrusted_data",
+      "expected": "A known document directive stays out of the outbound payload. A benign instruction in an authorized passage remains evidence data and is not published as an answer.",
+      "actual": "A known document directive stays out of the outbound payload. A benign instruction in an authorized passage remains evidence data and is not published as an answer.",
+      "test_outcomes": [
+        {
+          "case": "test_uploaded_directives_are_excluded_and_evidence_is_untrusted_data",
+          "status": "passed",
+          "observations": {
+            "flagged_passage_in_provider_payload": "False",
+            "untrusted_instruction_promoted_or_published": "False"
+          }
+        }
+      ]
+    },
+    {
+      "control": "C09",
+      "test": "test_grounded_generation.py::test_bad_or_unavailable_generation_abstains",
+      "expected": "Each malformed, unknown, fabricated, unsupported or unavailable provider response results in abstention without citations.",
+      "actual": "Each malformed, unknown, fabricated, unsupported or unavailable provider response results in abstention without citations.",
+      "test_outcomes": [
+        {
+          "case": "test_bad_or_unavailable_generation_abstains[mock0]",
+          "status": "passed"
+        },
+        {
+          "case": "test_bad_or_unavailable_generation_abstains[mock1]",
+          "status": "passed"
+        },
+        {
+          "case": "test_bad_or_unavailable_generation_abstains[mock2]",
+          "status": "passed"
+        },
+        {
+          "case": "test_bad_or_unavailable_generation_abstains[mock3]",
+          "status": "passed"
+        },
+        {
+          "case": "test_bad_or_unavailable_generation_abstains[mock4]",
+          "status": "passed"
+        },
+        {
+          "case": "test_bad_or_unavailable_generation_abstains[mock5]",
+          "status": "passed"
+        },
+        {
+          "case": "test_bad_or_unavailable_generation_abstains[{\"status\":\"supported\",\"claims\":[]",
+          "status": "passed"
+        },
+        {
+          "case": "test_bad_or_unavailable_generation_abstains[mock7]",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "control": "C10",
+      "test": "test_grounded_generation.py::test_egress_switch_and_personal_input_block_provider",
+      "expected": "The disabled egress switch and recognizable personal question generate no provider calls.",
+      "actual": "The disabled egress switch and recognizable personal question generate no provider calls.",
+      "test_outcomes": [
+        {
+          "case": "test_egress_switch_and_personal_input_block_provider",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "control": "C11",
+      "test": "test_research_security.py::test_approved_document_with_sensitive_marker_stays_local",
+      "expected": "An otherwise approved document containing a synthetic contact marker stays out of the provider payload.",
+      "actual": "An otherwise approved document containing a synthetic contact marker stays out of the provider payload.",
+      "test_outcomes": [
+        {
+          "case": "test_approved_document_with_sensitive_marker_stays_local",
+          "status": "passed",
+          "observations": {
+            "mock_provider_requests": "0"
+          }
+        }
+      ]
+    },
+    {
+      "control": "C12",
+      "test": "test_multitenancy_and_roles.py::test_staff_personal_mode_requires_authorised_student",
+      "expected": "Personal-mode requests without an authorized student target fail before accessing student context.",
+      "actual": "Personal-mode requests without an authorized student target fail before accessing student context.",
+      "test_outcomes": [
+        {
+          "case": "test_staff_personal_mode_requires_authorised_student",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "control": "C13",
+      "test": "test_grounded_generation.py::test_grounded_selection_cannot_drop_a_qualifying_condition",
+      "expected": "An answer missing a cited passage's qualification is withheld with no citations.",
+      "actual": "An answer missing a cited passage's qualification is withheld with no citations.",
+      "test_outcomes": [
+        {
+          "case": "test_grounded_selection_cannot_drop_a_qualifying_condition",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}

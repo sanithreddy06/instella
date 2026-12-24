@@ -1,0 +1,87 @@
+{
+  "dataset": "kamp-pro-research-v1",
+  "dataset_sha256": "f3c63f30399a5776701151e0de284c13643f285b0e6d0a2575dd2a03da2bf8a5",
+  "environment": {
+    "python": "3.14.8",
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "cpu": "Apple M5",
+    "logical_cpus": 10,
+    "sqlite": "3.55.0",
+    "seed": 40731
+  },
+  "split": "held_out",
+  "repeats": 3,
+  "scale": {
+    "chunks": 100,
+    "documents": 2,
+    "embedding": "lexical-hash-128/v1",
+    "indexing_ms": 61.91520905122161,
+    "indexing_peak_rss_mib": 127.375,
+    "baseline_peak_rss_mib": 117.453125,
+    "modes": {
+      "legacy": {
+        "retrieval_ms": {
+          "n": 18,
+          "mean": 2.6881920574750335,
+          "p50": 2.617896010633558,
+          "p95": 3.70925001334399,
+          "min": 2.5845409836620092,
+          "max": 3.70925001334399
+        },
+        "returned_counts": {
+          "n": 18,
+          "mean": 5,
+          "p50": 5.0,
+          "p95": 5,
+          "min": 5,
+          "max": 5
+        },
+        "candidate_counts": {
+          "n": 18,
+          "mean": 100,
+          "p50": 100.0,
+          "p95": 100,
+          "min": 100,
+          "max": 100
+        },
+        "attempts": 18,
+        "failure_count": 0,
+        "failure_types": {},
+        "vector_fallbacks": 0,
+        "peak_rss_mib_process_to_date": 128.234375
+      },
+      "hybrid": {
+        "retrieval_ms": {
+          "n": 18,
+          "mean": 2.029050962947723,
+          "p50": 1.9671670161187649,
+          "p95": 2.7977500576525927,
+          "min": 1.9219170790165663,
+          "max": 2.7977500576525927
+        },
+        "returned_counts": {
+          "n": 18,
+          "mean": 5,
+          "p50": 5.0,
+          "p95": 5,
+          "min": 5,
+          "max": 5
+        },
+        "candidate_counts": {
+          "n": 18,
+          "mean": 20,
+          "p50": 20.0,
+          "p95": 20,
+          "min": 20,
+          "max": 20
+        },
+        "attempts": 18,
+        "failure_count": 0,
+        "failure_types": {},
+        "vector_fallbacks": 18,
+        "peak_rss_mib_process_to_date": 128.46875
+      }
+    }
+  }
+}

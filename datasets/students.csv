@@ -1,7 +1,7 @@
 roll_number,usn,full_name,email,department_code,semester,batch_year,section,cgpa,attendance_percentage,placement_status
-CS22B001,1RV22CS001,Alex Mercer,student@smartcampus.edu,CSE,5,2024,A,8.84,92.5,Eligible
-CS22B002,1RV22CS002,Rohan Iyer,rohan.iyer@smartcampus.edu,CSE,5,2024,A,9.15,96.0,Eligible
-CS22B003,1RV22CS003,Priya Nair,priya.nair@smartcampus.edu,CSE,5,2024,A,7.85,88.0,Eligible
-CS22B004,1RV22CS004,Kavita Rao,kavita.rao@smartcampus.edu,CSE,5,2024,A,5.65,68.0,Ineligible
-CS22B005,1RV22CS005,Arjun Mehta,arjun.mehta@smartcampus.edu,CSE,5,2024,A,8.42,91.0,Placed
-CS22B006,1RV22CS006,Sneha Patil,sneha.patil@smartcampus.edu,CSE,5,2024,A,6.20,71.0,Eligible
+DEMO-STUDENTS-001,DEMO-STUDENTS-001,Synthetic Students 1,students-1@example.invalid,CSE,5,2024,A,8.84,92.5,Eligible
+DEMO-STUDENTS-002,DEMO-STUDENTS-002,Synthetic Students 2,students-2@example.invalid,CSE,5,2024,A,9.15,96.0,Eligible
+DEMO-STUDENTS-003,DEMO-STUDENTS-003,Synthetic Students 3,students-3@example.invalid,CSE,5,2024,A,7.85,88.0,Eligible
+DEMO-STUDENTS-004,DEMO-STUDENTS-004,Synthetic Students 4,students-4@example.invalid,CSE,5,2024,A,5.65,68.0,Ineligible
+DEMO-STUDENTS-005,DEMO-STUDENTS-005,Synthetic Students 5,students-5@example.invalid,CSE,5,2024,A,8.42,91.0,Placed
+DEMO-STUDENTS-006,DEMO-STUDENTS-006,Synthetic Students 6,students-6@example.invalid,CSE,5,2024,A,6.20,71.0,Eligible

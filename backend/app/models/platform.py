@@ -1,6 +1,6 @@
 """
-Platform-level (ACEDRA internal) models: university tenants, institutional domains,
-ACEDRA employees and their assignments, auditable student-data access grants,
+Platform-level (KampPro internal) models: university tenants, institutional domains,
+KampPro employees and their assignments, auditable student-data access grants,
 institutional enquiries and onboarding, invitations, auth tokens, the email
 outbox and account-provisioning requests.
 
@@ -90,7 +90,7 @@ class University(Base, TimestampMixin):
     # Student email provisioning: "existing" (university provides) or "rio_assisted" (chargeable add-on)
     student_email_mode = Column(String(30), default="existing", nullable=False)
 
-    # Dedicated ACEDRA employee (explicitly recorded). History lives in employee_assignments.
+    # Dedicated KampPro employee (explicitly recorded). History lives in employee_assignments.
     primary_employee_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL", use_alter=True, name="fk_universities_primary_employee"), nullable=True)
 
     enquiry_id = Column(Integer, ForeignKey("enquiries.id", ondelete="SET NULL", use_alter=True, name="fk_universities_enquiry"), nullable=True)
@@ -117,7 +117,7 @@ class UniversityDomain(Base, TimestampMixin):
 
 
 class EmployeeProfile(Base, TimestampMixin):
-    """ACEDRA internal employee details and permission categories.
+    """KampPro internal employee details and permission categories.
 
     Permission categories (kept deliberately separate):
       * tenant.configure   — configure assigned tenants (branding, domains, modules, structure)
@@ -155,7 +155,7 @@ class EmployeeAssignment(Base, TimestampMixin):
 
 
 class StudentDataAccessGrant(Base, TimestampMixin):
-    """Explicit, time-boxed, auditable permission for an ACEDRA employee to read student data."""
+    """Explicit, time-boxed, auditable permission for a KampPro employee to read student data."""
     __tablename__ = "student_data_access_grants"
 
     id = Column(Integer, primary_key=True)
@@ -325,7 +325,7 @@ class ProvisioningStatus:
 
 
 class AccountProvisioningRequest(Base, TimestampMixin):
-    """Recorded account-provisioning requirement. ACEDRA does not create real mailboxes in this build."""
+    """Recorded account-provisioning requirement. KampPro does not create real mailboxes in this build."""
     __tablename__ = "account_provisioning_requests"
 
     id = Column(Integer, primary_key=True)

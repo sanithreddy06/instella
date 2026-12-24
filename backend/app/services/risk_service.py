@@ -544,14 +544,31 @@ class RiskService:
         """
         metrics = _StudentRiskMetrics.from_student(student)
         results: List[Tuple[RiskAlert, bool]] = []
+        for rule, observation in cls._matching_rules(metrics, rules):
+            results.append(cls._record_alert(db, metrics, rule, observation, evaluation_id, active_alert_map))
+        return results
+
+    @staticmethod
+    def _matching_rules(metrics: "_StudentRiskMetrics", rules: List[RiskRule]):
         for rule in rules:
             observe = _INDICATOR_OBSERVERS.get(rule.indicator_type)
             if observe is None:
                 continue
             observation = observe(metrics, rule)
             if observation.triggered:
-                results.append(cls._record_alert(db, metrics, rule, observation, evaluation_id, active_alert_map))
-        return results
+                yield rule, observation
+
+    @classmethod
+    def preview_rule_matches(cls, student: Student, rules: List[RiskRule]) -> list[dict]:
+        """Evaluate configured rules without saving alerts or dispatching notifications."""
+        if student.status != "Active":
+            return []
+        metrics = _StudentRiskMetrics.from_student(student)
+        return [
+            {"code": rule.code, "indicator": rule.indicator_type, "severity": rule.severity,
+             "observed": observation.display, "threshold": rule.threshold_value, "operator": rule.operator}
+            for rule, observation in cls._matching_rules(metrics, [rule for rule in rules if rule.is_active])
+        ]
 
     @staticmethod
     def _record_alert(

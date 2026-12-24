@@ -50,5 +50,5 @@ export const MODULES: Record<string, { name: string; short: string; summary: str
 
 export const ROLE_LABEL: Record<string, string> = {
   student: 'Student', faculty: 'Faculty', mentor: 'Mentor', admin: 'University administrator',
-  placement_officer: 'Placement officer', platform_admin: 'ACEDRA super administrator', platform_employee: 'ACEDRA employee',
+  placement_officer: 'Placement officer', platform_admin: 'KampPro super administrator', platform_employee: 'KampPro employee',
 };

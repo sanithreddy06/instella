@@ -1,17 +1,34 @@
-"""Document text extraction (PDF, DOCX, TXT/MD), chunking and retrieval vectors."""
+"""Versioned embeddings and ranking for an already authorized corpus."""
 import hashlib
-import logging
 import math
 import re
-from io import BytesIO
+from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Tuple
 
-logger = logging.getLogger(__name__)
+import httpx
+
+from app.core.config import settings
+
+
+@dataclass(frozen=True)
+class EmbeddingProfile:
+    provider: str
+    model: str
+    revision: str
+    dimensions: int
+
+
+class EmbeddingUnavailable(ValueError):
+    pass
+
+
+LEXICAL_PROFILE = EmbeddingProfile("lexical", "lexical-hash-128", "v1", 128)
+BGE_SMALL_MODEL = "BAAI/bge-small-en-v1.5"
 
 
 class EmbeddingService:
     """
-    Text extraction, chunking and retrieval vectors.
+    Lexical vectors and optional versioned provider vectors.
 
     EMBEDDING_PROVIDER=lexical (default): a 128-dimension hashed term-frequency vector (unigrams + bigrams).
         This is LEXICAL retrieval — it matches words, not meaning. It is not a semantic embedding.
@@ -22,196 +39,76 @@ class EmbeddingService:
     DIMENSION = 128
 
     @staticmethod
-    def extract_text(file_bytes: bytes, file_type: str, file_name: str) -> List[Dict[str, Any]]:
-        """
-        Extract text content with page/section metadata from PDF, DOCX, TXT, or MD files.
-        Returns a list of pages/sections: [{"page_number": int, "text": str, "section": str}].
-        """
-        file_ext = file_type.lower().strip().replace(".", "")
-        if not file_ext and "." in file_name:
-            file_ext = file_name.rsplit(".", 1)[1].lower()
-
-        extracted_sections: List[Dict[str, Any]] = []
-
-        if file_ext == "pdf":
-            try:
-                import pypdf
-                reader = pypdf.PdfReader(BytesIO(file_bytes))
-                for page_idx, page in enumerate(reader.pages):
-                    page_text = page.extract_text() or ""
-                    cleaned = page_text.strip()
-                    if cleaned:
-                        extracted_sections.append({
-                            "page_number": page_idx + 1,
-                            "section": f"Page {page_idx + 1}",
-                            "text": cleaned,
-                        })
-            except Exception:  # noqa: BLE001 — parser-specific errors on malformed uploads; falls back to plain text
-                logger.warning("PDF text extraction failed for %s; falling back to plain-text decoding", file_name)
-                text = file_bytes.decode("utf-8", errors="ignore").strip()
-                extracted_sections.append({
-                    "page_number": 1,
-                    "section": "General",
-                    "text": text,
-                })
-
-        elif file_ext in ["docx", "doc"]:
-            try:
-                import docx
-                doc = docx.Document(BytesIO(file_bytes))
-                current_section = "Introduction"
-                current_paragraphs: List[str] = []
-                page_est = 1
-
-                for para in doc.paragraphs:
-                    text = para.text.strip()
-                    if not text:
-                        continue
-                    if para.style.name.startswith("Heading"):
-                        if current_paragraphs:
-                            extracted_sections.append({
-                                "page_number": page_est,
-                                "section": current_section,
-                                "text": "\n".join(current_paragraphs),
-                            })
-                            current_paragraphs = []
-                            page_est += 1
-                        current_section = text
-                    else:
-                        current_paragraphs.append(text)
-
-                if current_paragraphs:
-                    extracted_sections.append({
-                        "page_number": page_est,
-                        "section": current_section,
-                        "text": "\n".join(current_paragraphs),
-                    })
-            except Exception:  # noqa: BLE001 — parser-specific errors on malformed uploads; falls back to plain text
-                logger.warning("DOCX text extraction failed for %s; falling back to plain-text decoding", file_name)
-                text = file_bytes.decode("utf-8", errors="ignore").strip()
-                extracted_sections.append({
-                    "page_number": 1,
-                    "section": "General",
-                    "text": text,
-                })
-
-        else:
-            # Markdown / Plain text
-            text = file_bytes.decode("utf-8", errors="ignore").strip()
-            # Split by markdown headers
-            lines = text.split("\n")
-            current_section = "General"
-            current_chunk: List[str] = []
-            page_est = 1
-
-            for line in lines:
-                if line.startswith("# ") or line.startswith("## ") or line.startswith("### "):
-                    if current_chunk:
-                        extracted_sections.append({
-                            "page_number": page_est,
-                            "section": current_section,
-                            "text": "\n".join(current_chunk),
-                        })
-                        current_chunk = []
-                        page_est += 1
-                    current_section = line.lstrip("#").strip()
-                else:
-                    current_chunk.append(line)
-
-            if current_chunk:
-                extracted_sections.append({
-                    "page_number": page_est,
-                    "section": current_section,
-                    "text": "\n".join(current_chunk),
-                })
-
-        return extracted_sections
-
-    @staticmethod
-    def chunk_text(
-        sections: List[Dict[str, Any]],
-        target_chunk_size: int = 500,
-        overlap: int = 80,
-    ) -> List[Dict[str, Any]]:
-        """
-        Split extracted sections into overlapping chunks preserving section headers and page numbers.
-        """
-        chunks: List[Dict[str, Any]] = []
-        chunk_idx = 0
-
-        for sec in sections:
-            text = sec["text"]
-            section_name = sec.get("section", "Section")
-            page_num = sec.get("page_number", 1)
-
-            # Split text by paragraphs first
-            paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
-            if not paragraphs:
-                paragraphs = [p.strip() for p in text.split("\n") if p.strip()]
-
-            current_buffer = ""
-            for p in paragraphs:
-                if len(current_buffer) + len(p) + 2 <= target_chunk_size:
-                    current_buffer = f"{current_buffer}\n\n{p}".strip()
-                else:
-                    if current_buffer:
-                        chunks.append({
-                            "chunk_index": chunk_idx,
-                            "content": current_buffer,
-                            "section_heading": section_name,
-                            "page_number": page_num,
-                            "token_count": len(current_buffer.split()),
-                        })
-                        chunk_idx += 1
-                        # Retain overlap from end of previous buffer
-                        overlap_text = current_buffer[-overlap:] if len(current_buffer) > overlap else ""
-                        current_buffer = f"{overlap_text}\n\n{p}".strip()
-                    else:
-                        current_buffer = p
-
-            if current_buffer:
-                chunks.append({
-                    "chunk_index": chunk_idx,
-                    "content": current_buffer,
-                    "section_heading": section_name,
-                    "page_number": page_num,
-                    "token_count": len(current_buffer.split()),
-                })
-                chunk_idx += 1
-
-        return chunks
-
-    @staticmethod
-    def provider_label() -> str:
-        from app.core.config import settings
+    def profile() -> EmbeddingProfile:
         if settings.EMBEDDING_PROVIDER == "lexical":
-            return "lexical-hash-128 (keyword retrieval, not semantic)"
-        return f"{settings.EMBEDDING_PROVIDER}:{settings.EMBEDDING_MODEL}"
+            return LEXICAL_PROFILE
+        model = settings.EMBEDDING_MODEL
+        revision = settings.EMBEDDING_MODEL_REVISION
+        dimensions = settings.EMBEDDING_DIMENSIONS
+        if not (model and revision and dimensions and dimensions > 0):
+            raise EmbeddingUnavailable("Configure the embedding model, revision and dimensions.")
+        if model == BGE_SMALL_MODEL and dimensions != 384:
+            raise EmbeddingUnavailable("BGE-small-en-v1.5 requires 384 dimensions.")
+        return EmbeddingProfile(settings.EMBEDDING_PROVIDER, model, revision, dimensions)
 
     @classmethod
-    def generate_embedding(cls, text: str) -> List[float]:
-        from app.core.config import settings
-        if settings.EMBEDDING_PROVIDER != "lexical":
-            return cls._remote_embedding(text)
-        return cls._lexical_vector(text)
+    def provider_label(cls) -> str:
+        try:
+            profile = cls.profile()
+        except EmbeddingUnavailable:
+            return "lexical fallback (embedding configuration incomplete)"
+        if profile == LEXICAL_PROFILE:
+            return "lexical-hash-128 (keyword retrieval, not semantic)"
+        return f"{profile.provider}:{profile.model}@{profile.revision}"
 
     @staticmethod
-    def _remote_embedding(text: str) -> List[float]:
-        import httpx
+    def valid_vector(vector, dimensions: int) -> bool:
+        return (
+            isinstance(vector, list) and len(vector) == dimensions
+            and all(type(value) in (float, int) and -1e20 <= value <= 1e20 for value in vector)
+            and any(vector)
+        )
 
-        from app.core.config import settings
-        if settings.EMBEDDING_PROVIDER == "openai_compatible":
-            base = (settings.EMBEDDING_BASE_URL or "https://api.openai.com/v1").rstrip("/")
-            r = httpx.post(f"{base}/embeddings", timeout=30,
-                           headers={"Authorization": f"Bearer {settings.EMBEDDING_API_KEY}"},
-                           json={"model": settings.EMBEDDING_MODEL, "input": text[:8000]})
-            r.raise_for_status()
-            return r.json()["data"][0]["embedding"]
-        base = (settings.EMBEDDING_BASE_URL or "http://localhost:11434").rstrip("/")
-        r = httpx.post(f"{base}/api/embeddings", timeout=30,
-                       json={"model": settings.EMBEDDING_MODEL, "prompt": text[:8000]})
-        r.raise_for_status()
-        return r.json()["embedding"]
+    @classmethod
+    def generate_embedding(cls, text: str, profile: EmbeddingProfile | None = None) -> List[float]:
+        profile = profile or cls.profile()
+        if profile == LEXICAL_PROFILE:
+            return cls._lexical_vector(text)
+        try:
+            vector = cls._remote_embedding(text, profile)
+        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+            raise EmbeddingUnavailable("Embedding provider failed or returned an invalid response.") from exc
+        if not cls.valid_vector(vector, profile.dimensions):
+            raise EmbeddingUnavailable("Embedding provider returned an invalid vector.")
+        return vector
+
+    @staticmethod
+    def _remote_embedding(text: str, profile: EmbeddingProfile) -> List[float]:
+        base = settings.EMBEDDING_BASE_URL or ("http://localhost:11434" if profile.provider == "ollama" else "")
+        url = httpx.URL(base)
+        if url.scheme not in ("http", "https") or not url.host:
+            raise EmbeddingUnavailable("Configure an explicit embedding endpoint.")
+        if url.host not in ("localhost", "127.0.0.1", "::1") and not settings.EMBEDDING_ALLOW_REMOTE:
+            raise EmbeddingUnavailable("Remote embedding egress is disabled.")
+        base = base.rstrip("/")
+        with httpx.Client(timeout=30, trust_env=False, follow_redirects=False) as client:
+            if profile.provider == "openai_compatible":
+                headers = {}
+                if settings.EMBEDDING_API_KEY:
+                    headers["Authorization"] = f"Bearer {settings.EMBEDDING_API_KEY}"
+                response = client.post(f"{base}/embeddings", headers=headers,
+                                       json={"model": profile.model, "input": text[:8000]})
+                response.raise_for_status()
+                return response.json()["data"][0]["embedding"]
+            response = client.post(f"{base}/api/embeddings", json={"model": profile.model, "prompt": text[:8000]})
+            response.raise_for_status()
+            return response.json()["embedding"]
+
+    @classmethod
+    def matches_profile(cls, item: dict, profile: EmbeddingProfile) -> bool:
+        return item.get("embedding_profile") == asdict(profile) and cls.valid_vector(
+            item.get("embedding_vector"), profile.dimensions
+        )
 
     @classmethod
     def _lexical_vector(cls, text: str) -> List[float]:
@@ -277,7 +174,18 @@ class EmbeddingService:
         Blends dense vector cosine similarity with lexical keyword overlap.
         Returns list of (chunk_dict, similarity_score) sorted descending.
         """
-        query_vec = cls.generate_embedding(query)
+        if not chunks_with_embeddings:
+            return []
+        profile = LEXICAL_PROFILE
+        try:
+            configured = cls.profile()
+            if configured != LEXICAL_PROFILE and all(cls.matches_profile(item, configured) for item in chunks_with_embeddings):
+                query_vec = cls.generate_embedding(query, configured)
+                profile = configured
+            else:
+                query_vec = cls._lexical_vector(query)
+        except EmbeddingUnavailable:
+            query_vec = cls._lexical_vector(query)
         scored: List[Tuple[Dict[str, Any], float]] = []
 
         # Extract meaningful query keywords (length >= 3, excluding common stopwords)
@@ -286,14 +194,14 @@ class EmbeddingService:
         query_terms = [t for t in raw_terms if t not in stopwords]
 
         for item in chunks_with_embeddings:
-            emb = item.get("embedding_vector")
-            if not emb:
-                continue
-
+            heading = item.get("section_heading") or ""
+            content = item["content"]
+            if profile != LEXICAL_PROFILE or cls.matches_profile(item, profile):
+                emb = item["embedding_vector"]
+            else:
+                emb = cls._lexical_vector(f"{heading} {content}".strip())
             sim = cls.cosine_similarity(query_vec, emb)
-
-            # Combined content and section heading text
-            content_lower = (item.get("content", "") + " " + item.get("section_heading", "")).lower()
+            content_lower = f"{content} {heading}".lower()
             matching_terms = sum(1 for t in query_terms if t in content_lower)
 
             if query_terms:
@@ -306,5 +214,5 @@ class EmbeddingService:
             if blended_score >= min_threshold:
                 scored.append((item, blended_score))
 
-        scored.sort(key=lambda x: x[1], reverse=True)
+        scored.sort(key=lambda result: (-result[1], result[0]["id"]))
         return scored[:top_k]

@@ -18,6 +18,7 @@ MODULE_PREFIXES = {
     "/risk": "risk_identification",
     "/recommendations": "recommendations",
     "/placement": "placement_readiness",
+    "/career": "placement_readiness",
     "/ai": "ai_assistant",
     "/interventions": "interventions",
 }
@@ -110,13 +111,13 @@ def get_university_user(request: Request, current_user: User = Depends(get_curre
                         db: Session = Depends(get_db)) -> User:
     """Guard for every university-workspace router.
 
-    * rejects platform (ACEDRA internal) accounts — they use /platform
+    * rejects platform (KampPro internal) accounts — they use /platform
     * blocks modules the university has not enabled
     * verifies any student_id in the path or query is within the caller's authorised scope
     """
     if current_user.role in PLATFORM_ROLES:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                            detail="ACEDRA platform accounts cannot use university workspaces.")
+                            detail="KampPro platform accounts cannot use university workspaces.")
     _require_legal_acceptance(db, current_user)
 
     path = request.url.path.split("/api/v1", 1)[-1]

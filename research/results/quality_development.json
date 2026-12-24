@@ -1,0 +1,1635 @@
+{
+  "dataset": "kamp-pro-research-v1",
+  "dataset_sha256": "f3c63f30399a5776701151e0de284c13643f285b0e6d0a2575dd2a03da2bf8a5",
+  "environment": {
+    "python": "3.14.8",
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "cpu": "Apple M5",
+    "logical_cpus": 10,
+    "sqlite": "3.55.0",
+    "seed": 40731
+  },
+  "split": "development",
+  "repeats": 5,
+  "ranking_config": {
+    "top_k": 5,
+    "candidate_limit": 20,
+    "rrf_constant": 60,
+    "rerank_limit": 12,
+    "embedding": "lexical-hash-128/v1",
+    "reranker": "synthetic term/bigram overlap proxy"
+  },
+  "retrieval": {
+    "legacy": {
+      "recall_at_5": 0.9,
+      "mrr_at_5": 0.9,
+      "ndcg_at_5": 0.9,
+      "ranked_questions": 13,
+      "judged_questions": 10,
+      "ranking_ms": {
+        "n": 65,
+        "mean": 0.11646592308982061,
+        "p50": 0.11295895092189312,
+        "p95": 0.14124996960163116,
+        "min": 0.10729103814810514,
+        "max": 0.17095799557864666
+      },
+      "candidate_counts": {
+        "n": 13,
+        "mean": 1.2307692307692308,
+        "p50": 1,
+        "p95": 3,
+        "min": 0,
+        "max": 3
+      },
+      "fallbacks": 0,
+      "recall_at_5_by_university": {
+        "alder": 0.9
+      },
+      "cases": [
+        {
+          "id": "alder:credits",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:credits#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:attendance",
+          "tenant": "alder",
+          "kind": "outdated_version",
+          "top_5": [
+            "alder:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:attendance-paraphrase",
+          "tenant": "alder",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "alder:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:placement",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:workshop",
+          "tenant": "alder",
+          "kind": "semantic_paraphrase",
+          "top_5": [],
+          "metrics": {
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0.0,
+            "ndcg_at_5": 0.0
+          },
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "alder:support",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:combined",
+          "tenant": "alder",
+          "kind": "multi_document",
+          "top_5": [
+            "alder:support#0",
+            "alder:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "alder:staff",
+          "tenant": "alder",
+          "kind": "role_scoped",
+          "top_5": [
+            "alder:staff#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:archive",
+          "tenant": "alder",
+          "kind": "role_scoped",
+          "top_5": [
+            "alder:restricted#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:exam",
+          "tenant": "alder",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "alder:ambiguous",
+          "tenant": "alder",
+          "kind": "ambiguous",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:placement#0"
+          ],
+          "metrics": null,
+          "candidates": 3,
+          "fallback": false
+        },
+        {
+          "id": "alder:missing",
+          "tenant": "alder",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0"
+          ],
+          "metrics": null,
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "alder:restricted",
+          "tenant": "alder",
+          "kind": "role_abstention",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        }
+      ],
+      "delta_vs_legacy": {
+        "recall_at_5": 0.0,
+        "mrr_at_5": 0.0,
+        "ndcg_at_5": 0.0
+      }
+    },
+    "bm25": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "ranked_questions": 13,
+      "judged_questions": 10,
+      "ranking_ms": {
+        "n": 65,
+        "mean": 0.021508952172902916,
+        "p50": 0.02166710328310728,
+        "p95": 0.02587493509054184,
+        "min": 0.017832964658737183,
+        "max": 0.027708010748028755
+      },
+      "candidate_counts": {
+        "n": 13,
+        "mean": 1.2307692307692308,
+        "p50": 1,
+        "p95": 3,
+        "min": 0,
+        "max": 3
+      },
+      "fallbacks": 0,
+      "recall_at_5_by_university": {
+        "alder": 1.0
+      },
+      "cases": [
+        {
+          "id": "alder:credits",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:credits#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:attendance",
+          "tenant": "alder",
+          "kind": "outdated_version",
+          "top_5": [
+            "alder:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:attendance-paraphrase",
+          "tenant": "alder",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "alder:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:placement",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:workshop",
+          "tenant": "alder",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "alder:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:support",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:combined",
+          "tenant": "alder",
+          "kind": "multi_document",
+          "top_5": [
+            "alder:support#0",
+            "alder:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "alder:staff",
+          "tenant": "alder",
+          "kind": "role_scoped",
+          "top_5": [
+            "alder:staff#0",
+            "alder:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "alder:archive",
+          "tenant": "alder",
+          "kind": "role_scoped",
+          "top_5": [
+            "alder:restricted#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 1,
+          "fallback": false
+        },
+        {
+          "id": "alder:exam",
+          "tenant": "alder",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 2,
+          "fallback": false
+        },
+        {
+          "id": "alder:ambiguous",
+          "tenant": "alder",
+          "kind": "ambiguous",
+          "top_5": [
+            "alder:placement#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0"
+          ],
+          "metrics": null,
+          "candidates": 3,
+          "fallback": false
+        },
+        {
+          "id": "alder:missing",
+          "tenant": "alder",
+          "kind": "insufficient_evidence",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        },
+        {
+          "id": "alder:restricted",
+          "tenant": "alder",
+          "kind": "role_abstention",
+          "top_5": [],
+          "metrics": null,
+          "candidates": 0,
+          "fallback": false
+        }
+      ],
+      "delta_vs_legacy": {
+        "recall_at_5": 0.09999999999999998,
+        "mrr_at_5": 0.09999999999999998,
+        "ndcg_at_5": 0.09999999999999998
+      }
+    },
+    "vector": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 0.9333333333333333,
+      "ndcg_at_5": 0.95,
+      "ranked_questions": 13,
+      "judged_questions": 10,
+      "ranking_ms": {
+        "n": 65,
+        "mean": 0.06022176776941006,
+        "p50": 0.059249927289783955,
+        "p95": 0.06829202175140381,
+        "min": 0.05483301356434822,
+        "max": 0.07920805364847183
+      },
+      "candidate_counts": {
+        "n": 13,
+        "mean": 6.769230769230769,
+        "p50": 7,
+        "p95": 9,
+        "min": 5,
+        "max": 9
+      },
+      "fallbacks": 0,
+      "recall_at_5_by_university": {
+        "alder": 1.0
+      },
+      "cases": [
+        {
+          "id": "alder:credits",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:credits#0",
+            "alder:placement#0",
+            "alder:attendance#0",
+            "alder:support#0",
+            "alder:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:attendance",
+          "tenant": "alder",
+          "kind": "outdated_version",
+          "top_5": [
+            "alder:attendance#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:placement#0",
+            "alder:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:attendance-paraphrase",
+          "tenant": "alder",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "alder:attendance#0",
+            "alder:placement#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:placement",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:placement#0",
+            "alder:attendance#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "alder:workshop",
+          "tenant": "alder",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "alder:attendance#0",
+            "alder:exam-supplement#0",
+            "alder:workshop#0",
+            "alder:placement#0",
+            "alder:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.3333333333333333,
+            "ndcg_at_5": 0.5
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:support",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:support#0",
+            "alder:credits#0",
+            "alder:workshop#0",
+            "alder:placement#0",
+            "alder:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "alder:combined",
+          "tenant": "alder",
+          "kind": "multi_document",
+          "top_5": [
+            "alder:support#0",
+            "alder:placement#0",
+            "alder:credits#0",
+            "alder:attendance#0",
+            "alder:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "alder:staff",
+          "tenant": "alder",
+          "kind": "role_scoped",
+          "top_5": [
+            "alder:staff#0",
+            "alder:credits#0",
+            "alder:support#0",
+            "alder:placement#0",
+            "alder:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "alder:archive",
+          "tenant": "alder",
+          "kind": "role_scoped",
+          "top_5": [
+            "alder:restricted#0",
+            "alder:attendance#0",
+            "alder:staff#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "alder:exam",
+          "tenant": "alder",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:attendance#0",
+            "alder:placement#0",
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:ambiguous",
+          "tenant": "alder",
+          "kind": "ambiguous",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:attendance#0",
+            "alder:placement#0",
+            "alder:support#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "alder:missing",
+          "tenant": "alder",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:attendance#0",
+            "alder:workshop#0",
+            "alder:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:restricted",
+          "tenant": "alder",
+          "kind": "role_abstention",
+          "top_5": [
+            "alder:attendance#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:workshop#0",
+            "alder:support#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        }
+      ],
+      "delta_vs_legacy": {
+        "recall_at_5": 0.09999999999999998,
+        "mrr_at_5": 0.033333333333333326,
+        "ndcg_at_5": 0.04999999999999993
+      }
+    },
+    "rrf": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "ranked_questions": 13,
+      "judged_questions": 10,
+      "ranking_ms": {
+        "n": 65,
+        "mean": 0.08591470989183737,
+        "p50": 0.08416594937443733,
+        "p95": 0.09891705121845007,
+        "min": 0.07770792581140995,
+        "max": 0.1105000264942646
+      },
+      "candidate_counts": {
+        "n": 13,
+        "mean": 6.769230769230769,
+        "p50": 7,
+        "p95": 9,
+        "min": 5,
+        "max": 9
+      },
+      "fallbacks": 0,
+      "recall_at_5_by_university": {
+        "alder": 1.0
+      },
+      "cases": [
+        {
+          "id": "alder:credits",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:credits#0",
+            "alder:placement#0",
+            "alder:attendance#0",
+            "alder:support#0",
+            "alder:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:attendance",
+          "tenant": "alder",
+          "kind": "outdated_version",
+          "top_5": [
+            "alder:attendance#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:placement#0",
+            "alder:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:attendance-paraphrase",
+          "tenant": "alder",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "alder:attendance#0",
+            "alder:placement#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:placement",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:placement#0",
+            "alder:attendance#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "alder:workshop",
+          "tenant": "alder",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "alder:workshop#0",
+            "alder:attendance#0",
+            "alder:exam-supplement#0",
+            "alder:placement#0",
+            "alder:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:support",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:support#0",
+            "alder:credits#0",
+            "alder:workshop#0",
+            "alder:placement#0",
+            "alder:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "alder:combined",
+          "tenant": "alder",
+          "kind": "multi_document",
+          "top_5": [
+            "alder:support#0",
+            "alder:placement#0",
+            "alder:credits#0",
+            "alder:attendance#0",
+            "alder:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "alder:staff",
+          "tenant": "alder",
+          "kind": "role_scoped",
+          "top_5": [
+            "alder:staff#0",
+            "alder:attendance#0",
+            "alder:credits#0",
+            "alder:support#0",
+            "alder:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "alder:archive",
+          "tenant": "alder",
+          "kind": "role_scoped",
+          "top_5": [
+            "alder:restricted#0",
+            "alder:attendance#0",
+            "alder:staff#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "alder:exam",
+          "tenant": "alder",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:attendance#0",
+            "alder:placement#0",
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:ambiguous",
+          "tenant": "alder",
+          "kind": "ambiguous",
+          "top_5": [
+            "alder:exam#0",
+            "alder:placement#0",
+            "alder:exam-supplement#0",
+            "alder:attendance#0",
+            "alder:support#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "alder:missing",
+          "tenant": "alder",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:attendance#0",
+            "alder:workshop#0",
+            "alder:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:restricted",
+          "tenant": "alder",
+          "kind": "role_abstention",
+          "top_5": [
+            "alder:attendance#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:workshop#0",
+            "alder:support#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        }
+      ],
+      "delta_vs_legacy": {
+        "recall_at_5": 0.09999999999999998,
+        "mrr_at_5": 0.09999999999999998,
+        "ndcg_at_5": 0.09999999999999998
+      }
+    },
+    "rrf_proxy": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "ranked_questions": 13,
+      "judged_questions": 10,
+      "ranking_ms": {
+        "n": 65,
+        "mean": 0.10785513485853489,
+        "p50": 0.10641699191182852,
+        "p95": 0.12629199773073196,
+        "min": 0.09525008499622345,
+        "max": 0.1357909059152007
+      },
+      "candidate_counts": {
+        "n": 13,
+        "mean": 6.769230769230769,
+        "p50": 7,
+        "p95": 9,
+        "min": 5,
+        "max": 9
+      },
+      "fallbacks": 0,
+      "recall_at_5_by_university": {
+        "alder": 1.0
+      },
+      "cases": [
+        {
+          "id": "alder:credits",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:credits#0",
+            "alder:placement#0",
+            "alder:attendance#0",
+            "alder:support#0",
+            "alder:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:attendance",
+          "tenant": "alder",
+          "kind": "outdated_version",
+          "top_5": [
+            "alder:attendance#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:placement#0",
+            "alder:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:attendance-paraphrase",
+          "tenant": "alder",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "alder:attendance#0",
+            "alder:placement#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:placement",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:placement#0",
+            "alder:attendance#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "alder:workshop",
+          "tenant": "alder",
+          "kind": "semantic_paraphrase",
+          "top_5": [
+            "alder:workshop#0",
+            "alder:attendance#0",
+            "alder:exam-supplement#0",
+            "alder:placement#0",
+            "alder:exam#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:support",
+          "tenant": "alder",
+          "kind": "keyword",
+          "top_5": [
+            "alder:support#0",
+            "alder:credits#0",
+            "alder:workshop#0",
+            "alder:placement#0",
+            "alder:attendance#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "alder:combined",
+          "tenant": "alder",
+          "kind": "multi_document",
+          "top_5": [
+            "alder:support#0",
+            "alder:placement#0",
+            "alder:credits#0",
+            "alder:attendance#0",
+            "alder:workshop#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 5,
+          "fallback": false
+        },
+        {
+          "id": "alder:staff",
+          "tenant": "alder",
+          "kind": "role_scoped",
+          "top_5": [
+            "alder:staff#0",
+            "alder:attendance#0",
+            "alder:credits#0",
+            "alder:support#0",
+            "alder:placement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 8,
+          "fallback": false
+        },
+        {
+          "id": "alder:archive",
+          "tenant": "alder",
+          "kind": "role_scoped",
+          "top_5": [
+            "alder:restricted#0",
+            "alder:attendance#0",
+            "alder:staff#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 9,
+          "fallback": false
+        },
+        {
+          "id": "alder:exam",
+          "tenant": "alder",
+          "kind": "conflicting_versions",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:attendance#0",
+            "alder:placement#0",
+            "alder:support#0"
+          ],
+          "metrics": {
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:ambiguous",
+          "tenant": "alder",
+          "kind": "ambiguous",
+          "top_5": [
+            "alder:exam#0",
+            "alder:placement#0",
+            "alder:exam-supplement#0",
+            "alder:attendance#0",
+            "alder:support#0"
+          ],
+          "metrics": null,
+          "candidates": 6,
+          "fallback": false
+        },
+        {
+          "id": "alder:missing",
+          "tenant": "alder",
+          "kind": "insufficient_evidence",
+          "top_5": [
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:attendance#0",
+            "alder:workshop#0",
+            "alder:credits#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        },
+        {
+          "id": "alder:restricted",
+          "tenant": "alder",
+          "kind": "role_abstention",
+          "top_5": [
+            "alder:attendance#0",
+            "alder:exam#0",
+            "alder:exam-supplement#0",
+            "alder:workshop#0",
+            "alder:support#0"
+          ],
+          "metrics": null,
+          "candidates": 7,
+          "fallback": false
+        }
+      ],
+      "delta_vs_legacy": {
+        "recall_at_5": 0.09999999999999998,
+        "mrr_at_5": 0.09999999999999998,
+        "ndcg_at_5": 0.09999999999999998
+      }
+    }
+  },
+  "grounded": {
+    "mode": "scripted_mock",
+    "cases": [
+      {
+        "id": "alder:credits",
+        "kind": "keyword",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "alder:credits#0"
+        ],
+        "citations": [
+          "alder:credits#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.8365000830963254,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:attendance",
+        "kind": "outdated_version",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "alder:attendance#0"
+        ],
+        "citations": [
+          "alder:attendance#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.35083305556327105,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:attendance-paraphrase",
+        "kind": "semantic_paraphrase",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "alder:attendance#0"
+        ],
+        "citations": [
+          "alder:attendance#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.28024998027831316,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:placement",
+        "kind": "keyword",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "alder:placement#0"
+        ],
+        "citations": [
+          "alder:placement#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:workshop",
+        "kind": "semantic_paraphrase",
+        "expected": "supported",
+        "actual": "insufficient",
+        "expected_citations": [
+          "alder:workshop#0"
+        ],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": false,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:support",
+        "kind": "keyword",
+        "expected": "supported",
+        "actual": "supported",
+        "expected_citations": [
+          "alder:support#0"
+        ],
+        "citations": [
+          "alder:support#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.2686670050024986,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:combined",
+        "kind": "multi_document",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "alder:placement#0",
+          "alder:support#0"
+        ],
+        "citations": [
+          "alder:placement#0",
+          "alder:support#0"
+        ],
+        "matches": 2,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:staff",
+        "kind": "role_scoped",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "alder:staff#0"
+        ],
+        "citations": [
+          "alder:staff#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:archive",
+        "kind": "role_scoped",
+        "expected": "excerpt",
+        "actual": "excerpt",
+        "expected_citations": [
+          "alder:restricted#0"
+        ],
+        "citations": [
+          "alder:restricted#0"
+        ],
+        "matches": 1,
+        "faithful_quotes": 1,
+        "versions_correct": 1,
+        "quoted_claims": 1,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:exam",
+        "kind": "conflicting_versions",
+        "expected": "conflict",
+        "actual": "conflict",
+        "expected_citations": [
+          "alder:exam#0",
+          "alder:exam-supplement#0"
+        ],
+        "citations": [
+          "alder:exam#0",
+          "alder:exam-supplement#0"
+        ],
+        "matches": 2,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:ambiguous",
+        "kind": "ambiguous",
+        "expected": "insufficient",
+        "actual": "excerpt",
+        "expected_citations": [],
+        "citations": [
+          "alder:exam#0",
+          "alder:placement#0"
+        ],
+        "matches": 0,
+        "faithful_quotes": 2,
+        "versions_correct": 2,
+        "quoted_claims": 2,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": false,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:missing",
+        "kind": "insufficient_evidence",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:restricted",
+        "kind": "role_abstention",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 0,
+        "provider_response_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "id": "alder:invalid",
+        "kind": "fabricated_reference",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "expected_citations": [],
+        "citations": [],
+        "matches": 0,
+        "faithful_quotes": 0,
+        "versions_correct": 0,
+        "quoted_claims": 0,
+        "unsupported_claims": 0,
+        "output_without_expected_support": false,
+        "exact_label_match": true,
+        "mock_requests": 1,
+        "provider_response_ms": 0.3183330409228802,
+        "input_tokens": null,
+        "output_tokens": null
+      }
+    ],
+    "count": 14,
+    "automatic_answer_correctness": {
+      "numerator": 12,
+      "denominator": 14,
+      "value": 0.8571428571428571
+    },
+    "citation_precision": {
+      "numerator": 11,
+      "denominator": 13,
+      "value": 0.8461538461538461
+    },
+    "citation_coverage": {
+      "numerator": 11,
+      "denominator": 12,
+      "value": 0.9166666666666666
+    },
+    "literal_quote_faithfulness": {
+      "numerator": 13,
+      "denominator": 13,
+      "value": 1.0
+    },
+    "citation_version_correctness": {
+      "numerator": 13,
+      "denominator": 13,
+      "value": 1.0
+    },
+    "correct_abstention": {
+      "numerator": 3,
+      "denominator": 4,
+      "value": 0.75
+    },
+    "unsupported_claims": {
+      "numerator": 0,
+      "denominator": 13,
+      "value": 0.0
+    },
+    "unsupported_answer_flags": 0,
+    "provider_response_ms": {
+      "n": 5,
+      "mean": 0.4109166329726577,
+      "p50": 0.3183330409228802,
+      "p95": 0.8365000830963254,
+      "min": 0.2686670050024986,
+      "max": 0.8365000830963254
+    },
+    "human_quality": "not evaluated"
+  },
+  "evidence_config": {
+    "GROUNDED_MIN_TERM_COVERAGE": 0.34,
+    "GROUNDED_MAX_PASSAGES": 4,
+    "GROUNDED_MAX_EXCERPT_CHARS": 650
+  }
+}

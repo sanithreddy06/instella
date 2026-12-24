@@ -1256,7 +1256,7 @@ class StudentIntelligenceService:
 
     @staticmethod
     def _apply_mapping(rows, columns, mapping: Optional[Dict[str, str]]):
-        """Rename source columns to ACEDRA field names, e.g. {"Student Email": "email"}, then accept the common
+        """Rename source columns to KampPro field names, e.g. {"Student Email": "email"}, then accept the common
         alternative headers in ``COLUMN_ALIASES`` (used by the bundled sample files)."""
         if mapping:
             clean = {str(k).strip().lower(): str(v).strip().lower() for k, v in mapping.items() if v}

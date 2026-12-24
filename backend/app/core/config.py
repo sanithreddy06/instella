@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import List, Literal, Optional, Union
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # backend/
@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     secret, wildcard CORS, SQLite or an incomplete SMTP setup.
     """
 
-    PROJECT_NAME: str = "ACEDRA"
+    PROJECT_NAME: str = "KampPro"
     VERSION: str = "1.0.0-rc.1"
     ENVIRONMENT: str = "development"  # development | test | production
     API_V1_PREFIX: str = "/api/v1"
@@ -89,21 +89,50 @@ class Settings(BaseSettings):
     # Uploads
     MAX_UPLOAD_MB: int = 10
 
-    # AI providers (all optional; ACEDRA is transparent when none is configured)
+    # AI providers (all optional; KampPro is transparent when none is configured)
     LLM_PROVIDER: str = "none"  # none | openai_compatible | anthropic | ollama
     LLM_MODEL: Optional[str] = None
     LLM_API_KEY: Optional[str] = None
     LLM_BASE_URL: Optional[str] = None
     LLM_TIMEOUT_SECONDS: int = 30
+    # KampPro Assistant: fast models tried in order, each with a short timeout, before answering without a model.
+    ASSISTANT_LLM_MODELS: str = "gemini-flash-lite-latest,gemini-3.1-flash-lite-preview"
+    ASSISTANT_LLM_TIMEOUT_SECONDS: float = 8.0
+
+    GEMINI_ALLOW_EGRESS: bool = False
+    GEMINI_MODEL: Optional[str] = None
+    GEMINI_API_KEY: Optional[str] = None
+    GEMINI_APPROVED_DOCUMENTS: List[str] = Field(default_factory=list)
+    GEMINI_TIMEOUT_SECONDS: float = Field(8.0, gt=0, le=30)
+    GROUNDED_MIN_TERM_COVERAGE: float = Field(0.34, gt=0, le=1)
+    GROUNDED_MAX_PASSAGES: int = Field(4, ge=1, le=5)
+    GROUNDED_MAX_EXCERPT_CHARS: int = Field(650, ge=100, le=650)
+    # Live jobs for career readiness. Adzuna covers India and needs a free key (developer.adzuna.com);
+    # without it, remote roles come from Remotive (no key).
+    ADZUNA_APP_ID: Optional[str] = None
+    ADZUNA_APP_KEY: Optional[str] = None
 
     EMBEDDING_PROVIDER: str = "lexical"  # lexical | openai_compatible | ollama
     EMBEDDING_MODEL: Optional[str] = None
     EMBEDDING_API_KEY: Optional[str] = None
     EMBEDDING_BASE_URL: Optional[str] = None
+    EMBEDDING_MODEL_REVISION: Optional[str] = None
+    EMBEDDING_DIMENSIONS: Optional[int] = None
+    EMBEDDING_ALLOW_REMOTE: bool = False
+
+    STUDENT_RISK_RESEARCH_MODEL_PATH: Optional[str] = None
+
+    RETRIEVAL_MODE: Literal["auto", "hybrid", "legacy"] = "auto"
+    RETRIEVAL_CANDIDATE_LIMIT: int = Field(20, ge=10, le=100)
+    RETRIEVAL_RRF_CONSTANT: int = Field(60, ge=1, le=1000)
+    RERANKER_MODEL_PATH: Optional[str] = None
+    RERANKER_MODEL_ID: str = "local-cross-encoder"
+    RERANKER_MODEL_REVISION: Optional[str] = None
+    RERANKER_CANDIDATE_LIMIT: int = Field(12, ge=1, le=100)
 
     # Email delivery
     EMAIL_PROVIDER: str = "log"  # log | smtp
-    EMAIL_FROM: str = "ACEDRA <no-reply@acedra.local>"
+    EMAIL_FROM: str = "KampPro <no-reply@kamppro.local>"
     SMTP_HOST: Optional[str] = None
     SMTP_PORT: int = 587
     SMTP_USERNAME: Optional[str] = None
@@ -149,7 +178,7 @@ class Settings(BaseSettings):
                                 "password resets are stored on the server and never delivered.")
             elif not self.SMTP_HOST:
                 problems.append("SMTP_HOST is required when EMAIL_PROVIDER=smtp.")
-            if "acedra.local" in self.EMAIL_FROM or "@" not in self.EMAIL_FROM:
+            if "acedra.local" in self.EMAIL_FROM or "kamppro.local" in self.EMAIL_FROM or "@" not in self.EMAIL_FROM:
                 problems.append("EMAIL_FROM must be a real sender address on your own domain.")
             if any(marker in self.DATABASE_URL for marker in _DEV_DATABASE_MARKERS):
                 problems.append("DATABASE_URL still uses a development password.")
@@ -163,14 +192,14 @@ class Settings(BaseSettings):
             if not self.PUBLIC_APP_URL.startswith("https://"):
                 problems.append("PUBLIC_APP_URL must be an https:// address in production.")
             self.AUTO_CREATE_SCHEMA = False
-        if self.LLM_PROVIDER not in {"none", "openai_compatible", "anthropic", "ollama"}:
+        if self.LLM_PROVIDER not in {"none", "openai_compatible", "anthropic", "ollama", "gemini"}:
             problems.append(f"Unsupported LLM_PROVIDER '{self.LLM_PROVIDER}'.")
         if self.EMBEDDING_PROVIDER not in {"lexical", "openai_compatible", "ollama"}:
             problems.append(f"Unsupported EMBEDDING_PROVIDER '{self.EMBEDDING_PROVIDER}'.")
         if self.EMAIL_PROVIDER not in {"log", "smtp"}:
             problems.append(f"Unsupported EMAIL_PROVIDER '{self.EMAIL_PROVIDER}'.")
         if problems:
-            raise ValueError("Invalid ACEDRA configuration: " + " ".join(problems))
+            raise ValueError("Invalid KampPro configuration: " + " ".join(problems))
         return self
 
 

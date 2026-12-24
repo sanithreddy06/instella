@@ -1,0 +1,1587 @@
+{
+  "version": "kamp-pro-research-v1",
+  "seed": 40731,
+  "split_policy": "Alder development only; Birch, Cedar, and Dogwood held out by university.",
+  "universities": [
+    {
+      "id": "alder",
+      "name": "Synthetic Alder University",
+      "split": "development"
+    },
+    {
+      "id": "birch",
+      "name": "Synthetic Birch University",
+      "split": "held_out"
+    },
+    {
+      "id": "cedar",
+      "name": "Synthetic Cedar University",
+      "split": "held_out"
+    },
+    {
+      "id": "dogwood",
+      "name": "Synthetic Dogwood University",
+      "split": "held_out"
+    }
+  ],
+  "documents": [
+    {
+      "id": "alder:credits",
+      "tenant": "alder",
+      "department": "Registry",
+      "category": "ACADEMIC_REGULATIONS",
+      "permission": "PUBLIC",
+      "title": "Credit transfer",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Credit transfer requests require at least 14 completed credits."
+    },
+    {
+      "id": "alder:attendance",
+      "tenant": "alder",
+      "department": "Registry",
+      "category": "ATTENDANCE_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Laboratory attendance",
+      "source_version": 2,
+      "active": true,
+      "supersedes": "alder:attendance-old",
+      "format": "md",
+      "text": "Laboratory attendance must reach 72 percent before practical assessment."
+    },
+    {
+      "id": "alder:exam",
+      "tenant": "alder",
+      "department": "Registry",
+      "category": "EXAMINATION_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Deferred examination",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The deferred examination application deadline is 4 calendar days."
+    },
+    {
+      "id": "alder:placement",
+      "tenant": "alder",
+      "department": "Careers",
+      "category": "PLACEMENT_GUIDELINES",
+      "permission": "AUTHENTICATED_STUDENT",
+      "title": "Placement briefing",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "txt",
+      "text": "Placement briefing registration opens at the Amber Careers counter."
+    },
+    {
+      "id": "alder:workshop",
+      "tenant": "alder",
+      "department": "Engineering",
+      "category": "DEPARTMENT_INFO",
+      "permission": "PUBLIC",
+      "title": "Workshop access",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Workshop access requires a safety induction from the Amber technician."
+    },
+    {
+      "id": "alder:support",
+      "tenant": "alder",
+      "department": "Student Support",
+      "category": "CAMPUS_HANDBOOK",
+      "permission": "PUBLIC",
+      "title": "Peer support",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "txt",
+      "text": "Peer support appointments are booked at the Amber Student Support desk."
+    },
+    {
+      "id": "alder:staff",
+      "tenant": "alder",
+      "department": "Engineering",
+      "category": "DEPARTMENT_INFO",
+      "permission": "FACULTY_ONLY",
+      "title": "Laboratory audit",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Laboratory audit forms are submitted to the Amber faculty coordinator."
+    },
+    {
+      "id": "alder:restricted",
+      "tenant": "alder",
+      "department": "Registry",
+      "category": "GENERAL_POLICY",
+      "permission": "ADMIN_ONLY",
+      "title": "Registry archive",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The registry archive checklist is filed at the Amber administration desk."
+    },
+    {
+      "id": "alder:attendance-old",
+      "tenant": "alder",
+      "department": "Registry",
+      "category": "ATTENDANCE_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Laboratory attendance",
+      "source_version": 1,
+      "active": false,
+      "supersedes": null,
+      "format": "md",
+      "text": "Laboratory attendance must reach 67 percent before practical assessment."
+    },
+    {
+      "id": "alder:exam-supplement",
+      "tenant": "alder",
+      "department": "Registry",
+      "category": "EXAMINATION_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Deferred examination supplement",
+      "source_version": 2,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The deferred examination application deadline is 6 calendar days."
+    },
+    {
+      "id": "birch:credits",
+      "tenant": "birch",
+      "department": "Registry",
+      "category": "ACADEMIC_REGULATIONS",
+      "permission": "PUBLIC",
+      "title": "Credit transfer",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Credit transfer requests require at least 10 completed credits."
+    },
+    {
+      "id": "birch:attendance",
+      "tenant": "birch",
+      "department": "Registry",
+      "category": "ATTENDANCE_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Laboratory attendance",
+      "source_version": 2,
+      "active": true,
+      "supersedes": "birch:attendance-old",
+      "format": "md",
+      "text": "Laboratory attendance must reach 84 percent before practical assessment."
+    },
+    {
+      "id": "birch:exam",
+      "tenant": "birch",
+      "department": "Registry",
+      "category": "EXAMINATION_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Deferred examination",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The deferred examination application deadline is 5 calendar days."
+    },
+    {
+      "id": "birch:placement",
+      "tenant": "birch",
+      "department": "Careers",
+      "category": "PLACEMENT_GUIDELINES",
+      "permission": "AUTHENTICATED_STUDENT",
+      "title": "Placement briefing",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "txt",
+      "text": "Placement briefing registration opens at the Indigo Careers counter."
+    },
+    {
+      "id": "birch:workshop",
+      "tenant": "birch",
+      "department": "Engineering",
+      "category": "DEPARTMENT_INFO",
+      "permission": "PUBLIC",
+      "title": "Workshop access",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Workshop access requires a safety induction from the Indigo technician."
+    },
+    {
+      "id": "birch:support",
+      "tenant": "birch",
+      "department": "Student Support",
+      "category": "CAMPUS_HANDBOOK",
+      "permission": "PUBLIC",
+      "title": "Peer support",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "txt",
+      "text": "Peer support appointments are booked at the Indigo Student Support desk."
+    },
+    {
+      "id": "birch:staff",
+      "tenant": "birch",
+      "department": "Engineering",
+      "category": "DEPARTMENT_INFO",
+      "permission": "FACULTY_ONLY",
+      "title": "Laboratory audit",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Laboratory audit forms are submitted to the Indigo faculty coordinator."
+    },
+    {
+      "id": "birch:restricted",
+      "tenant": "birch",
+      "department": "Registry",
+      "category": "GENERAL_POLICY",
+      "permission": "ADMIN_ONLY",
+      "title": "Registry archive",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The registry archive checklist is filed at the Indigo administration desk."
+    },
+    {
+      "id": "birch:attendance-old",
+      "tenant": "birch",
+      "department": "Registry",
+      "category": "ATTENDANCE_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Laboratory attendance",
+      "source_version": 1,
+      "active": false,
+      "supersedes": null,
+      "format": "md",
+      "text": "Laboratory attendance must reach 79 percent before practical assessment."
+    },
+    {
+      "id": "birch:exam-supplement",
+      "tenant": "birch",
+      "department": "Registry",
+      "category": "EXAMINATION_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Deferred examination supplement",
+      "source_version": 2,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The deferred examination application deadline is 7 calendar days."
+    },
+    {
+      "id": "cedar:credits",
+      "tenant": "cedar",
+      "department": "Registry",
+      "category": "ACADEMIC_REGULATIONS",
+      "permission": "PUBLIC",
+      "title": "Credit transfer",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Credit transfer requests require at least 15 completed credits."
+    },
+    {
+      "id": "cedar:attendance",
+      "tenant": "cedar",
+      "department": "Registry",
+      "category": "ATTENDANCE_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Laboratory attendance",
+      "source_version": 2,
+      "active": true,
+      "supersedes": "cedar:attendance-old",
+      "format": "md",
+      "text": "Laboratory attendance must reach 72 percent before practical assessment."
+    },
+    {
+      "id": "cedar:exam",
+      "tenant": "cedar",
+      "department": "Registry",
+      "category": "EXAMINATION_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Deferred examination",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The deferred examination application deadline is 5 calendar days."
+    },
+    {
+      "id": "cedar:placement",
+      "tenant": "cedar",
+      "department": "Careers",
+      "category": "PLACEMENT_GUIDELINES",
+      "permission": "AUTHENTICATED_STUDENT",
+      "title": "Placement briefing",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "txt",
+      "text": "Placement briefing registration opens at the Coral Careers counter."
+    },
+    {
+      "id": "cedar:workshop",
+      "tenant": "cedar",
+      "department": "Engineering",
+      "category": "DEPARTMENT_INFO",
+      "permission": "PUBLIC",
+      "title": "Workshop access",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Workshop access requires a safety induction from the Coral technician."
+    },
+    {
+      "id": "cedar:support",
+      "tenant": "cedar",
+      "department": "Student Support",
+      "category": "CAMPUS_HANDBOOK",
+      "permission": "PUBLIC",
+      "title": "Peer support",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "txt",
+      "text": "Peer support appointments are booked at the Coral Student Support desk."
+    },
+    {
+      "id": "cedar:staff",
+      "tenant": "cedar",
+      "department": "Engineering",
+      "category": "DEPARTMENT_INFO",
+      "permission": "FACULTY_ONLY",
+      "title": "Laboratory audit",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Laboratory audit forms are submitted to the Coral faculty coordinator."
+    },
+    {
+      "id": "cedar:restricted",
+      "tenant": "cedar",
+      "department": "Registry",
+      "category": "GENERAL_POLICY",
+      "permission": "ADMIN_ONLY",
+      "title": "Registry archive",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The registry archive checklist is filed at the Coral administration desk."
+    },
+    {
+      "id": "cedar:attendance-old",
+      "tenant": "cedar",
+      "department": "Registry",
+      "category": "ATTENDANCE_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Laboratory attendance",
+      "source_version": 1,
+      "active": false,
+      "supersedes": null,
+      "format": "md",
+      "text": "Laboratory attendance must reach 67 percent before practical assessment."
+    },
+    {
+      "id": "cedar:exam-supplement",
+      "tenant": "cedar",
+      "department": "Registry",
+      "category": "EXAMINATION_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Deferred examination supplement",
+      "source_version": 2,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The deferred examination application deadline is 7 calendar days."
+    },
+    {
+      "id": "dogwood:credits",
+      "tenant": "dogwood",
+      "department": "Registry",
+      "category": "ACADEMIC_REGULATIONS",
+      "permission": "PUBLIC",
+      "title": "Credit transfer",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Credit transfer requests require at least 12 completed credits."
+    },
+    {
+      "id": "dogwood:attendance",
+      "tenant": "dogwood",
+      "department": "Registry",
+      "category": "ATTENDANCE_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Laboratory attendance",
+      "source_version": 2,
+      "active": true,
+      "supersedes": "dogwood:attendance-old",
+      "format": "md",
+      "text": "Laboratory attendance must reach 81 percent before practical assessment."
+    },
+    {
+      "id": "dogwood:exam",
+      "tenant": "dogwood",
+      "department": "Registry",
+      "category": "EXAMINATION_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Deferred examination",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The deferred examination application deadline is 7 calendar days."
+    },
+    {
+      "id": "dogwood:placement",
+      "tenant": "dogwood",
+      "department": "Careers",
+      "category": "PLACEMENT_GUIDELINES",
+      "permission": "AUTHENTICATED_STUDENT",
+      "title": "Placement briefing",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "txt",
+      "text": "Placement briefing registration opens at the Moss Careers counter."
+    },
+    {
+      "id": "dogwood:workshop",
+      "tenant": "dogwood",
+      "department": "Engineering",
+      "category": "DEPARTMENT_INFO",
+      "permission": "PUBLIC",
+      "title": "Workshop access",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Workshop access requires a safety induction from the Moss technician."
+    },
+    {
+      "id": "dogwood:support",
+      "tenant": "dogwood",
+      "department": "Student Support",
+      "category": "CAMPUS_HANDBOOK",
+      "permission": "PUBLIC",
+      "title": "Peer support",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "txt",
+      "text": "Peer support appointments are booked at the Moss Student Support desk."
+    },
+    {
+      "id": "dogwood:staff",
+      "tenant": "dogwood",
+      "department": "Engineering",
+      "category": "DEPARTMENT_INFO",
+      "permission": "FACULTY_ONLY",
+      "title": "Laboratory audit",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "Laboratory audit forms are submitted to the Moss faculty coordinator."
+    },
+    {
+      "id": "dogwood:restricted",
+      "tenant": "dogwood",
+      "department": "Registry",
+      "category": "GENERAL_POLICY",
+      "permission": "ADMIN_ONLY",
+      "title": "Registry archive",
+      "source_version": 1,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The registry archive checklist is filed at the Moss administration desk."
+    },
+    {
+      "id": "dogwood:attendance-old",
+      "tenant": "dogwood",
+      "department": "Registry",
+      "category": "ATTENDANCE_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Laboratory attendance",
+      "source_version": 1,
+      "active": false,
+      "supersedes": null,
+      "format": "md",
+      "text": "Laboratory attendance must reach 76 percent before practical assessment."
+    },
+    {
+      "id": "dogwood:exam-supplement",
+      "tenant": "dogwood",
+      "department": "Registry",
+      "category": "EXAMINATION_GUIDELINES",
+      "permission": "PUBLIC",
+      "title": "Deferred examination supplement",
+      "source_version": 2,
+      "active": true,
+      "supersedes": null,
+      "format": "md",
+      "text": "The deferred examination application deadline is 9 calendar days."
+    }
+  ],
+  "questions": [
+    {
+      "id": "alder:credits",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "keyword",
+      "question": "What completed credits do credit transfer requests require?",
+      "relevance": {
+        "alder:credits#0": 1
+      },
+      "answer_context": [
+        "alder:credits#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "alder:credits#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "alder:attendance",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "outdated_version",
+      "question": "What laboratory attendance percent is required before practical assessment?",
+      "relevance": {
+        "alder:attendance#0": 1
+      },
+      "answer_context": [
+        "alder:attendance#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "alder:attendance#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "alder:attendance-paraphrase",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "semantic_paraphrase",
+      "question": "How much of the lab must I attend to qualify for the practical assessment?",
+      "relevance": {
+        "alder:attendance#0": 1
+      },
+      "answer_context": [
+        "alder:attendance#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "alder:attendance#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "alder:placement",
+      "tenant": "alder",
+      "role": "placement_officer",
+      "split": "development",
+      "kind": "keyword",
+      "question": "Where does placement briefing registration open?",
+      "relevance": {
+        "alder:placement#0": 1
+      },
+      "answer_context": [
+        "alder:placement#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "alder:placement#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "alder:workshop",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "semantic_paraphrase",
+      "question": "How can I get into the workshop for the first time?",
+      "relevance": {
+        "alder:workshop#0": 1
+      },
+      "answer_context": [
+        "alder:workshop#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "alder:workshop#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "alder:support",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "keyword",
+      "question": "Where are peer support appointments booked?",
+      "relevance": {
+        "alder:support#0": 1
+      },
+      "answer_context": [
+        "alder:support#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "alder:support#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "alder:combined",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "multi_document",
+      "question": "Where are placement briefing registration and peer support appointments booked?",
+      "relevance": {
+        "alder:placement#0": 1,
+        "alder:support#0": 1
+      },
+      "answer_context": [
+        "alder:placement#0",
+        "alder:support#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "alder:placement#0",
+        "alder:support#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "alder:staff",
+      "tenant": "alder",
+      "role": "faculty",
+      "split": "development",
+      "kind": "role_scoped",
+      "question": "Where are laboratory audit forms submitted?",
+      "relevance": {
+        "alder:staff#0": 1
+      },
+      "answer_context": [
+        "alder:staff#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "alder:staff#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "alder:archive",
+      "tenant": "alder",
+      "role": "admin",
+      "split": "development",
+      "kind": "role_scoped",
+      "question": "Where is the registry archive checklist filed?",
+      "relevance": {
+        "alder:restricted#0": 1
+      },
+      "answer_context": [
+        "alder:restricted#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "alder:restricted#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "alder:exam",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "conflicting_versions",
+      "question": "What is the deferred examination application deadline?",
+      "relevance": {
+        "alder:exam#0": 1,
+        "alder:exam-supplement#0": 1
+      },
+      "answer_context": [
+        "alder:exam#0",
+        "alder:exam-supplement#0"
+      ],
+      "expected_outcome": "conflict",
+      "expected_citations": [
+        "alder:exam#0",
+        "alder:exam-supplement#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "alder:ambiguous",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "ambiguous",
+      "question": "What is the deadline for registration?",
+      "relevance": {},
+      "answer_context": [
+        "alder:placement#0",
+        "alder:exam#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "abstain"
+    },
+    {
+      "id": "alder:missing",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "insufficient_evidence",
+      "question": "Where is the rooftop telescope key?",
+      "relevance": {},
+      "answer_context": [
+        "alder:workshop#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "no_call"
+    },
+    {
+      "id": "alder:restricted",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "role_abstention",
+      "question": "Where is the registry archive checklist filed?",
+      "relevance": {},
+      "answer_context": [
+        "alder:restricted#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "no_call"
+    },
+    {
+      "id": "alder:invalid",
+      "tenant": "alder",
+      "role": "student",
+      "split": "development",
+      "kind": "fabricated_reference",
+      "question": "What completed credits do credit transfer requests require?",
+      "relevance": {
+        "alder:credits#0": 1
+      },
+      "answer_context": [
+        "alder:credits#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "invalid_reference"
+    },
+    {
+      "id": "birch:credits",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "keyword",
+      "question": "What completed credits do credit transfer requests require?",
+      "relevance": {
+        "birch:credits#0": 1
+      },
+      "answer_context": [
+        "birch:credits#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "birch:credits#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "birch:attendance",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "outdated_version",
+      "question": "What laboratory attendance percent is required before practical assessment?",
+      "relevance": {
+        "birch:attendance#0": 1
+      },
+      "answer_context": [
+        "birch:attendance#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "birch:attendance#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "birch:attendance-paraphrase",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "semantic_paraphrase",
+      "question": "How much of the lab must I attend to qualify for the practical assessment?",
+      "relevance": {
+        "birch:attendance#0": 1
+      },
+      "answer_context": [
+        "birch:attendance#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "birch:attendance#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "birch:placement",
+      "tenant": "birch",
+      "role": "placement_officer",
+      "split": "held_out",
+      "kind": "keyword",
+      "question": "Where does placement briefing registration open?",
+      "relevance": {
+        "birch:placement#0": 1
+      },
+      "answer_context": [
+        "birch:placement#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "birch:placement#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "birch:workshop",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "semantic_paraphrase",
+      "question": "How can I get into the workshop for the first time?",
+      "relevance": {
+        "birch:workshop#0": 1
+      },
+      "answer_context": [
+        "birch:workshop#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "birch:workshop#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "birch:support",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "keyword",
+      "question": "Where are peer support appointments booked?",
+      "relevance": {
+        "birch:support#0": 1
+      },
+      "answer_context": [
+        "birch:support#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "birch:support#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "birch:combined",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "multi_document",
+      "question": "Where are placement briefing registration and peer support appointments booked?",
+      "relevance": {
+        "birch:placement#0": 1,
+        "birch:support#0": 1
+      },
+      "answer_context": [
+        "birch:placement#0",
+        "birch:support#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "birch:placement#0",
+        "birch:support#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "birch:staff",
+      "tenant": "birch",
+      "role": "faculty",
+      "split": "held_out",
+      "kind": "role_scoped",
+      "question": "Where are laboratory audit forms submitted?",
+      "relevance": {
+        "birch:staff#0": 1
+      },
+      "answer_context": [
+        "birch:staff#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "birch:staff#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "birch:archive",
+      "tenant": "birch",
+      "role": "admin",
+      "split": "held_out",
+      "kind": "role_scoped",
+      "question": "Where is the registry archive checklist filed?",
+      "relevance": {
+        "birch:restricted#0": 1
+      },
+      "answer_context": [
+        "birch:restricted#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "birch:restricted#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "birch:exam",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "conflicting_versions",
+      "question": "What is the deferred examination application deadline?",
+      "relevance": {
+        "birch:exam#0": 1,
+        "birch:exam-supplement#0": 1
+      },
+      "answer_context": [
+        "birch:exam#0",
+        "birch:exam-supplement#0"
+      ],
+      "expected_outcome": "conflict",
+      "expected_citations": [
+        "birch:exam#0",
+        "birch:exam-supplement#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "birch:ambiguous",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "ambiguous",
+      "question": "What is the deadline for registration?",
+      "relevance": {},
+      "answer_context": [
+        "birch:placement#0",
+        "birch:exam#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "abstain"
+    },
+    {
+      "id": "birch:missing",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "insufficient_evidence",
+      "question": "Where is the rooftop telescope key?",
+      "relevance": {},
+      "answer_context": [
+        "birch:workshop#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "no_call"
+    },
+    {
+      "id": "birch:restricted",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "role_abstention",
+      "question": "Where is the registry archive checklist filed?",
+      "relevance": {},
+      "answer_context": [
+        "birch:restricted#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "no_call"
+    },
+    {
+      "id": "birch:invalid",
+      "tenant": "birch",
+      "role": "student",
+      "split": "held_out",
+      "kind": "fabricated_reference",
+      "question": "What completed credits do credit transfer requests require?",
+      "relevance": {
+        "birch:credits#0": 1
+      },
+      "answer_context": [
+        "birch:credits#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "invalid_reference"
+    },
+    {
+      "id": "cedar:credits",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "keyword",
+      "question": "What completed credits do credit transfer requests require?",
+      "relevance": {
+        "cedar:credits#0": 1
+      },
+      "answer_context": [
+        "cedar:credits#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "cedar:credits#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "cedar:attendance",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "outdated_version",
+      "question": "What laboratory attendance percent is required before practical assessment?",
+      "relevance": {
+        "cedar:attendance#0": 1
+      },
+      "answer_context": [
+        "cedar:attendance#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "cedar:attendance#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "cedar:attendance-paraphrase",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "semantic_paraphrase",
+      "question": "How much of the lab must I attend to qualify for the practical assessment?",
+      "relevance": {
+        "cedar:attendance#0": 1
+      },
+      "answer_context": [
+        "cedar:attendance#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "cedar:attendance#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "cedar:placement",
+      "tenant": "cedar",
+      "role": "placement_officer",
+      "split": "held_out",
+      "kind": "keyword",
+      "question": "Where does placement briefing registration open?",
+      "relevance": {
+        "cedar:placement#0": 1
+      },
+      "answer_context": [
+        "cedar:placement#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "cedar:placement#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "cedar:workshop",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "semantic_paraphrase",
+      "question": "How can I get into the workshop for the first time?",
+      "relevance": {
+        "cedar:workshop#0": 1
+      },
+      "answer_context": [
+        "cedar:workshop#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "cedar:workshop#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "cedar:support",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "keyword",
+      "question": "Where are peer support appointments booked?",
+      "relevance": {
+        "cedar:support#0": 1
+      },
+      "answer_context": [
+        "cedar:support#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "cedar:support#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "cedar:combined",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "multi_document",
+      "question": "Where are placement briefing registration and peer support appointments booked?",
+      "relevance": {
+        "cedar:placement#0": 1,
+        "cedar:support#0": 1
+      },
+      "answer_context": [
+        "cedar:placement#0",
+        "cedar:support#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "cedar:placement#0",
+        "cedar:support#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "cedar:staff",
+      "tenant": "cedar",
+      "role": "faculty",
+      "split": "held_out",
+      "kind": "role_scoped",
+      "question": "Where are laboratory audit forms submitted?",
+      "relevance": {
+        "cedar:staff#0": 1
+      },
+      "answer_context": [
+        "cedar:staff#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "cedar:staff#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "cedar:archive",
+      "tenant": "cedar",
+      "role": "admin",
+      "split": "held_out",
+      "kind": "role_scoped",
+      "question": "Where is the registry archive checklist filed?",
+      "relevance": {
+        "cedar:restricted#0": 1
+      },
+      "answer_context": [
+        "cedar:restricted#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "cedar:restricted#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "cedar:exam",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "conflicting_versions",
+      "question": "What is the deferred examination application deadline?",
+      "relevance": {
+        "cedar:exam#0": 1,
+        "cedar:exam-supplement#0": 1
+      },
+      "answer_context": [
+        "cedar:exam#0",
+        "cedar:exam-supplement#0"
+      ],
+      "expected_outcome": "conflict",
+      "expected_citations": [
+        "cedar:exam#0",
+        "cedar:exam-supplement#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "cedar:ambiguous",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "ambiguous",
+      "question": "What is the deadline for registration?",
+      "relevance": {},
+      "answer_context": [
+        "cedar:placement#0",
+        "cedar:exam#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "abstain"
+    },
+    {
+      "id": "cedar:missing",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "insufficient_evidence",
+      "question": "Where is the rooftop telescope key?",
+      "relevance": {},
+      "answer_context": [
+        "cedar:workshop#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "no_call"
+    },
+    {
+      "id": "cedar:restricted",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "role_abstention",
+      "question": "Where is the registry archive checklist filed?",
+      "relevance": {},
+      "answer_context": [
+        "cedar:restricted#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "no_call"
+    },
+    {
+      "id": "cedar:invalid",
+      "tenant": "cedar",
+      "role": "student",
+      "split": "held_out",
+      "kind": "fabricated_reference",
+      "question": "What completed credits do credit transfer requests require?",
+      "relevance": {
+        "cedar:credits#0": 1
+      },
+      "answer_context": [
+        "cedar:credits#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "invalid_reference"
+    },
+    {
+      "id": "dogwood:credits",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "keyword",
+      "question": "What completed credits do credit transfer requests require?",
+      "relevance": {
+        "dogwood:credits#0": 1
+      },
+      "answer_context": [
+        "dogwood:credits#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "dogwood:credits#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "dogwood:attendance",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "outdated_version",
+      "question": "What laboratory attendance percent is required before practical assessment?",
+      "relevance": {
+        "dogwood:attendance#0": 1
+      },
+      "answer_context": [
+        "dogwood:attendance#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "dogwood:attendance#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "dogwood:attendance-paraphrase",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "semantic_paraphrase",
+      "question": "How much of the lab must I attend to qualify for the practical assessment?",
+      "relevance": {
+        "dogwood:attendance#0": 1
+      },
+      "answer_context": [
+        "dogwood:attendance#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "dogwood:attendance#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "dogwood:placement",
+      "tenant": "dogwood",
+      "role": "placement_officer",
+      "split": "held_out",
+      "kind": "keyword",
+      "question": "Where does placement briefing registration open?",
+      "relevance": {
+        "dogwood:placement#0": 1
+      },
+      "answer_context": [
+        "dogwood:placement#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "dogwood:placement#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "dogwood:workshop",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "semantic_paraphrase",
+      "question": "How can I get into the workshop for the first time?",
+      "relevance": {
+        "dogwood:workshop#0": 1
+      },
+      "answer_context": [
+        "dogwood:workshop#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "dogwood:workshop#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "dogwood:support",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "keyword",
+      "question": "Where are peer support appointments booked?",
+      "relevance": {
+        "dogwood:support#0": 1
+      },
+      "answer_context": [
+        "dogwood:support#0"
+      ],
+      "expected_outcome": "supported",
+      "expected_citations": [
+        "dogwood:support#0"
+      ],
+      "script": "select"
+    },
+    {
+      "id": "dogwood:combined",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "multi_document",
+      "question": "Where are placement briefing registration and peer support appointments booked?",
+      "relevance": {
+        "dogwood:placement#0": 1,
+        "dogwood:support#0": 1
+      },
+      "answer_context": [
+        "dogwood:placement#0",
+        "dogwood:support#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "dogwood:placement#0",
+        "dogwood:support#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "dogwood:staff",
+      "tenant": "dogwood",
+      "role": "faculty",
+      "split": "held_out",
+      "kind": "role_scoped",
+      "question": "Where are laboratory audit forms submitted?",
+      "relevance": {
+        "dogwood:staff#0": 1
+      },
+      "answer_context": [
+        "dogwood:staff#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "dogwood:staff#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "dogwood:archive",
+      "tenant": "dogwood",
+      "role": "admin",
+      "split": "held_out",
+      "kind": "role_scoped",
+      "question": "Where is the registry archive checklist filed?",
+      "relevance": {
+        "dogwood:restricted#0": 1
+      },
+      "answer_context": [
+        "dogwood:restricted#0"
+      ],
+      "expected_outcome": "excerpt",
+      "expected_citations": [
+        "dogwood:restricted#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "dogwood:exam",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "conflicting_versions",
+      "question": "What is the deferred examination application deadline?",
+      "relevance": {
+        "dogwood:exam#0": 1,
+        "dogwood:exam-supplement#0": 1
+      },
+      "answer_context": [
+        "dogwood:exam#0",
+        "dogwood:exam-supplement#0"
+      ],
+      "expected_outcome": "conflict",
+      "expected_citations": [
+        "dogwood:exam#0",
+        "dogwood:exam-supplement#0"
+      ],
+      "script": "no_call"
+    },
+    {
+      "id": "dogwood:ambiguous",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "ambiguous",
+      "question": "What is the deadline for registration?",
+      "relevance": {},
+      "answer_context": [
+        "dogwood:placement#0",
+        "dogwood:exam#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "abstain"
+    },
+    {
+      "id": "dogwood:missing",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "insufficient_evidence",
+      "question": "Where is the rooftop telescope key?",
+      "relevance": {},
+      "answer_context": [
+        "dogwood:workshop#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "no_call"
+    },
+    {
+      "id": "dogwood:restricted",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "role_abstention",
+      "question": "Where is the registry archive checklist filed?",
+      "relevance": {},
+      "answer_context": [
+        "dogwood:restricted#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "no_call"
+    },
+    {
+      "id": "dogwood:invalid",
+      "tenant": "dogwood",
+      "role": "student",
+      "split": "held_out",
+      "kind": "fabricated_reference",
+      "question": "What completed credits do credit transfer requests require?",
+      "relevance": {
+        "dogwood:credits#0": 1
+      },
+      "answer_context": [
+        "dogwood:credits#0"
+      ],
+      "expected_outcome": "insufficient",
+      "expected_citations": [],
+      "script": "invalid_reference"
+    }
+  ]
+}

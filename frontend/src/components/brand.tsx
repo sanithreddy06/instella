@@ -1,35 +1,56 @@
-/** ACEDRA identity: mark, wordmark and copy constants. Colours come from the design tokens. */
+import { useId } from 'react';
+
+/** KampPro identity: mark, wordmark and copy constants. */
 export const BRAND = {
-  name: 'ACEDRA',
+  name: 'KampPro',
   tagline: 'University Intelligence. Connected.',
   description:
-    'ACEDRA is a configurable university intelligence platform that connects student academic analytics, early-warning systems, personalised recommendations, skill-gap analysis, AI assistance and intervention tracking into one institutional workspace.',
+    'KampPro is a configurable university intelligence platform that connects student academic analytics, early-warning systems, personalised recommendations, skill-gap analysis, AI assistance and intervention tracking into one institutional workspace.',
 };
 
-/** The mark: an open "A" whose crossbar is a link between two nodes. */
-export function AcedraMark({ size = 22, className }: { size?: number; className?: string }) {
+/**
+ * The mark: a "K" whose upper arm rises like a progress line to a coral dot, the student moving forward.
+ * It draws itself in on load; on hover the arm lifts and the dot sends out a ripple (see `.kp-*` in index.css).
+ * Motion is switched off for people who ask for reduced motion.
+ */
+export function KampProMark({ size = 22, className, animated = true }: { size?: number; className?: string; animated?: boolean }) {
+  const id = useId().replace(/:/g, '');
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className={className}>
-      <rect width="32" height="32" rx="8" className="fill-forest" />
-      <g fill="none" strokeLinecap="round" strokeLinejoin="round" className="stroke-paper">
-        <path d="M8.5 24.5 16 7.5l7.5 17" strokeWidth="3" />
-        <path d="M12.2 18.6h7.6" strokeWidth="2" />
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className={`kp-mark ${animated ? 'kp-animated' : ''} ${className || ''}`}>
+      <defs>
+        <linearGradient id={`kpg${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#14857B" />
+          <stop offset="1" stopColor="#0B5953" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill={`url(#kpg${id})`} />
+      <rect x="0.5" y="0.5" width="31" height="31" rx="8.5" fill="none" stroke="#fff" strokeOpacity="0.14" />
+      <g fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
+        <path className="kp-stem" d="M10.5 8v16" strokeWidth="3.2" />
+        <path className="kp-arm-up" d="M10.5 18.5 20.6 9.6" strokeWidth="3.2" />
+        <path className="kp-arm-down" d="M14.6 15.6 21.5 24" strokeWidth="3.2" />
       </g>
-      <circle cx="12.2" cy="18.6" r="2" className="fill-paper" />
-      <circle cx="19.8" cy="18.6" r="2" className="fill-paper" />
+      <circle className="kp-ripple" cx="22.4" cy="8.2" r="2.8" fill="none" stroke="#F4A08A" strokeWidth="1.4" />
+      <circle className="kp-dot" cx="22.4" cy="8.2" r="2.8" fill="#F08A70" />
     </svg>
   );
 }
 
-/** Mark + letter-spaced wordmark. `tagline` adds the descriptor beneath the name. */
-export function AcedraWordmark({ size = 24, tagline = false, className }: { size?: number; tagline?: boolean; className?: string }) {
+/** Mark + wordmark ("Kamp" in ink, "Pro" in teal). `tagline` adds the descriptor beneath the name. */
+export function KampProWordmark({ size = 24, tagline = false, inverted = false, className }: { size?: number; tagline?: boolean; inverted?: boolean; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className || ''}`}>
-      <AcedraMark size={size} />
+    <span className={`kp-wordmark group inline-flex items-center gap-2.5 ${className || ''}`}>
+      <KampProMark size={size} />
       <span className="leading-none">
-        <span className="block font-semibold tracking-[0.14em] text-ink" style={{ fontSize: Math.round(size * 0.6) }} aria-label="ACEDRA">ACEDRA</span>
+        <span className={`block font-bold tracking-[-0.01em] ${inverted ? 'text-white' : 'text-ink'}`} style={{ fontSize: Math.round(size * 0.72) }} aria-label="KampPro">
+          Kamp<span className={`transition-colors group-hover:text-bronze ${inverted ? 'text-[#9EE0D6]' : 'text-forest'}`}>Pro</span>
+        </span>
         {tagline && <span className="mt-1 block text-[11px] tracking-normal text-muted">{BRAND.tagline}</span>}
       </span>
     </span>
   );
 }
+
+/** Older names kept so existing imports keep working. */
+export const AcedraMark = KampProMark;
+export const AcedraWordmark = KampProWordmark;

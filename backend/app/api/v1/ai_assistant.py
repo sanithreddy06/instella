@@ -8,6 +8,7 @@ from fastapi import (
     Form,
     HTTPException,
     Query,
+    Response,
     UploadFile,
     status,
 )
@@ -23,7 +24,6 @@ from app.core.database import get_db
 from app.models.ai_assistant import (
     AssistantMode,
     Conversation,
-    Document,
     DocumentAccessPermission,
     DocumentCategory,
 )
@@ -34,6 +34,7 @@ from app.schemas.ai_assistant import (
     ConversationFeedbackCreate,
     ConversationFeedbackResponse,
     ConversationResponse,
+    DocumentChunkResponse,
     DocumentCreate,
     DocumentDetailResponse,
     DocumentResponse,
@@ -43,6 +44,7 @@ from app.schemas.ai_assistant import (
 )
 from app.services.ai_assistant_service import AIAssistantService
 from app.services.embedding_service import EmbeddingService
+from app.services.grounded_generation import gemini_configured
 from app.services.llm_service import LLMService
 
 router = APIRouter(prefix="/ai", tags=["Conversational AI Assistant & RAG"])
@@ -55,10 +57,11 @@ router = APIRouter(prefix="/ai", tags=["Conversational AI Assistant & RAG"])
 @router.get("/status")
 def assistant_status(current_user: User = Depends(get_current_active_user)):
     """Tell the interface exactly what is powering the assistant, so it can label answers honestly."""
+    configured = gemini_configured()
     return {
-        "llm_provider": settings.LLM_PROVIDER,
-        "llm_model": settings.LLM_MODEL if settings.LLM_PROVIDER != "none" else None,
-        "llm_configured": settings.LLM_PROVIDER != "none",
+        "llm_provider": "gemini" if configured else "none",
+        "llm_model": settings.GEMINI_MODEL if configured else None,
+        "llm_configured": configured,
         "retrieval": EmbeddingService.provider_label(),
         "semantic_retrieval": settings.EMBEDDING_PROVIDER != "lexical",
         "personal_mode_available": True,
@@ -123,7 +126,10 @@ def get_conversation_details(
                                          Conversation.user_id == current_user.id).first()
     if not conv:  # other users' conversations are indistinguishable from missing ones
         raise HTTPException(status_code=404, detail="Conversation not found")
-    return conv
+    return ConversationDetailResponse(
+        **ConversationResponse.model_validate(conv).model_dump(),
+        messages=AIAssistantService.visible_messages(db, current_user, conv.messages),
+    )
 
 
 @router.delete("/conversations/{conversation_id}")
@@ -159,7 +165,7 @@ def send_message(
         current_user=current_user,
         target_student_id=payload.student_id,
     )
-    return assistant_msg
+    return AIAssistantService.visible_messages(db, current_user, [assistant_msg])[0]
 
 
 @router.post("/conversations/{conversation_id}/messages/stream")
@@ -180,19 +186,20 @@ def stream_message(
         current_user=current_user,
         target_student_id=payload.student_id,
     )
+    visible_message = AIAssistantService.visible_messages(db, current_user, [assistant_msg])[0]
 
     async def event_generator():
         # Stream text chunks
-        async for chunk in LLMService.stream_response_tokens(assistant_msg.content):
+        async for chunk in LLMService.stream_response_tokens(visible_message.content):
             data = json.dumps({"type": "chunk", "content": chunk})
             yield f"data: {data}\n\n"
 
         # Final event containing full message payload and citations
         final_payload = {
             "type": "done",
-            "message_id": assistant_msg.id,
-            "citations": assistant_msg.sources_json or [],
-            "processing_time_ms": assistant_msg.processing_time_ms,
+            "message_id": visible_message.id,
+            "citations": [citation.model_dump(mode="json") for citation in visible_message.sources_json],
+            "processing_time_ms": visible_message.processing_time_ms,
         }
         yield f"data: {json.dumps(final_payload)}\n\n"
 
@@ -236,9 +243,7 @@ def list_documents(
     db: Session = Depends(get_db),
 ):
     """List university documents the caller's role may read."""
-    docs = AIAssistantService.list_documents(db=db, category=category, search=search, limit=200)
-    allowed = AIAssistantService.allowed_permissions(current_user.role)
-    return [d for d in docs if d.access_permission in allowed]
+    return AIAssistantService.list_documents(db=db, user=current_user, category=category, search=search, limit=200)
 
 
 @router.get("/documents/{document_id}", response_model=DocumentDetailResponse)
@@ -248,10 +253,25 @@ def get_document_details(
     db: Session = Depends(get_db),
 ):
     """View document details including its indexed text chunks (permission-checked)."""
-    doc = db.query(Document).filter(Document.id == document_id).first()
-    if not doc or doc.access_permission not in AIAssistantService.allowed_permissions(current_user.role):
-        raise HTTPException(status_code=404, detail="Document not found")
-    return doc
+    return AIAssistantService.get_document(db, current_user, document_id)
+
+
+@router.get("/documents/{document_id}/chunks/{chunk_id}", response_model=DocumentChunkResponse)
+def open_citation(
+    document_id: int,
+    chunk_id: int,
+    response: Response,
+    index_version: Optional[str] = Query(None, max_length=32),
+    document_version: Optional[str] = Query(None, max_length=80),
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    """Read a cited chunk only while the caller can access its exact published version."""
+    response.headers["Cache-Control"] = "private, no-store"
+    return AIAssistantService.open_citation(db, current_user, {
+        "document_id": document_id, "chunk_id": chunk_id,
+        "index_version": index_version, "document_version": document_version,
+    })
 
 
 @router.post("/documents/upload", response_model=DocumentResponse)
@@ -265,7 +285,7 @@ def upload_document(
     db: Session = Depends(get_db),
 ):
     """
-    Upload and index a campus document (PDF, DOCX, TXT, MD) into pgvector / semantic embeddings.
+    Upload and index a campus document (PDF, DOCX, TXT, MD) into the document index.
     Accessible to Administrators and authorized campus officers.
     """
     filename = file.filename or "uploaded_document.txt"
@@ -355,23 +375,25 @@ def delete_document(
 
 @router.get("/rag/search")
 def test_rag_search(
-    q: str = Query(..., description="Query string to search in RAG knowledge base"),
+    q: str = Query(..., min_length=1, max_length=4000, description="Query string to search in RAG knowledge base"),
     top_k: int = Query(4, ge=1, le=10),
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
-    """Directly test vector semantic retrieval and view relevance scores and chunks."""
-    user_role = current_user.role
+    """Inspect authorized retrieval results and their relevance scores."""
+    diagnostics = {}
     passages = AIAssistantService.search_relevant_passages(
         db=db,
         query=q,
-        user_role=user_role,
+        user=current_user,
         top_k=top_k,
         min_threshold=0.25,
+        diagnostics=diagnostics if current_user.role == "admin" else None,
     )
     return {
         "query": q,
-        "role_evaluated": user_role,
+        "role_evaluated": current_user.role,
         "results_count": len(passages),
         "results": passages,
+        **({"ranking": diagnostics} if current_user.role == "admin" else {}),
     }

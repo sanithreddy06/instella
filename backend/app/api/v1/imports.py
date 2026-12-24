@@ -103,3 +103,47 @@ def list_import_jobs(
         }
         for j in jobs
     ]
+
+
+# --- Smart Setup: departments, subjects, teachers and students in one upload --------------------------------
+@router.get("/smart-setup/template")
+def smart_setup_template(current_user: User = Depends(require_role(UserRole.ADMIN))):
+    """An Excel workbook with one sheet per table and example rows."""
+    from app.services.smart_setup import template_workbook
+    return Response(content=template_workbook(),
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": "attachment; filename=kamppro_setup_template.xlsx"})
+
+
+async def _smart_files(files: List[UploadFile]) -> list:
+    out = []
+    for f in files[:10]:
+        content = await f.read()
+        if len(content) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail=f"{f.filename} is larger than 10 MB.")
+        out.append((f.filename or "upload.csv", content))
+    return out
+
+
+@router.post("/smart-setup/preview")
+async def smart_setup_preview(files: List[UploadFile] = File(...), create_departments: bool = Form(True),
+                              allocate_mentors: bool = Form(True), db: Session = Depends(get_db),
+                              current_user: User = Depends(require_role(UserRole.ADMIN))):
+    """Recognise each file, match departments and plan everything. Nothing is written."""
+    from app.services.smart_setup import SmartSetup
+    return SmartSetup(db, current_user).plan(await _smart_files(files), apply=False,
+                                             create_departments=create_departments, allocate_mentors=allocate_mentors)
+
+
+@router.post("/smart-setup/execute")
+async def smart_setup_execute(files: List[UploadFile] = File(...), create_departments: bool = Form(True),
+                              allocate_mentors: bool = Form(True), db: Session = Depends(get_db),
+                              current_user: User = Depends(require_role(UserRole.ADMIN))):
+    """Carry out the plan in one transaction: all of it is saved, or none of it."""
+    from app.services.smart_setup import SmartSetup
+    try:
+        return SmartSetup(db, current_user).plan(await _smart_files(files), apply=True,
+                                                 create_departments=create_departments, allocate_mentors=allocate_mentors)
+    except Exception:
+        db.rollback()
+        raise

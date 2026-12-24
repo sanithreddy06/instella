@@ -1,6 +1,6 @@
 employee_id,full_name,email,department_code,designation,specialization,qualification
-FAC-2023-042,Dr. Elena Rostova,faculty@smartcampus.edu,CSE,Professor of Computer Systems,Distributed Systems & OS,Ph.D.
-FAC-2022-018,Dr. Marcus Thorne,marcus.thorne@smartcampus.edu,CSE,Associate Professor,Database Engineering,Ph.D.
-MNT-2024-001,Prof. David K. Sterling,mentor@smartcampus.edu,CSE,Chief Academic Mentor & Assoc. Professor,Software Architecture,M.Tech.
-ADM-2020-001,Dr. Sarah Jenkins,admin@smartcampus.edu,CSE,HOD & Senior Professor,Artificial Intelligence,Ph.D.
-PLC-2021-005,Marcus Vance,placement@smartcampus.edu,CENTRAL,Director of Corporate Relations,Campus Placements,MBA
+DEMO-FACULTY-001,Synthetic Faculty 1,faculty-1@example.invalid,CSE,Professor of Computer Systems,Distributed Systems & OS,Ph.D.
+DEMO-FACULTY-002,Synthetic Faculty 2,faculty-2@example.invalid,CSE,Associate Professor,Database Engineering,Ph.D.
+DEMO-FACULTY-003,Synthetic Faculty 3,faculty-3@example.invalid,CSE,Chief Academic Mentor & Assoc. Professor,Software Architecture,M.Tech.
+DEMO-FACULTY-004,Synthetic Faculty 4,faculty-4@example.invalid,CSE,HOD & Senior Professor,Artificial Intelligence,Ph.D.
+DEMO-FACULTY-005,Synthetic Faculty 5,faculty-5@example.invalid,CENTRAL,Director of Corporate Relations,Campus Placements,MBA

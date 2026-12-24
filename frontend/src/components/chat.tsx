@@ -165,12 +165,7 @@ function ChatMessage({ m }: { m: Msg }) {
       {!!m.sources_json?.length && (
         <div className="mt-3 space-y-1.5">
           <div className="flex items-center gap-1.5 text-[12px] font-medium text-muted"><BookMarked size={13} />Sources</div>
-          {m.sources_json.map((c, i) => (
-            <details key={i} className="rounded border border-line px-3 py-1.5 text-[12.5px]">
-              <summary className="cursor-pointer text-ink"><span className="mr-1.5 font-semibold text-forest">[{i + 1}]</span>{c.document_title}{c.section ? ` — ${c.section}` : ''}</summary>
-              <p className="mt-1.5 text-muted">{c.snippet}</p>
-            </details>
-          ))}
+          {m.sources_json.map((c, i) => <CitationDetails key={i} citation={c} number={i + 1} />)}
         </div>
       )}
       <div className="mt-2 flex items-center gap-2 text-[11.5px] text-faint">
@@ -181,6 +176,38 @@ function ChatMessage({ m }: { m: Msg }) {
         </span>
       </div>
     </div>
+  );
+}
+
+type VersionedCitation = SourceCitation & { index_version?: string | null; document_version?: string | null };
+
+function CitationDetails({ citation, number }: { citation: VersionedCitation; number: number }) {
+  const [preview, setPreview] = useState('');
+  const request = useRef(0);
+  const open = async (expanded: boolean) => {
+    const attempt = ++request.current;
+    setPreview('');
+    if (!expanded) return;
+    if (!citation.chunk_id) {
+      setPreview('This source is unavailable.');
+      return;
+    }
+    setPreview('Checking source access…');
+    try {
+      await api.get(`/ai/documents/${citation.document_id}/chunks/${citation.chunk_id}`, {
+        index_version: citation.index_version ?? undefined,
+        document_version: citation.document_version ?? undefined,
+      });
+      if (request.current === attempt) setPreview(citation.snippet);
+    } catch {
+      if (request.current === attempt) setPreview('This source is unavailable.');
+    }
+  };
+  return (
+    <details className="rounded border border-line px-3 py-1.5 text-[12.5px]" onToggle={(e) => void open(e.currentTarget.open)}>
+      <summary className="cursor-pointer text-ink"><span className="mr-1.5 font-semibold text-forest">[{number}]</span>{citation.document_title}{citation.section ? ` — ${citation.section}` : ''}</summary>
+      {preview && <p className="mt-1.5 text-muted" aria-live="polite">{preview}</p>}
+    </details>
   );
 }
 

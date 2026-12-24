@@ -1,9 +1,9 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Bell, BookOpen, Briefcase, Building2, ClipboardList, FileText, FlagTriangleRight, GraduationCap, HeartHandshake,
-  Inbox, KeyRound, LayoutGrid, LifeBuoy, ListChecks, LogOut, Mail, Menu as MenuIcon, MessageSquareText, Moon, ScrollText,
-  Scale, Settings, ShieldCheck, Sparkles, Sun, Target, Upload, Users, X, Network, Compass, type LucideIcon,
+  Bell, Briefcase, Building2, ClipboardList, FlagTriangleRight, GraduationCap, HeartHandshake,
+  KeyRound, LayoutGrid, LifeBuoy, ListChecks, LogOut, Menu as MenuIcon, Moon, ScrollText,
+  CalendarDays, Heart, Rocket, Settings, Sparkles, Sun, Target, Users, X, Network, Compass, type LucideIcon,
 } from 'lucide-react';
 import { useAuth, Role } from '../lib/auth';
 import { api } from '../lib/api';
@@ -11,13 +11,15 @@ import type { NotificationInbox } from '../types/api';
 import { getTheme, setTheme } from '../lib/theme';
 import { relTime, ROLE_LABEL } from '../lib/format';
 import { Avatar, cx, IconButton, Menu, MenuItem } from './ui';
-import { AcedraMark, AcedraWordmark, BRAND } from './brand';
+import { KampProMark, KampProWordmark, BRAND } from './brand';
 import { LegalLinks } from './legal';
+import { AssistantLauncher } from './assistant';
 
-export { AcedraMark };
+export { KampProMark as AcedraMark };
 
 
-interface NavItem { to: string; label: string; icon: ReactNode; module?: string; end?: boolean; adminOnly?: boolean }
+/** `match` lists extra path prefixes that keep the item highlighted (pages grouped under one entry); `badge` names a live count. */
+interface NavItem { to: string; label: string; icon: ReactNode; module?: string; end?: boolean; adminOnly?: boolean; match?: string[]; badge?: 'onboarding' }
 const I = (Icon: LucideIcon) => <Icon size={16} strokeWidth={1.75} />;
 
 export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
@@ -29,7 +31,8 @@ export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
         { to: '/app/support', label: 'Support & alerts', icon: I(LifeBuoy), module: 'risk_identification' },
         { to: '/app/plan', label: 'My plan', icon: I(ListChecks), module: 'recommendations' },
         { to: '/app/career', label: 'Career readiness', icon: I(Compass), module: 'placement_readiness' },
-        { to: '/app/assistant', label: 'Assistant', icon: I(MessageSquareText), module: 'ai_assistant' },
+        { to: '/app/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
+        { to: '/app/saathi', label: 'Saathi', icon: I(Heart) },
       ] }];
     case 'faculty':
       return [{ items: [
@@ -37,15 +40,15 @@ export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
         { to: '/app/students', label: 'My students', icon: I(Users) },
         { to: '/app/alerts', label: 'Early alerts', icon: I(FlagTriangleRight), module: 'risk_identification' },
         { to: '/app/interventions', label: 'Interventions', icon: I(HeartHandshake), module: 'interventions' },
-        { to: '/app/assistant', label: 'Assistant', icon: I(MessageSquareText), module: 'ai_assistant' },
+        { to: '/app/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
       ] }];
     case 'mentor':
+      // Mentor: four places. Alerts and support cases share one section (tabs).
       return [{ items: [
-        { to: '/app', label: 'Caseload', icon: I(LayoutGrid), end: true },
-        { to: '/app/students', label: 'Mentees', icon: I(Users) },
-        { to: '/app/interventions', label: 'Interventions', icon: I(HeartHandshake), module: 'interventions' },
-        { to: '/app/alerts', label: 'Early alerts', icon: I(FlagTriangleRight), module: 'risk_identification' },
-        { to: '/app/assistant', label: 'Assistant', icon: I(MessageSquareText), module: 'ai_assistant' },
+        { to: '/app', label: 'Home', icon: I(LayoutGrid), end: true },
+        { to: '/app/students', label: 'My mentees', icon: I(Users) },
+        { to: '/app/alerts', label: 'Alerts & support', icon: I(FlagTriangleRight), module: 'risk_identification', match: ['/app/interventions'] },
+        { to: '/app/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
       ] }];
     case 'placement_officer':
       return [{ items: [
@@ -54,86 +57,96 @@ export function navFor(role: Role): { section?: string; items: NavItem[] }[] {
         { to: '/app/opportunities', label: 'Opportunities', icon: I(Briefcase), module: 'placement_readiness' },
         { to: '/app/applications', label: 'Applications', icon: I(ClipboardList), module: 'placement_readiness' },
         { to: '/app/roles', label: 'Career roles', icon: I(Network), module: 'placement_readiness' },
-        { to: '/app/assistant', label: 'Assistant', icon: I(MessageSquareText), module: 'ai_assistant' },
+        { to: '/app/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
       ] }];
     case 'admin':
-      return [
-        { items: [
-          { to: '/app', label: 'Overview', icon: I(LayoutGrid), end: true },
-          { to: '/app/students', label: 'Students', icon: I(GraduationCap) },
-          { to: '/app/alerts', label: 'Early alerts', icon: I(FlagTriangleRight), module: 'risk_identification' },
-          { to: '/app/interventions', label: 'Interventions', icon: I(HeartHandshake), module: 'interventions' },
-          { to: '/app/reports', label: 'Reports', icon: I(FileText) },
-        ] },
-        { section: 'Manage', items: [
-          { to: '/app/people', label: 'People & access', icon: I(Users) },
-          { to: '/app/structure', label: 'Academic structure', icon: I(Building2) },
-          { to: '/app/import', label: 'Data import', icon: I(Upload) },
-          { to: '/app/rules', label: 'Early-warning rules', icon: I(ShieldCheck), module: 'risk_identification' },
-          { to: '/app/catalogue', label: 'Recommendation catalogue', icon: I(BookOpen), module: 'recommendations' },
-          { to: '/app/documents', label: 'Knowledge base', icon: I(ScrollText), module: 'ai_assistant' },
-        ] },
-        { section: 'University', items: [
-          { to: '/app/assistant', label: 'Assistant', icon: I(MessageSquareText), module: 'ai_assistant' },
-          { to: '/app/audit', label: 'Audit log', icon: I(KeyRound) },
-          { to: '/app/settings', label: 'Settings', icon: I(Settings) },
-        ] },
-      ];
+      // University administrator: six destinations. Related screens are tabs inside them (see SECTION_TABS):
+      // Alerts holds interventions; People holds mentor assignments and bulk import; Settings holds the rest.
+      return [{ items: [
+        { to: '/app', label: 'Home', icon: I(LayoutGrid), end: true },
+        { to: '/app/students', label: 'Students', icon: I(GraduationCap) },
+        { to: '/app/alerts', label: 'Alerts & support', icon: I(FlagTriangleRight), module: 'risk_identification', match: ['/app/interventions'] },
+        { to: '/app/people', label: 'People', icon: I(Users), match: ['/app/import', '/app/setup'] },
+        { to: '/app/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
+        { to: '/app/settings', label: 'Settings', icon: I(Settings), match: ['/app/structure', '/app/rules', '/app/catalogue', '/app/documents', '/app/reports', '/app/audit'] },
+      ] }];
     default:
+      // Platform staff: five destinations. Related screens live as tabs inside them
+      // (enquiries and website messages under Onboarding).
       return [
         { items: [
-          { to: '/platform', label: 'Overview', icon: I(LayoutGrid), end: true },
-          { to: '/platform/enquiries', label: 'Enquiries', icon: I(Inbox) },
+          { to: '/platform', label: 'Home', icon: I(LayoutGrid), end: true },
+          { to: '/platform/onboarding', label: 'Onboarding', icon: I(Rocket), match: ['/platform/enquiries', '/platform/messages'], badge: 'onboarding' },
           { to: '/platform/universities', label: 'Universities', icon: I(Building2) },
-          { to: '/platform/messages', label: 'Contact messages', icon: I(MessageSquareText) },
-        ] },
-        { section: 'Operations', items: [
-          { to: '/platform/team', label: 'ACEDRA team', icon: I(Users) },
-          { to: '/platform/audit', label: 'Audit log', icon: I(KeyRound) },
-          { to: '/platform/outbox', label: 'Email outbox', icon: I(Mail), adminOnly: true },
-          { to: '/platform/legal', label: 'Legal documents', icon: I(Scale) },
+          { to: '/platform/calendar', label: 'Calendar', icon: I(CalendarDays) },
+          { to: '/platform/team', label: 'Team', icon: I(Users) },
+          { to: '/platform/assistant', label: 'KampPro Assistant', icon: I(Sparkles) },
+          { to: '/platform/audit', label: 'Activity log', icon: I(ScrollText) },
         ] },
       ];
   }
 }
 
+/** Live counts for sidebar badges (platform staff only). Refreshed on navigation so they follow the user's actions. */
+function useNavBadges(enabled: boolean) {
+  const { pathname } = useLocation();
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!enabled) return;
+    api.get<unknown[]>('/platform/onboarding')
+      .then((list) => setCounts({ onboarding: list.length }))
+      .catch(() => {});
+  }, [enabled, pathname]);
+  return counts;
+}
+
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { me, hasModule } = useAuth();
+  const { pathname } = useLocation();
+  const badges = useNavBadges(!!me?.is_platform);
   if (!me) return null;
   const groups = navFor(me.role);
   const uni = me.university;
   return (
     <nav aria-label="Main" className="flex h-full flex-col">
-      <div className="px-4 pb-4 pt-4">
+      <div className="kp-divider border-b border-line px-4 pb-4 pt-5">
         {uni ? (
           <div className="flex items-center gap-2.5">
-            <AcedraMark />
+            <KampProMark />
             <div className="min-w-0 leading-tight">
               <div className="truncate text-[13.5px] font-semibold">{uni.short_name}</div>
               <div className="truncate text-[11.5px] text-muted">on {BRAND.name}</div>
             </div>
           </div>
         ) : (
-          <div><AcedraWordmark size={22} /><div className="mt-1.5 pl-[32px] text-[11.5px] text-muted">Platform operations</div></div>
+          <Link to="/platform" className="block" aria-label="KampPro home">
+            <KampProWordmark size={30} />
+            <div className="kp-brand-sub mt-1.5 pl-[40px] text-[11.5px] text-muted">Super admin console</div>
+          </Link>
         )}
       </div>
-      <div className="flex-1 space-y-5 overflow-y-auto px-2 pb-4">
+      <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
         {groups.map((g, gi) => {
           const items = g.items.filter((i) => (!i.module || hasModule(i.module)) && (!i.adminOnly || me.role === 'platform_admin'));
           if (!items.length) return null;
           return (
             <div key={gi}>
               {g.section && <div className="px-2.5 pb-1 text-[11.5px] font-medium text-faint">{g.section}</div>}
-              <ul className="space-y-px">
-                {items.map((i) => (
-                  <li key={i.to}>
-                    <NavLink to={i.to} end={i.end} onClick={onNavigate}
-                      className={({ isActive }) => cx('flex items-center gap-2.5 rounded px-2.5 py-[7px] text-[13.5px]',
-                        isActive ? 'bg-surface text-ink font-medium shadow-hair ring-1 ring-line' : 'text-muted hover:bg-sunken hover:text-ink')}>
-                      {i.icon}{i.label}
-                    </NavLink>
-                  </li>
-                ))}
+              <ul className="space-y-0.5">
+                {items.map((i) => {
+                  const count = i.badge ? badges[i.badge] : 0;
+                  const grouped = i.match?.some((p) => pathname.startsWith(p));
+                  return (
+                    <li key={i.to}>
+                      <NavLink to={i.to} end={i.end} onClick={onNavigate}
+                        className={({ isActive }) => cx('flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] transition-colors',
+                          'kp-nav-link', (isActive || grouped) && 'kp-active font-semibold')}>
+                        {i.icon}<span className="flex-1">{i.label}</span>
+                        {count ? <span className="rounded-full bg-bronze px-1.5 text-[11px] font-semibold leading-[18px] text-white tnum" aria-label={`${count} in progress`}>{count}</span> : null}
+                      </NavLink>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           );
@@ -224,43 +237,45 @@ function UserMenu() {
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const loc = useLocation();
+  const { me } = useAuth();
   useEffect(() => setMobileOpen(false), [loc.pathname]);
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[232px_1fr]">
+    <div className={cx('min-h-screen bg-paper lg:grid lg:grid-cols-[232px_1fr]', me?.is_platform && 'theme-platform')}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">Skip to content</a>
-      <aside className="sticky top-0 hidden h-screen border-r border-line bg-paper lg:block"><Sidebar /></aside>
+      <aside className="kp-sidebar sticky top-0 hidden h-screen border-r border-line bg-surface lg:block"><Sidebar /></aside>
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-ink/30" onClick={() => setMobileOpen(false)} />
-          <aside className="animate-in absolute inset-y-0 left-0 w-72 border-r border-line bg-paper">
+          <aside className="kp-sidebar animate-in absolute inset-y-0 left-0 w-72 border-r border-line bg-surface">
             <IconButton label="Close menu" className="absolute right-2 top-3" onClick={() => setMobileOpen(false)}><X size={16} /></IconButton>
             <Sidebar onNavigate={() => setMobileOpen(false)} />
           </aside>
         </div>
       )}
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-line bg-paper/90 px-3 backdrop-blur sm:px-5">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-5">
           <IconButton label="Open menu" className="lg:hidden" onClick={() => setMobileOpen(true)}><MenuIcon size={18} /></IconButton>
           <Breadcrumbs />
           <div className="ml-auto flex items-center gap-1"><NotificationMenu /><UserMenu /></div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-content px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+        <main id="main" key={loc.pathname} className="kp-rise mx-auto w-full max-w-content px-4 pb-10 pt-6 sm:px-6 lg:px-8">
           <Outlet />
         </main>
         <footer className="mx-auto w-full max-w-content border-t border-line px-4 py-5 sm:px-6 lg:px-8"><LegalLinks /></footer>
       </div>
+      <AssistantLauncher />
     </div>
   );
 }
 
 const CRUMB: Record<string, string> = {
-  app: 'Home', platform: 'Platform', academics: 'Academics', support: 'Support & alerts', plan: 'My plan', career: 'Career readiness',
-  assistant: 'Assistant', students: 'Students', alerts: 'Early alerts', interventions: 'Interventions', people: 'People & access',
-  structure: 'Academic structure', import: 'Data import', rules: 'Early-warning rules', catalogue: 'Recommendation catalogue',
-  documents: 'Knowledge base', reports: 'Reports', audit: 'Audit log', settings: 'Settings', readiness: 'Student readiness',
+  app: 'Home', platform: 'Home', academics: 'Academics', support: 'Support & alerts', plan: 'My plan', career: 'Career readiness',
+  assistant: 'KampPro Assistant', students: 'Students', alerts: 'Early alerts', interventions: 'Support cases', people: 'People',
+  structure: 'Departments & subjects', import: 'Import marks & attendance', setup: 'Set up university', rules: 'Alert rules', catalogue: 'Recommendations',
+  documents: 'Knowledge base', reports: 'Reports', audit: 'Activity log', settings: 'Settings', readiness: 'Student readiness',
   opportunities: 'Opportunities', applications: 'Applications', roles: 'Career roles', enquiries: 'Enquiries',
-  universities: 'Universities', team: 'ACEDRA team', outbox: 'Email outbox', account: 'Account',
-  legal: 'Legal documents', messages: 'Contact messages',
+  universities: 'Universities', team: 'Team', account: 'Account',
+  legal: 'Legal documents', saathi: 'Saathi', messages: 'Website messages', onboarding: 'Onboarding', new: 'New', calendar: 'Calendar',
 };
 function Breadcrumbs() {
   const parts = useLocation().pathname.split('/').filter(Boolean);
@@ -279,6 +294,38 @@ function Breadcrumbs() {
         );
       })}
     </nav>
+  );
+}
+
+/** Tabs that join related platform screens under one sidebar entry. Each tab is a real route, so links and back/forward still work. */
+type SectionTab = { to: string; label: string; adminOnly?: boolean; module?: string };
+const SECTION_TABS: Record<'onboarding' | 'alerts' | 'people' | 'settings', SectionTab[]> = {
+  onboarding: [{ to: '/platform/onboarding', label: 'In progress' }, { to: '/platform/enquiries', label: 'All enquiries' }, { to: '/platform/messages', label: 'Website messages' }],
+  alerts: [{ to: '/app/alerts', label: 'Early alerts', module: 'risk_identification' }, { to: '/app/interventions', label: 'Support cases', module: 'interventions' }],
+  people: [{ to: '/app/people', label: 'People' }, { to: '/app/setup', label: 'Set up university' }, { to: '/app/import', label: 'Import marks & attendance' }],
+  settings: [
+    { to: '/app/settings', label: 'University' }, { to: '/app/structure', label: 'Departments & subjects' },
+    { to: '/app/rules', label: 'Alert rules', module: 'risk_identification' }, { to: '/app/catalogue', label: 'Recommendations', module: 'recommendations' },
+    { to: '/app/documents', label: 'Knowledge base', module: 'ai_assistant' }, { to: '/app/reports', label: 'Reports' }, { to: '/app/audit', label: 'Activity log' },
+  ],
+};
+/** University sections are grouped only for administrators; other roles reach these pages directly. */
+export function SectionTabs({ section }: { section: keyof typeof SECTION_TABS }) {
+  const { me, hasModule } = useAuth();
+  const allowed = section === 'onboarding' || me?.role === 'admin' || (section === 'alerts' && (me?.role === 'mentor' || me?.role === 'faculty'));
+  if (!allowed) return null;
+  const tabs = SECTION_TABS[section].filter((t) => (!t.adminOnly || me?.role === 'platform_admin') && (!t.module || hasModule(t.module)));
+  if (tabs.length < 2) return null;
+  return (
+    <div role="tablist" className="mb-6 inline-flex flex-wrap gap-1 rounded-xl border border-line bg-surface p-1 shadow-card">
+      {tabs.map((t) => (
+        <NavLink key={t.to} to={t.to} role="tab" end
+          className={({ isActive }) => cx('rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors',
+            isActive ? 'bg-forest text-on-forest' : 'text-muted hover:bg-sunken hover:text-ink')}>
+          {t.label}
+        </NavLink>
+      ))}
+    </div>
   );
 }
 

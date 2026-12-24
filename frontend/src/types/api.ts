@@ -1,5 +1,5 @@
 /**
- * Domain types for the ACEDRA API.
+ * Domain types for the KampPro API.
  *
  * Where the backend declares a response schema, the type is an alias of the generated OpenAPI type
  * (`src/types/openapi.ts`, regenerate with `npm run gen:api` after changing backend schemas), so the
@@ -40,7 +40,7 @@ export interface University {
 
 /** `/auth/me` and the `user` returned at sign-in (AuthService.build_user_info). */
 export interface Me {
-  id: number; email: string; full_name: string; role: Role; title?: string | null; phone?: string | null; department_id?: number | null;
+  id: number; email: string; full_name: string; role: Role; title?: string | null; department_id?: number | null;
   department_name?: string | null; avatar_url?: string | null; is_platform: boolean; university: University | null;
   student_id?: number; roll_number?: string; usn?: string; cgpa?: number; current_semester?: number;
   faculty_id?: number; mentor_id?: number; employee_id?: string; designation?: string | null;
@@ -288,6 +288,17 @@ export interface StudentDirectory {
   students: { id: number; full_name: string; usn: string; department: string; semester: number; status: string }[];
 }
 
+/** `GET /platform/onboarding` — one university between first contact and go-live. */
+export type OnboardingStepKey = 'details' | 'agreement' | 'workspace' | 'admin' | 'live';
+export interface OnboardingItem {
+  id: number | null; university_id: number | null; name: string;
+  contact: { name: string; designation?: string | null; email: string } | null;
+  owner: UserBrief | null; updated_at: string | null;
+  enquiry: EnquiryDetail | null; university: UniversityDetail | null;
+  steps: { key: OnboardingStepKey; label: string; done: boolean }[];
+  current: OnboardingStepKey | 'done'; completed: number;
+}
+
 export interface PlatformOverview {
   enquiries_by_status: Record<string, number>; open_enquiries: number; tenants_by_status: Record<string, number>;
   my_universities: UniversitySummary[]; recent_enquiries: Enquiry[]; pending_provisioning: number;
@@ -303,6 +314,7 @@ export interface Outbox { provider: string; bodies_visible: boolean; items: Outb
 export interface PlatformAuditEntry {
   id: number; action: string; resource_type?: string | null; resource_id?: string | null; university?: string | null;
   actor?: string | null; ip_address?: string | null; details?: Record<string, unknown> | null; created_at: string;
+  resource_label?: string | null; resource_kind?: string | null;
 }
 export interface PlatformAuditList { total: number; items: PlatformAuditEntry[] }
 

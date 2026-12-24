@@ -1,5 +1,5 @@
 """
-Invitation-based provisioning. There is no public registration in ACEDRA:
+Invitation-based provisioning. There is no public registration in KampPro:
 every account is created by an authorised administrator and activated only when
 the invitee proves control of the approved address by accepting the emailed link.
 A matching email domain is a *precondition*, never a grant of access.
@@ -19,13 +19,20 @@ from app.services.email_service import EmailService
 
 ROLE_LABELS = {
     "student": "Student", "faculty": "Faculty", "mentor": "Mentor", "admin": "University Administrator",
-    "placement_officer": "Placement Officer", "platform_admin": "ACEDRA Super Administrator",
-    "platform_employee": "ACEDRA Employee",
+    "placement_officer": "Placement Officer", "platform_admin": "KampPro Super Administrator",
+    "platform_employee": "KampPro Employee",
 }
 
 
 def email_domain(email: str) -> str:
     return email.rsplit("@", 1)[-1].lower().strip()
+
+
+def test_mode_invite_link(token: Optional[str]) -> Optional[str]:
+    """The sign-in link to show on screen, only while emails are logged instead of sent (never in production)."""
+    if not token or settings.EMAIL_PROVIDER != "log" or settings.ENVIRONMENT.lower() == "production":
+        return None
+    return f"{settings.PUBLIC_APP_URL}/accept-invitation?token={token}"
 
 
 class InvitationService:
@@ -83,11 +90,11 @@ class InvitationService:
         self.db.flush()
         if send:
             uni = self.db.query(University).filter(University.id == user.university_id).first() if user.university_id else None
-            workspace = uni.name if uni else "the ACEDRA platform team"
+            workspace = uni.name if uni else "the KampPro platform team"
             link = f"{settings.PUBLIC_APP_URL}/accept-invitation?token={token}"
             EmailService(self.db).send(
-                user.email, f"You're invited to ACEDRA — {workspace}",
-                f"Hello {user.full_name},\n\nYou have been invited to join {workspace} on ACEDRA as "
+                user.email, f"You're invited to KampPro — {workspace}",
+                f"Hello {user.full_name},\n\nYou have been invited to join {workspace} on KampPro as "
                 f"{ROLE_LABELS.get(user.role, user.role)}.\n\nAccept the invitation and set your password "
                 f"within {settings.INVITATION_TTL_HOURS} hours:\n{link}\n\n"
                 "If you were not expecting this invitation, please ignore this email.",
@@ -95,11 +102,11 @@ class InvitationService:
             )
         return inv, token
 
-    def resend(self, user: User, invited_by: Optional[User]) -> Invitation:
+    def resend(self, user: User, invited_by: Optional[User]) -> tuple[Invitation, str]:
+        """Revoke any open invitation and issue a fresh one. Returns (invitation, one-time token)."""
         if user.is_verified:
             raise HTTPException(status_code=409, detail="This user has already accepted their invitation.")
         for old in self.db.query(Invitation).filter(Invitation.user_id == user.id, Invitation.accepted_at.is_(None),
                                                     Invitation.revoked_at.is_(None)).all():
             old.revoked_at = utcnow()
-        inv, _ = self._issue(user, invited_by)
-        return inv
+        return self._issue(user, invited_by)

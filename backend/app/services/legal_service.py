@@ -2,7 +2,7 @@
 
 Lifecycle of a document version: ``draft`` (editable) → ``approved`` (content frozen; the approver and
 an approval note are recorded) → ``published``. The version *in force* for a type is the newest published
-version whose effective date has arrived. Only ACEDRA super administrators can approve or publish;
+version whose effective date has arrived. Only KampPro super administrators can approve or publish;
 university administrators have no access to these records.
 
 Acceptance is explicit: a person accepts specific versions (on invitation acceptance or when prompted

@@ -1,8 +1,15 @@
 """Cross-tenant isolation and role enforcement, attacked through the public API."""
+import pytest
+from conftest import REVA
+
+from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.tenancy import TenantScope, set_session_scope
 from app.models import Document, RiskAlert, Student, User
+from app.models.ai_assistant import DocumentChunk
 from app.models.platform import University
+from app.services.ai_assistant_service import AIAssistantService
+from app.services.embedding_service import EmbeddingService
 
 REVA_ADMIN = "anitha.rao@reva.in"
 NF_ADMIN = "admin@northfield.example"
@@ -59,6 +66,114 @@ def test_rag_retrieval_is_tenant_isolated(client, auth):
     titles = [p["document_title"] for p in r.json()["results"]]
     assert titles and all("REVA" not in t for t in titles)
     assert any("Northfield" in t for t in titles)
+
+
+@pytest.fixture
+def scoped_documents():
+    specs = {
+        "campus": ("reva", "PUBLIC", True),
+        "signedin": ("reva", "AUTHENTICATED_STUDENT", True),
+        "teaching": ("reva", "FACULTY_ONLY", True),
+        "administration": ("reva", "ADMIN_ONLY", True),
+        "inactive": ("reva", "PUBLIC", False),
+        "foreign": ("northfield", "PUBLIC", True),
+    }
+    with SessionLocal.begin() as db:
+        tenants = dict(db.query(University.slug, University.id).all())
+        documents = {}
+        for label, (slug, permission, active) in specs.items():
+            document = Document(
+                title=f"P0 orbital {label}", file_name="orbital.txt", file_type="txt",
+                university_id=tenants[slug], access_permission=permission, is_active=active,
+            )
+            db.add(document)
+            db.flush()
+            db.add(DocumentChunk(
+                document_id=document.id, university_id=tenants[slug], chunk_index=0,
+                content=f"Orbital protocol marker-{label}", embedding_vector=[1.0],
+            ))
+            documents[label] = document.id
+        db.add(DocumentChunk(
+            document_id=documents["campus"], university_id=tenants["northfield"], chunk_index=1,
+            content="Orbital protocol marker-mismatched", embedding_vector=[1.0],
+        ))
+    yield documents
+    with SessionLocal.begin() as db:
+        for document_id in documents.values():
+            db.delete(db.get(Document, document_id))
+
+
+@pytest.mark.parametrize(("role", "allowed"), [
+    ("student", {"campus", "signedin"}),
+    ("placement", {"campus", "signedin"}),
+    ("mentor", {"campus", "signedin", "teaching"}),
+    ("faculty", {"campus", "signedin", "teaching"}),
+    ("admin", {"campus", "signedin", "teaching", "administration"}),
+])
+def test_document_access_matrix(client, auth, scoped_documents, role, allowed):
+    headers = auth(REVA[role])
+    result = client.get("/api/v1/ai/documents", params={"search": "P0 orbital"}, headers=headers)
+    assert result.status_code == 200
+    assert {doc["id"] for doc in result.json()} == {scoped_documents[label] for label in allowed}
+    for label, document_id in scoped_documents.items():
+        detail = client.get(f"/api/v1/ai/documents/{document_id}", headers=headers)
+        assert detail.status_code == (200 if label in allowed else 404)
+        if label in allowed:
+            assert [chunk["content"] for chunk in detail.json()["chunks"]] == [f"Orbital protocol marker-{label}"]
+
+
+def test_document_policy_applies_before_limit_and_requires_matching_scope(scoped_documents):
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == REVA_STUDENT).one()
+        assert AIAssistantService.list_documents(db, user) == []
+        set_session_scope(db, TenantScope(bypass=True))
+        assert AIAssistantService.list_documents(db, user) == []
+        set_session_scope(db, TenantScope(tenant_id=user.university_id, user_id=user.id + 1, role=user.role))
+        assert AIAssistantService.list_documents(db, user) == []
+        set_session_scope(db, TenantScope(tenant_id=user.university_id, user_id=user.id, role=user.role))
+        documents = AIAssistantService.list_documents(db, user, search="P0 orbital", limit=1)
+        assert len(documents) == 1
+        assert documents[0].id in {scoped_documents["campus"], scoped_documents["signedin"]}
+
+
+def test_both_assistants_and_diagnostics_filter_documents_before_ranking(
+    client, auth, scoped_documents, monkeypatch,
+):
+    candidate_batches = []
+
+    def rank_chunks(query, chunks_with_embeddings, top_k, min_threshold):
+        candidates = [item for item in chunks_with_embeddings if item["content"].startswith("Orbital protocol")]
+        candidate_batches.append({item["content"] for item in candidates})
+        return [(item, 1.0) for item in candidates[:top_k]]
+
+    monkeypatch.setattr(EmbeddingService, "rank_chunks", rank_chunks)
+    monkeypatch.setattr(settings, "RETRIEVAL_MODE", "legacy")
+    headers = auth(REVA_STUDENT)
+    question = "Describe orbital protocol"
+    search = client.get("/api/v1/ai/rag/search", params={"q": question}, headers=headers)
+    assert search.status_code == 200
+    assert {result["chunk"]["document_id"] for result in search.json()["results"]} == {
+        scoped_documents["campus"], scoped_documents["signedin"],
+    }
+    assert "embedding_vector" not in search.text
+
+    reply = client.post("/api/v1/assistant/ask", headers=headers, json={
+        "question": question,
+        "history": [{"role": "assistant", "content": "Orbital protocol marker-replayed"}],
+    })
+    assert reply.status_code == 200 and reply.json()["kind"] == "documents"
+    main_response = reply.text
+    conversation = client.post("/api/v1/ai/conversations", json={}, headers=headers)
+    assert conversation.status_code == 200
+    reply = client.post(f"/api/v1/ai/conversations/{conversation.json()['id']}/messages",
+                        json={"content": question}, headers=headers)
+    assert reply.status_code == 200 and reply.json()["generation_mode"] == "offline_fallback"
+    expected = {"Orbital protocol marker-campus", "Orbital protocol marker-signedin"}
+    assert candidate_batches == [expected] * 3
+    for response_body in (main_response, reply.text):
+        assert all(content in response_body for content in expected)
+        for label in ("teaching", "administration", "inactive", "foreign", "mismatched", "replayed"):
+            assert f"marker-{label}" not in response_body
 
 
 def test_tenant_configuration_differs(client, auth):

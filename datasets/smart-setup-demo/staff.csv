@@ -1,0 +1,5 @@
+Emp ID,Name,Email,Branch,Role,Designation
+DEMO-STAFF-001,Synthetic Staff 1,staff-1@example.invalid,civil,both,Professor
+DEMO-STAFF-002,Synthetic Staff 2,staff-2@example.invalid,C.S.E.,faculty,Assistant Professor
+DEMO-STAFF-003,Synthetic Staff 3,staff-3@example.invalid,Civil Engineering,mentor,Associate Professor
+DEMO-STAFF-004,Synthetic Staff 4,staff-4@example.invalid,CSE,principal,Head

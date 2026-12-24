@@ -17,6 +17,10 @@ class SourceCitation(BaseModel):
     section: Optional[str] = None
     page: Optional[int] = None
     chunk_id: Optional[int] = None
+    chunk_index: Optional[int] = None
+    index_version: Optional[str] = None
+    document_version: Optional[str] = None
+    locator: Optional[Dict[str, Any]] = None
     relevance_score: float = Field(..., ge=0.0, le=1.0)
     snippet: str
 
@@ -27,6 +31,7 @@ class DocumentChunkResponse(BaseModel):
     id: int
     document_id: int
     chunk_index: int
+    index_version: Optional[str] = None
     content: str
     token_count: int
     section_heading: Optional[str] = None
@@ -66,6 +71,7 @@ class DocumentResponse(DocumentBase):
     chunk_count: int
     is_active: bool
     indexed_at: Optional[datetime] = None
+    index_version: Optional[str] = None
     created_by: Optional[int] = None
     created_at: datetime
     updated_at: datetime
