@@ -569,3 +569,11 @@ Next action: owner review and local acceptance of this bounded feature. No addit
 ### Attendance publication approval
 
 The owner authorized publishing the verified attendance feature and synchronizing the local checkout with GitHub main. The requested commit message is `Initial commit`; this creates a new commit and preserves prior history. The earlier no-commit/no-push checkpoint above predates this approval. Only the listed feature files and this handoff are included. Private environment settings, credentials, local databases and temporary browser artifacts are excluded. No application restart or personal database migration is part of this publication.
+
+## Public contact details and legal-page presentation
+
+Owner-approved publication updates the shared public contact defaults and frontend example template to contact@instella.cv, 9066869919 and Bengaluru, retaining deployment overrides. The footer uses Instella and “All rights reserved.” Public legal pages omit editorial confirmation/draft callouts and replace inline placeholders with brand or deployment-specific wording. Security/accessibility pages fall back to the general contact email. Unset legal operator names are not presented as registered entities. Stored legal documents, versions, acceptance records and administrator previews are unchanged.
+
+Files: frontend/.env.example, frontend/src/lib/site.ts, frontend/src/pages/public.tsx, frontend/src/pages/site.tsx, frontend/src/components/legal.tsx and this context. TypeScript, targeted ESLint, production build and whitespace checks passed. Chrome checked Terms, Privacy, Cookies, Security, Accessibility, About and Contact for placeholder removal; a renderer regression verified ordinary quotations and original administrator notes remain available. This is a public presentation change, not evidence of legal review or approval.
+
+A later unresponsive local backend hid the demo selector; restarting restored it. All six demo role sign-ins and the visible six-option dropdown were verified. No demo authentication policy or private settings were changed. The owner authorized committing/pushing these public-page changes to main; private environment files, credentials, databases and temporary artifacts are excluded.

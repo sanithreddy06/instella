@@ -7,7 +7,7 @@ import { MODULES, ROLE_LABEL } from '../lib/format';
 import { AcedraWordmark } from '../components/brand';
 import { LegalLinks } from '../components/legal';
 import { openCookiePreferences } from '../lib/consent';
-import { PLACEHOLDER, SITE } from '../lib/site';
+import { SITE } from '../lib/site';
 import { Button, Checkbox, cx, Field, Input, Menu, Notice, Select, Textarea } from '../components/ui';
 import type { EnquiryOptions, EnquiryReceipt, InvitationInfo, LegalDocumentSummary, TokenResponse } from '../types/api';
 
@@ -77,7 +77,7 @@ function PublicFooter() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto max-w-content px-5 py-4 text-[12px] text-faint sm:px-8">
-          © {new Date().getFullYear()} {SITE.operator ?? PLACEHOLDER('operating entity name')}. Legal documents are drafts pending legal review.
+          © {new Date().getFullYear()} {SITE.operator ?? 'Instella'}. All rights reserved.
         </div>
       </div>
     </footer>

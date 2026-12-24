@@ -1,6 +1,6 @@
 /**
  * Public information pages and legal documents. Content here describes what the software actually does;
- * organisation details come from `lib/site.ts` and show as marked placeholders until configured.
+ * organisation details come from `lib/site.ts`; public pages omit unconfigured fields.
  */
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -9,7 +9,7 @@ import { api, errorMessage } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import { fmtDate, MODULES } from '../lib/format';
 import { openCookiePreferences } from '../lib/consent';
-import { PLACEHOLDER, SITE } from '../lib/site';
+import { SITE } from '../lib/site';
 import { LegalMarkdown, parseHeadings } from '../components/legal';
 import { Async, Button, Field, Input, Notice, Textarea } from '../components/ui';
 import { PublicFrame } from './public';
@@ -68,9 +68,6 @@ function Bullets({ items }: { items: ReactNode[] }) {
   return <ul className="space-y-2">{items.map((t, i) => <li key={i} className="flex gap-2.5"><Check size={15} className="mt-[5px] shrink-0 text-forest" aria-hidden /><span>{t}</span></li>)}</ul>;
 }
 
-const Placeholder = ({ children }: { children: string }) => <span className="rounded bg-bronze-soft px-1.5 py-[1px] text-[13px] text-bronze">{children}</span>;
-const configured = (v: string | null, what: string) => v ?? <Placeholder>{PLACEHOLDER(what)}</Placeholder>;
-
 /* ------------------------------------------------------------------ about */
 export function AboutPage() {
   return (
@@ -93,8 +90,8 @@ export function AboutPage() {
         <p>We do not list customers, partners or certifications on this website. If you need references or details of our security arrangements for a procurement process, ask us through the <Link to="/contact" className="link">contact form</Link>.</p>
       </Section>
       <Section title="Who operates Instella">
-        <p>Instella is operated by {configured(SITE.operator, 'registered name of the operating entity')}.</p>
-        <p>Registered address: {configured(SITE.address, 'registered office address')}.</p>
+        {SITE.operator && <p>Instella is operated by {SITE.operator}.</p>}
+        <p>Location: {SITE.address}.</p>
       </Section>
     </InfoPage>
   );
@@ -208,10 +205,9 @@ export function SecurityPage() {
       </Section>
       <Section title="What depends on each deployment">
         <p>HTTPS certificates, encryption of the database and backups, backup frequency, hosting location and incident-notification commitments depend on how a deployment is hosted. They are not claimed here and must be confirmed in each institution’s service agreement.</p>
-        <Notice tone="attention" title="To be confirmed">Hosting provider, data-centre locations, encryption at rest and backup arrangements for each deployment.</Notice>
       </Section>
       <Section title="Reporting a vulnerability">
-        <p>If you believe you have found a security issue, please tell us privately and do not access data that is not yours. Security contact: {configured(SITE.securityEmail, 'security contact email')}. Until that is configured, use the <Link to="/contact" className="link">contact form</Link> with the subject “Security”, without including sensitive details; we will reply with a secure way to share them.</p>
+        <p>If you believe you have found a security issue, please tell us privately and do not access data that is not yours. Contact {SITE.securityEmail ?? SITE.supportEmail}, or use the <Link to="/contact" className="link">contact form</Link> with the subject “Security”, without including sensitive details; we will reply with a secure way to share them.</p>
       </Section>
     </InfoPage>
   );
@@ -246,7 +242,7 @@ export function AccessibilityPage() {
         ]} />
       </Section>
       <Section title="Feedback and contact">
-        <p>If you find something you cannot use, tell us what you were trying to do and on which page. Accessibility contact: {configured(SITE.accessibilityEmail, 'accessibility contact email')}. You can also use the <Link to="/contact" className="link">contact form</Link>, or ask your institution’s administrator to raise it with us.</p>
+        <p>If you find something you cannot use, tell us what you were trying to do and on which page. Contact: {SITE.accessibilityEmail ?? SITE.supportEmail}. You can also use the <Link to="/contact" className="link">contact form</Link>, or ask your institution’s administrator to raise it with us.</p>
         <p className="text-[13px] text-muted">This statement was prepared in November 2026 and will be reviewed after a formal accessibility audit.</p>
       </Section>
     </InfoPage>
@@ -303,9 +299,9 @@ export function ContactPage() {
           <div className="rounded-lg border border-line p-4">
             <h2 className="text-[13px] font-semibold">Other ways to reach us</h2>
             <dl className="mt-2 space-y-2 text-muted">
-              <div><dt className="text-[12px] text-faint">Email</dt><dd>{configured(SITE.supportEmail, 'support email')}</dd></div>
-              <div><dt className="text-[12px] text-faint">Phone</dt><dd>{configured(SITE.phone, 'phone number')}</dd></div>
-              <div><dt className="text-[12px] text-faint">Address</dt><dd>{configured(SITE.address, 'office address')}</dd></div>
+              <div><dt className="text-[12px] text-faint">Email</dt><dd>{SITE.supportEmail}</dd></div>
+              <div><dt className="text-[12px] text-faint">Phone</dt><dd>{SITE.phone}</dd></div>
+              <div><dt className="text-[12px] text-faint">Address</dt><dd>{SITE.address}</dd></div>
             </dl>
           </div>
           <p className="text-[12.5px] text-muted">Students and staff: for help with your account, contact your university’s administrator first.</p>
@@ -383,7 +379,7 @@ export function LegalDocumentPage() {
                     <Link to={`/legal/${docType}`} className="link">Read the current version</Link>.</Notice></div>
                 )}
                 {d.change_summary && <p className="mt-4 text-[13.5px] text-muted"><span className="font-medium text-ink">What changed: </span>{d.change_summary}</p>}
-                <div className="mt-8"><LegalMarkdown body={d.body} /></div>
+                <div className="mt-8"><LegalMarkdown body={d.body} publicView /></div>
                 {docType === 'cookies' && (
                   <div className="mt-8"><Button onClick={openCookiePreferences}>Change cookie preferences</Button></div>
                 )}

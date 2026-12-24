@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, ApiError, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { fmtDate } from '../lib/format';
+import { SITE } from '../lib/site';
 import { getConsent, onOpenCookiePreferences, openCookiePreferences, saveConsent } from '../lib/consent';
 import type { LegalDocumentSummary, LegalStatus } from '../types/api';
 import { AcedraWordmark } from './brand';
@@ -123,12 +124,17 @@ export function parseHeadings(body: string): Heading[] {
   });
 }
 
-/** Renders the limited Markdown used by legal documents. Blockquotes are shown as "needs confirmation" callouts. */
-export function LegalMarkdown({ body }: { body: string }) {
+/** Public pages omit editorial confirmation notes; administrator previews retain the original text. */
+export function LegalMarkdown({ body, publicView = false }: { body: string; publicView?: boolean }) {
   const blocks = body.replace(/\r\n/g, '\n').split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
   return (
     <div className="legal-body space-y-4 text-[14.5px] leading-[1.7] text-ink">
-      {blocks.map((b, i) => {
+      {blocks.map((original, i) => {
+        if (publicView && /^>\s*(?:To be confirmed\b|Draft for legal review\b)/i.test(original)) return null;
+        const b = publicView ? original.replace(/\[To be (?:confirmed|configured):\s*([^\]]+)\]/gi, (_, detail: string) =>
+          /legal name.*operating entity/i.test(detail)
+            ? SITE.operator ?? 'Instella'
+            : 'deployment-specific details are covered by the institution’s service agreement') : original;
         const lines = b.split('\n');
         const h = /^(#{1,3})\s+(.+)$/.exec(lines[0]);
         if (h && lines.length === 1) {
