@@ -659,3 +659,19 @@ Verification-only servers and Docker containers were stopped after testing. Thei
 ### Final stabilisation publication approval
 
 The owner authorized publishing the verified stabilisation commits to GitHub main and aligning the local Instella checkout with main. Earlier no-push statements describe the verification checkpoint before this approval. Publish the two verified engineering/deployment commits without rewriting history. Private environment settings, demo credentials, local databases and temporary verification artifacts remain excluded; the public production example template is included. This approval does not create a release tag or claim that instella.cv is deployed.
+
+## Gemini key setup clarification
+
+Verified that the existing grounded campus-document pipeline already supports Gemini through the fixed backend REST adapter and provider abstraction. Added missing Gemini fields to backend/.env.example and the root development Compose .env.example, plus documentation/GEMINI_SETUP.md and a deployment-guide link. Added only missing empty/default Gemini fields to the ignored private backend/.env; existing values were preserved and no key was printed, enabled or copied. Users set their own key/model, explicitly enable egress and approve exact PUBLIC document versions; an empty approval list retains offline behaviour. No authorization or egress policy was relaxed, dependencies installed, application code replaced, provider called or local servers started.
+
+Verification: test_grounded_generation.py passed 21 tests, 0 failed, 19 warnings on disposable SQLite with mocked Gemini; git diff --check passed and git check-ignore confirmed backend/.env remains excluded. Live key/model behaviour is untested until the owner configures credentials and approvals. This setup clarification is uncommitted; no push was requested.
+
+## Production deployment guidance follow-up
+
+Reviewed the existing Compose stack for the owner's instella.cv deployment question. Added production forwarding for the existing ADZUNA_APP_ID, ADZUNA_APP_KEY and CAREER_RELATIONSHIP_RANKING settings, preserving empty/false defaults and Remotive fallback. Added matching blank/default fields to the public production example. Corrected deployment guidance to switch certificate renewal from initial standalone issuance to the existing ACME webroot once Nginx owns port 80, and documented feature activation, real account bootstrap, SMTP, Gemini approvals and optional semantic-model requirements.
+
+Validated rendered production Compose with ephemeral synthetic settings without displaying them: career settings were forwarded and production/demo isolation remained in force. git diff --check passed. No live provider, host provisioning, certificate issuance, DNS change, dependency installation or production deployment occurred. This follow-up and the preceding Gemini setup documentation are local/uncommitted; publishing them is required before using a fresh GitHub clone with these exact setup additions.
+
+### Gemini/deployment setup publication approval
+
+The owner authorized committing and pushing the Gemini setup templates/documentation and production configuration follow-up to GitHub main, then synchronizing the local checkout. Earlier uncommitted statements describe the checkpoint before this approval. Only public examples, Compose configuration and documentation are included. The ignored backend/.env, API keys, demo credentials, databases and temporary artifacts remain local. No provider request, deployment or release tag is part of this publication.

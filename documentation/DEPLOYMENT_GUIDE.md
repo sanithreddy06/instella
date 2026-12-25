@@ -309,6 +309,18 @@ intentional and are not public API configuration.
    Set `TLS_CERT_DIR=/etc/instella/certs`. Copy the resolved files: mounting only a Let's Encrypt `live`
    directory leaves its relative symlinks pointing outside the container mount. Configure the Certbot
    renewal deploy hook to repeat these copies and run `docker compose ... exec -T frontend nginx -s reload`.
+   After the stack starts, switch renewal from standalone (which cannot bind occupied port 80) to the
+   existing ACME webroot, using the absolute path to your checkout's `docker/acme` directory:
+
+   ```bash
+   mkdir -p docker/acme
+   sudo certbot reconfigure --cert-name instella.cv --webroot --webroot-path "$PWD/docker/acme"
+   sudo certbot renew --dry-run
+   ```
+
+   If `ACME_WEBROOT` is customised, use that absolute host path instead. Install/test the certificate-copy
+   and Nginx-reload deploy hook as well; a successful challenge alone does not update the mounted copies.
+   See [Certbot's renewal documentation](https://eff-certbot.readthedocs.io/en/stable/using.html#renewing-certificates).
 4. Build/start from the checkout, supplying the private root environment file:
 
    ```bash
@@ -342,3 +354,30 @@ Attendance corrections use `FACULTY_ATTENDANCE_EDIT_WINDOW_HOURS` (24 by default
 
 The local disposable staging checks do not establish that this domain is deployed. Final DNS resolution,
 server credentials, CA issuance, real SMTP delivery and target-host backup/monitoring checks are owner actions.
+
+For step-by-step local key/model and approved-document configuration, see [GEMINI_SETUP.md](GEMINI_SETUP.md).
+
+### Feature activation on the production host
+
+Core authentication, tenant workflows, academics/attendance, rule-based risk, mentorship, recommendations,
+placement applications and deterministic roadmaps use the application database, roles and institutional
+configuration. They do not need a Gemini key. Bootstrap a real owner and invite real institutional accounts:
+production deliberately rejects all synthetic/demo accounts and disables the six-account selector.
+
+- SMTP must be real and its sender domain verified before invitation/reset delivery can be accepted as working.
+- Gemini requires private production settings and explicit PUBLIC document-version approvals, as described in
+  GEMINI_SETUP.md. A local Mac key is not transferred by Git. Without complete approval/configuration the
+  assistant keeps the existing offline/local behaviour.
+- Optional Adzuna India listings use `ADZUNA_APP_ID`/`ADZUNA_APP_KEY`; production Compose forwards both to the
+  backend. Remotive remains the existing fallback without those keys. Actual external feed availability must
+  be checked from the production host.
+- `CAREER_RELATIONSHIP_RANKING` exposes the existing optional deterministic related-skill signal; it is not a
+  trained semantic model and does not change exact skill requirements or placement eligibility.
+- True semantic document retrieval/reranking requires an operator-provisioned compatible embedding/reranker
+  service/model and reindexing. Default lexical/keyword retrieval works without it; do not claim that merely
+  adding a Gemini generation key installs or validates a semantic model.
+- Before real student use, exercise every role's permitted workflows on a separate synthetic staging tenant,
+  confirm current terms/assignments and document access, then perform backup/restore and mail delivery checks.
+
+Deployment access and live secrets were not provided for these instructions; no server was provisioned,
+public domain activated, real provider called or production certificate issued by this setup update.
