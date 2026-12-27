@@ -11,7 +11,7 @@ import { cx } from './ui';
 import { InstellaMark } from './brand';
 import { AnalyticsResults, type LiveAnalysis } from './assistant-analytics';
 
-type Kind = 'data' | 'guide' | 'ai' | 'documents' | 'fallback' | 'greeting';
+type Kind = 'data' | 'guide' | 'ai' | 'documents' | 'fallback' | 'greeting' | 'wellbeing';
 interface AssistantSource { title: string; section?: string | null; document_id?: number; chunk_id?: number; index_version?: string; document_version?: string }
 
 function SourcePreview({ source, number }: { source: AssistantSource; number: number }) {
@@ -46,7 +46,7 @@ const KIND: Record<Kind, { label: string; icon: ReactNode; cls: string } | null>
   guide: { label: 'How-to', icon: <Lightbulb size={11} />, cls: 'bg-bronze-soft text-bronze' },
   ai: { label: 'AI answer', icon: <Sparkles size={11} />, cls: 'bg-violet-soft text-violet' },
   documents: { label: 'From documents', icon: <BookMarked size={11} />, cls: 'bg-info-soft text-info' },
-  fallback: null, greeting: null,
+  fallback: null, greeting: null, wellbeing: null,
 };
 
 /* ------------------------------------------------------------------ tiny markdown: paragraphs, lists, bold, italics */
@@ -94,18 +94,23 @@ export function InstellaChat({ compact = false, onNavigate }: { compact?: boolea
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [suggest, setSuggest] = useState<string[]>([]);
+  const [mode, setMode] = useState<'local' | 'configured_model' | null>(null);
+  const [generalChat, setGeneralChat] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => { api.get<string[]>('/assistant/suggestions').then(setSuggest).catch(() => {}); }, []);
-  useEffect(() => { try { sessionStorage.setItem(store, JSON.stringify(msgs.slice(-40))); } catch { /* storage unavailable */ } }, [msgs, store]);
+  useEffect(() => {
+    api.get<string[]>('/assistant/suggestions').then(setSuggest).catch(() => {});
+    api.get<{ mode: 'local' | 'configured_model'; general_chat?: boolean }>('/assistant/status').then((r) => { setMode(r.mode); setGeneralChat(!!r.general_chat); }).catch(() => {});
+  }, []);
+  useEffect(() => { try { sessionStorage.setItem(store, JSON.stringify(msgs.slice(-40).filter(m => !m.reply?.analytics))); } catch { /* storage unavailable */ } }, [msgs, store]);
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs, busy]);
 
   const send = async (q: string) => {
     const question = q.trim();
     if (!question || busy) return;
-    const history = msgs.filter((m) => !m.error).slice(-6).map((m) => ({ role: m.role, content: m.content }));
+    const history = msgs.filter((m) => !m.error && m.role === 'user').slice(-5).map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
     setMsgs((m) => [...m, { id: Date.now(), role: 'user', content: question }]);
     setText(''); setBusy(true);
     try {
@@ -127,7 +132,8 @@ export function InstellaChat({ compact = false, onNavigate }: { compact?: boolea
           <div className="flex h-full flex-col items-center justify-center text-center">
             <InstellaMark size={compact ? 44 : 56} />
             <h2 className={cx('mt-4 font-semibold text-ink', compact ? 'text-[16px]' : 'text-[20px]')}>Hi {first}, how can I help?</h2>
-            <p className="mt-1 max-w-sm text-[13px] text-muted">I know your live numbers, who mentors whom, and how everything in Instella works.</p>
+            <p className="mt-1 max-w-sm text-[13px] text-muted">{generalChat ? 'Ask about campus life, academic records, university policies, or general knowledge. Live web search is not available.' : 'Ask about your campus, academic records, university policies, or how to use Instella. Web search is not available.'}</p>
+            {mode && <p className="mt-2 text-xs font-medium text-muted">{mode === 'local' ? 'Local mode · no language model connected' : generalChat ? 'Gemini · conversational AI and university knowledge' : 'AI model configured · answers use approved university documents'}</p>}
             <div className={cx('mt-5 grid w-full gap-2', compact ? 'grid-cols-1' : 'max-w-xl sm:grid-cols-2')}>
               {suggest.map((s) => (
                 <button key={s} type="button" onClick={() => send(s)}
@@ -146,7 +152,7 @@ export function InstellaChat({ compact = false, onNavigate }: { compact?: boolea
                 <InstellaMark size={28} animated={false} className="mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className={cx('rounded-2xl rounded-tl-md border px-4 py-3 shadow-card', m.error ? 'border-danger/30 bg-danger-soft' : 'border-line bg-surface')}>
-                    <ChatMarkdown text={m.content} />
+                    <ChatMarkdown text={m.reply?.analytics && 'metric' in m.reply.analytics ? m.reply.analytics.summary : m.content} />
                     {m.reply?.analytics && <AnalyticsResults analysis={m.reply.analytics} />}
                     {!!m.reply?.links.length && (
                       <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -187,13 +193,13 @@ export function InstellaChat({ compact = false, onNavigate }: { compact?: boolea
       <form onSubmit={submit} className={cx('border-t border-line bg-surface', compact ? 'p-3' : 'px-5 py-4 sm:px-8')}>
         <div className={cx('flex items-end gap-2 rounded-2xl border border-line-strong bg-paper p-1.5 pl-3.5 transition focus-within:border-forest focus-within:ring-2 focus-within:ring-forest/15', !compact && 'mx-auto max-w-3xl')}>
           <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} rows={1} maxLength={1000}
-            placeholder="Ask about a student, your alerts, or how to do something…" aria-label="Message Instella Assistant"
+            placeholder={generalChat ? 'Ask about campus or general knowledge…' : me?.role === 'student' ? 'Ask about your attendance, marks or campus policies…' : 'Ask about academic records, alerts or university policies…'} aria-label="Message Instella Assistant"
             className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent py-2 text-[13.5px] text-ink outline-none placeholder:text-faint" />
-          {!!msgs.length && <button type="button" onClick={() => setMsgs([])} title="New chat" aria-label="New chat" className="flex h-9 w-9 items-center justify-center rounded-xl text-faint hover:bg-sunken hover:text-ink"><RotateCcw size={15} /></button>}
+          {!!msgs.length && <button type="button" disabled={busy} onClick={() => setMsgs([])} title="New chat" aria-label="New chat" className="flex h-9 w-9 items-center justify-center rounded-xl text-faint hover:bg-sunken hover:text-ink"><RotateCcw size={15} /></button>}
           <button type="submit" disabled={!text.trim() || busy} aria-label="Send"
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest text-on-forest transition hover:bg-forest/90 disabled:opacity-40"><ArrowUp size={17} /></button>
         </div>
-        <p className={cx('mt-1.5 text-center text-[11px] text-faint', !compact && 'mx-auto max-w-3xl')}>Numbers come straight from live data. You only ever see what your role allows.</p>
+        <p className={cx('mt-1.5 text-center text-[11px] text-faint', !compact && 'mx-auto max-w-3xl')}>{mode === 'local' ? 'Local answers use supported data queries and documents; free-form conversation is limited.' : generalChat ? 'General chat, approved policy queries and de-identified intent cues may use Gemini. Academic records stay local; don’t include private details.' : 'Live records stay local. Policy queries may be sent to the configured model; do not include personal information.'}</p>
       </form>
     </div>
   );
@@ -205,7 +211,7 @@ export function InstellaAssistantPage() {
     <div className="-mx-4 -mb-10 -mt-6 flex h-[calc(100vh-56px)] flex-col sm:-mx-6 lg:-mx-8">
       <div className="flex items-center gap-3 border-b border-line bg-surface px-5 py-3 sm:px-8">
         <InstellaMark size={30} />
-        <div><h1 className="text-[16px] font-semibold text-ink">Instella Assistant</h1><p className="text-[12px] text-muted">Live answers about your university, and help with anything in Instella</p></div>
+        <div><h1 className="text-[16px] font-semibold text-ink">Instella Assistant</h1><p className="text-[12px] text-muted">Academic records, campus policies and support</p></div>
       </div>
       <div className="min-h-0 flex-1"><InstellaChat /></div>
     </div>

@@ -345,3 +345,14 @@ def test_suggested_campus_questions_are_tenant_neutral(client, auth):
     response = client.get("/api/v1/ai/suggested-questions", headers=auth(REVA["student"]), params={"mode": "PUBLIC_MODE_A"})
     assert response.status_code == 200
     assert all("REVA University" not in item["prompt"] for item in response.json())
+
+
+def test_main_chat_rechecks_local_sources_after_invalid_claim(client, campus, gemini_transport):
+    upload, student, _ = campus
+    doc_id = upload(FACT)
+    calls = gemini_transport(selection(answer="The prismcove permit deadline is 99 days."))
+    response = client.post("/api/v1/assistant/ask", headers=student, json={"question": QUESTION}).json()
+    assert len(calls) == 1
+    assert response["kind"] == "documents"
+    assert FACT in response["answer"] and "99 days" not in response["answer"]
+    assert response["sources"][0]["document_id"] == doc_id

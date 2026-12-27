@@ -27,7 +27,7 @@ class LLMService:
         "could", "there", "their", "your", "you", "our", "into", "regarding", "official", "policy", "policies",
         "rule", "rules", "campus", "university", "college", "please", "tell", "explain", "know", "need", "any",
         "give", "get", "has", "was", "were", "its", "per", "all", "also", "than", "then", "them", "they", "is",
-        "describe", "summarize", "again", "must", "might", "required",
+        "describe", "summarize", "again", "must", "might", "required", "one", "ones", "something", "anything", "doing",
     }
 
     @classmethod

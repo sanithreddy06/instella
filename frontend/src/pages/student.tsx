@@ -8,7 +8,7 @@ import { alertEvidence, cleanName, fmtDate, isBelow, limitText, num, pct, titleC
 import { PageHeader } from '../components/shell';
 import { AttendancePlanner } from '../components/planner';
 import { ChartContainer, TrendLine } from '../components/charts';
-import type { Application, Intervention, OpportunityMatch, PlacementReadiness, Recommendation, StudentAnalytics, StudentRiskProfile } from '../types/api';
+import type { AcademicScheduleEvent, Application, Intervention, OpportunityMatch, PlacementReadiness, Recommendation, StudentAnalytics, StudentRiskProfile } from '../types/api';
 import {
   Async, Badge, Button, cx, DataTable, Dialog, EmptyState, Field, Input, KeyValues, LoadingBlock, Meter, Notice, Panel,
   Select, Stat, StatStrip, StatusBadge, Tabs, Textarea, useToast,
@@ -130,16 +130,25 @@ export function StudentAcademics({ studentId }: { studentId?: number }) {
   const { me } = useAuth();
   const [tab, setTab] = useState('subjects');
   const a = useApi<StudentAnalytics>(`/students/${sid}/analytics`);
+  const ownSchedule = !studentId && me?.role === 'student';
+  const schedule = useApi<AcademicScheduleEvent[]>(ownSchedule && tab === 'schedule' ? '/academics/schedule' : null);
   const minAtt = me?.university?.academic_structure?.minimum_attendance_percent ?? 75;
   return (
     <div>
       {!studentId && <PageHeader title="Academics" lede="Your attendance, assessments and results as recorded by your university." />}
       <Tabs value={tab} onChange={setTab} className="mb-5" tabs={[
-        { id: 'subjects', label: 'This semester' }, { id: 'assessments', label: 'Assessments' },
+        { id: 'subjects', label: 'This semester' }, { id: 'assessments', label: 'Assessments' }, ...(ownSchedule ? [{ id: 'schedule', label: 'Exam schedule' }] : []),
         { id: 'semesters', label: 'Semester history' }, { id: 'skills', label: 'Skills & portfolio' },
       ]} />
       <Async state={a}>{(d) => (
         <>
+          {tab === 'schedule' && ownSchedule && <Panel padded={false} title="Published academic dates" description="Check your subject and section. Demo examples are not official university announcements.">
+            <Async state={schedule}>{(rows) => <DataTable rows={rows} empty={<EmptyState title="No published exam dates" />} columns={[
+              { key: 'date', header: 'Date', render: (r) => fmtDate(r.scheduled_date) },
+              { key: 'subject', header: 'Subject', render: (r) => <div>{r.subject_name}<div className="text-xs text-muted">{r.subject_code}</div></div> },
+              { key: 'event', header: 'Event', render: (r) => <div>{r.title}{r.is_demo && <div className="text-xs text-muted">Demo example</div>}</div> },
+            ]} />}</Async>
+          </Panel>}
           {tab === 'subjects' && (
             <Panel padded={false} title="Attendance by subject" description={`The vertical mark shows the ${minAtt}% requirement.`}>
               <DataTable rows={d.attendance_breakdown || []} rowKey={(r) => r.subject_id}

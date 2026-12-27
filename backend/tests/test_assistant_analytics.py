@@ -122,7 +122,7 @@ def test_mixed_queries_project_public_topics_without_student_records(client, aut
     assert response.json()['analytics']['items']
     assert captured == ['university attendance policy']
     assert 'No authorized policy evidence' in response.json()['answer']
-    assert 'Not found: I could not verify' not in response.json()['answer']
+    assert GroundedAnswer().content not in response.json()['answer']
 
 
 def test_cross_tenant_scope_empty_and_disabled_modules(client, auth):

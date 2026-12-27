@@ -37,13 +37,18 @@ done
 
 # ---------------------------------------------------------------- backend setup
 say "1/4  Python environment ($($PY --version))"
-if [ ! -x backend/.venv/bin/python ]; then
+if ! backend/.venv/bin/python -c 'import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 14) else 1)' >/dev/null 2>&1; then
+    if [ -d backend/.venv ]; then
+        mkdir -p .run
+        # Never overlay a broken environment with a different Python version and retain stale stamps.
+        mv backend/.venv ".run/venv-backup-$(date +%Y%m%d-%H%M%S)-$$" || fail "could not preserve the broken Python environment"
+    fi
     "$PY" -m venv backend/.venv || fail "could not create backend/.venv"
 fi
 VENV="$ROOT/backend/.venv/bin"
 STAMP="backend/.venv/.requirements.sha"
 WANT="$(shasum -a 256 backend/requirements.txt 2>/dev/null || sha256sum backend/requirements.txt)"
-if [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$WANT" ]; then
+if [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$WANT" ] || ! "$VENV/python" -c 'import fastapi, uvicorn, sqlalchemy, pydantic_core' >/dev/null 2>&1; then
     echo "Installing Python packages (first run takes a minute or two)..."
     "$VENV/python" -m pip install --quiet --upgrade pip
     "$VENV/python" -m pip install --quiet -r backend/requirements.txt || fail "pip could not install backend/requirements.txt (check the internet connection)"
@@ -52,7 +57,8 @@ fi
 [ -f backend/.env ] || cp backend/.env.example backend/.env
 
 say "2/4  Database"
-if [ ! -f acedra.db ]; then
+DB_FILE="$(cd backend && "$VENV/python" -c 'from app.core.config import settings; print(settings.DATABASE_URL.removeprefix("sqlite:///") if settings.DATABASE_URL.startswith("sqlite:///") else "")')" || fail "could not read database configuration"
+if [ -n "$DB_FILE" ] && [ ! -f "$DB_FILE" ]; then
     echo "No database yet: loading the sample universities (REVA University and two others)..."
     if [ -z "${KAMPPRO_DEMO_PASSWORD:-}" ]; then
         read -r -s -p "Choose an isolated demo password (at least 16 characters): " KAMPPRO_DEMO_PASSWORD
@@ -60,7 +66,11 @@ if [ ! -f acedra.db ]; then
     fi
     KAMPPRO_DEMO_PASSWORD="$KAMPPRO_DEMO_PASSWORD" "$VENV/python" database/seeds/seed_all.py --if-empty > /dev/null || fail "could not create the sample database"
 fi
-echo "Using $ROOT/acedra.db"
+if [ -n "$DB_FILE" ]; then
+    echo "Using $DB_FILE"
+else
+    echo "Using configured external database (no automatic demo seeding)"
+fi
 
 # ---------------------------------------------------------------- frontend setup
 say "3/4  Web app packages"
@@ -102,6 +112,7 @@ for _ in $(seq 1 60); do
     curl -fs "http://127.0.0.1:$WEB_PORT/" >/dev/null 2>&1 && break
     sleep 1
 done
+curl -fs "http://127.0.0.1:$WEB_PORT/" >/dev/null 2>&1 || { tail -n 15 .run/web.log; kill "$WEB_PID" "$API_PID" 2>/dev/null; fail "the web app did not become ready"; }
 echo "Web app ready  http://localhost:$WEB_PORT"
 
 cat <<INFO
@@ -121,7 +132,9 @@ cat <<INFO
   Keep this window open. Press Ctrl+C here to stop.
 
 INFO
-command -v open >/dev/null 2>&1 && open "http://localhost:$WEB_PORT/login"
+if [ "${INSTELLA_NO_OPEN:-0}" != "1" ]; then
+    command -v open >/dev/null 2>&1 && open "http://localhost:$WEB_PORT/login"
+fi
 
 # Stay up until either process exits or the window is interrupted.
 while kill -0 "$API_PID" 2>/dev/null && kill -0 "$WEB_PID" 2>/dev/null; do sleep 2; done

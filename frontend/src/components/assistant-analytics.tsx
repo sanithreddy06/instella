@@ -2,7 +2,19 @@ import { Link } from 'react-router-dom';
 import { fmtDate } from '../lib/format';
 import { Badge } from './ui';
 
-export interface LiveAnalysis {
+interface Ranking {
+  operation: 'ranking' | 'subjects';
+  summary: string;
+  comparison?: { code: string; name: string; value: number | null }[];
+  metric: string;
+  methodology: string;
+  limitations: string[];
+  items: { student_id: number; name: string; profile_path: string; rank: number; value: number; detail: string }[];
+}
+
+export type LiveAnalysis = Ranking | AttentionAnalysis;
+
+interface AttentionAnalysis {
   operation: string;
   methodology: string;
   generated_at?: string;
@@ -20,6 +32,29 @@ export interface LiveAnalysis {
 }
 
 export function AnalyticsResults({ analysis }: { analysis: LiveAnalysis }) {
+  if ('metric' in analysis) {
+    const percent = ['attendance', 'internal'].includes(analysis.metric);
+    return <section aria-label="Academic ranking" className="mt-3 space-y-3 text-[13px]">
+      <p className="text-muted">{analysis.methodology}</p>
+      {analysis.comparison && <dl className="grid gap-2 sm:grid-cols-2">
+        {analysis.comparison.map(subject => <div key={subject.code} className="rounded-lg bg-sunken p-3">
+          <dt>{subject.code} · {subject.name}</dt>
+          <dd className="font-semibold tnum">{subject.value === null ? 'Unavailable' : subject.value.toFixed(2) + (percent ? '%' : '')}</dd>
+        </div>)}
+      </dl>}
+      {!!analysis.items.length && <ol className="max-h-96 divide-y divide-line overflow-auto rounded-lg border border-line">
+        {analysis.items.map(row => <li key={row.student_id} className="flex items-center gap-3 p-3">
+          <span className="tnum text-muted">#{row.rank}</span>
+          <div className="min-w-0 flex-1">
+            <Link to={row.profile_path} className="font-semibold text-forest hover:underline">{row.name}</Link>
+            <p className="text-xs text-muted">{row.detail}</p>
+          </div>
+          <strong className="tnum">{row.value.toFixed(2)}{percent && '%'}</strong>
+        </li>)}
+      </ol>}
+      <p className="text-xs text-muted">{analysis.limitations.join(' ')}</p>
+    </section>;
+  }
   return <section aria-label="Live student analysis" className="mt-3 space-y-3 text-[12.5px]">
     {analysis.operation === 'department' && analysis.counts && <dl className="grid grid-cols-2 gap-2 rounded-lg bg-sunken p-3">
       {Object.entries(analysis.counts).map(([key, value]) => <div key={key}>

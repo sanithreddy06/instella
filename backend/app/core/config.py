@@ -105,6 +105,7 @@ class Settings(BaseSettings):
     ASSISTANT_LLM_TIMEOUT_SECONDS: float = 8.0
 
     GEMINI_ALLOW_EGRESS: bool = False
+    GEMINI_GENERAL_CHAT_ENABLED: bool = False
     GEMINI_MODEL: Optional[str] = None
     GEMINI_API_KEY: Optional[str] = None
     GEMINI_APPROVED_DOCUMENTS: List[str] = Field(default_factory=list)

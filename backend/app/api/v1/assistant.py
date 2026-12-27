@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_active_user, get_university_user
+from app.core.config import settings
 from app.core.database import get_db
 from app.models.user import PLATFORM_ROLES, User
 from app.services.kamppro_assistant import InstellaAssistant
@@ -34,6 +35,19 @@ def assistant_user(request: Request, user: User = Depends(get_current_active_use
 @router.post("/ask")
 def ask(body: AskIn, user: User = Depends(assistant_user), db: Session = Depends(get_db)) -> Any:
     return InstellaAssistant(db, user).ask(body.question, [t.model_dump() for t in body.history])
+
+
+@router.get("/status")
+def status(user: User = Depends(assistant_user), db: Session = Depends(get_db)) -> Any:
+    """Describe configured capability, not a claim that an external model is reachable."""
+    from app.services.general_chat import general_chat_configured
+    from app.services.grounded_generation import gemini_configured
+    assistant = InstellaAssistant(db, user)
+    configured = (settings.LLM_PROVIDER == "openai_compatible" and bool(settings.LLM_API_KEY)
+                  if assistant.platform else "ai_assistant" in assistant.modules() and (gemini_configured() or general_chat_configured()))
+    return {"llm_configured": configured, "mode": "configured_model" if configured else "local",
+            "document_retrieval": not assistant.platform and "ai_assistant" in assistant.modules(),
+            "general_chat": bool(not assistant.platform and configured and general_chat_configured())}
 
 
 @router.get("/suggestions")

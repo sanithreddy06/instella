@@ -10,6 +10,7 @@ Pipeline for each message (``send_message``):
 """
 import hashlib
 import json
+import re
 import uuid
 from dataclasses import asdict
 from time import perf_counter
@@ -356,10 +357,21 @@ class AIAssistantService:
         return DocumentChunkResponse.model_validate(current[0]).model_copy(update={"metadata_json": None})
 
     @staticmethod
-    def answer_documents(db: Session, user: User, question: str, top_k: int = 4) -> GroundedAnswer:
+    def answer_documents(db: Session, user: User, question: str, top_k: int = 4, *, force_local: bool = False) -> GroundedAnswer:
         if blocked := blocked_question(question):
             return blocked
-        retrieved = AIAssistantService.search_relevant_passages(db, question, user, top_k=top_k)
+        from app.services.assistant_privacy import private_prompt
+
+        if private_prompt(db, user, question):
+            force_local = True
+            if settings.EMBEDDING_PROVIDER != "lexical":
+                return GroundedAnswer("Please remove personal records and ask about the document topic alone.")
+        # Generic campus qualifiers can displace the primary policy section in a small lexical index.
+        # Keep the original question for security checks, grounding and semantic retrieval.
+        lookup = question
+        if settings.EMBEDDING_PROVIDER == "lexical":
+            lookup = re.sub(r"\bthe (?:university|campus|college)(?:'s)? (?=\w+ polic(?:y|ies)\b)", "the ", question, flags=re.I)
+        retrieved = AIAssistantService.search_relevant_passages(db, lookup, user, top_k=top_k)
         refs = [{**p["chunk"], "chunk_id": p["chunk"]["id"]} for p in retrieved]
         current = AIAssistantService._current_sources(db, user, refs)
         authorized = []
@@ -372,7 +384,10 @@ class AIAssistantService:
                     "document_title": title, "category": category, "score": hit["score"],
                     "access_permission": permission,
                 })
-        answer = answer_from_evidence(question, authorized, user.university_id)
+        if not force_local and settings.GEMINI_ALLOW_EGRESS and authorized:
+            force_local = private_prompt(db, user, " ".join(hit["chunk"]["content"] for hit in authorized))
+        answer = (answer_from_evidence(question, authorized, user.university_id, force_local=True) if force_local
+                  else answer_from_evidence(question, authorized, user.university_id))
         current = AIAssistantService._current_sources(db, user, answer.citations)
         if any(not AIAssistantService._matches_source(ref, current.get(ref["chunk_id"])) for ref in answer.citations):
             return GroundedAnswer(provider_output=answer.provider_output)

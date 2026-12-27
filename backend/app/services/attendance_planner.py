@@ -14,7 +14,7 @@ from typing import Any, Dict, Optional
 
 from sqlalchemy.orm import Session
 
-from app.models.academic import Subject, SubjectAttendance
+from app.models.academic import Semester, Subject, SubjectAttendance
 from app.models.platform import University
 from app.models.profile import Student
 from app.models.user import User
@@ -36,10 +36,16 @@ def plan(db: Session, student_id: int, remaining: int = 15) -> Optional[Dict[str
 
     rows = (db.query(SubjectAttendance, Subject.name, Subject.code)
             .join(Subject, Subject.id == SubjectAttendance.subject_id)
-            .filter(SubjectAttendance.student_id == student.id).all())
-    if rows:  # current semester only
-        latest = max(r[0].semester_id for r in rows)
-        rows = [r for r in rows if r[0].semester_id == latest]
+            .join(Semester, Semester.id == SubjectAttendance.semester_id)
+            .filter(SubjectAttendance.student_id == student.id,
+                    Semester.semester_number == student.current_semester,
+                    SubjectAttendance.total_classes > 0,
+                    SubjectAttendance.attended_classes >= 0,
+                    SubjectAttendance.attended_classes <= SubjectAttendance.total_classes).all())
+    if rows:
+        # Prefer the registered current term; do not silently fall back to a previous semester.
+        latest = max(row[0].semester_id for row in rows)
+        rows = [row for row in rows if row[0].semester_id == latest]
 
     subjects = []
     for rec, name, code in rows:
@@ -55,7 +61,7 @@ def plan(db: Session, student_id: int, remaining: int = 15) -> Optional[Dict[str
                                    f"(you can miss up to {can_miss})." if need else
                                    f"On track. You stay above {target:.0f}% even if you miss all {r} upcoming classes.")
         elif need <= r:
-            can_miss = 0
+            can_miss = r - need
             status, msg = "recoverable", f"Attend at least {need} of the next {r} classes to get back to {target:.0f}%."
         elif need_floor <= r:
             can_miss = 0
@@ -99,11 +105,11 @@ def own_student_id(db: Session, user: User) -> Optional[int]:
     return db.query(Student.id).filter(Student.user_id == user.id).scalar()
 
 
-def as_markdown(p: Dict[str, Any]) -> str:
+def as_markdown(p: Dict[str, Any], include_safe: bool = False) -> str:
     """Compact text for Instella Assistant and meeting prep."""
     lines = [p["summary"]]
     for s in p["subjects"]:
-        if s["status"] == "safe":
+        if s["status"] == "safe" and not include_safe:
             continue
         lines.append(f"- **{s['subject']}**: {s['current']:.0f}% now ({s['attended']}/{s['held']}). {s['message']}")
     if len(lines) == 1 and p["subjects"]:

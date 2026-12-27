@@ -9,8 +9,10 @@ Order of answering, fastest and most reliable first:
 4. Platform chat retains its separate configured helper.
 """
 import json
+import math
 import re
 import time
+from datetime import date
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
@@ -18,6 +20,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.models.academic import Semester, StudentAssessment, StudentSemesterRecord, Subject, SubjectResult
 from app.models.department import Department
 from app.models.intervention import Intervention
 from app.models.profile import Faculty, Mentor, Student
@@ -33,6 +36,30 @@ ATT_PLAN = re.compile(r"\b(classes?|lectures?)\b.*\b(need|attend|miss|skip|bunk|
                       r"|\brecover(y)?\b.*\battendance\b|\battendance\b.*\b(plan|recover|reach)\b|\breach 75")
 # Questions about *doing* something in the app, as opposed to "how is Aarav doing?"
 HOWTO = re.compile(r"\b(how (do|can|to|should|would)|where (do|can|is|are)|steps?|guide me|way to)\b")
+# Only used to tailor an otherwise unanswered question, not to override campus evidence.
+LIVE_WEATHER = re.compile(r"\b(weather|temperature|rain forecast)\b")
+ACADEMIC_RECORD = re.compile(r"\b(attendance|cgpa|sgpa|marks?|grades?|scores?|results?|backlogs?|performance|alerts?|records?)\b")
+PEER_GROUP = re.compile(r"\b(classmates?|peers?|other students?|friends?|class|batch|cohort|section|department|students|everyone|others)\b")
+RELATIVE_QUERY = re.compile(
+    r"\b(highest|lowest|best|worst|top|bottom|rank(?:ing|ed)?|leaderboard|average|compar\w*|better|worse|more|less|who|whose|which|how many)\b"
+)
+TARGET_PERCENT = re.compile(r"\b(?:to|reach|achieve|attain|target|at least|aim for)\s*(\d+(?:\.\d+)?)\s*(?:%|percent|per cent)")
+TERM_TIME = re.compile(r"\b(?:days?|weeks?|hours?|end|finish|over|left|remaining|ends?)\b")
+
+
+def asks_for_peer_records(question: str) -> bool:
+    """Recognize requests that cannot be answered from a student's own record alone."""
+    if not ACADEMIC_RECORD.search(question):
+        return False
+    if re.search(r"\b(?:whose|who (?:has|had|got|scored))\b", question):
+        return True
+    if re.search(r"\bwho\b", question) and re.search(r"\b(highest|lowest|best|worst|top|bottom)\b", question):
+        return True
+    if PEER_GROUP.search(question) and RELATIVE_QUERY.search(question):
+        return True
+    if re.search(r"\b(?:classmates?|peers?|other students?|my friend|their|his|her)\b", question):
+        return True
+    return bool(re.search(r"\b(?:rank(?:ing|ed)?|leaderboard)\b", question))
 
 
 def clean(name: Optional[str]) -> str:
@@ -63,9 +90,16 @@ class InstellaAssistant:
         if self._students is None:
             rows = (self.db.query(Student, User.full_name)
                     .join(User, User.id == Student.user_id).all()) if not self.platform else []
-            open_alerts = dict(self.db.query(RiskAlert.student_id, func.count(RiskAlert.id))
-                               .filter(RiskAlert.status.notin_(CLOSED_ALERTS))
-                               .group_by(RiskAlert.student_id).all()) if not self.platform and self.role != "placement_officer" else {}
+            open_alerts = (
+                dict(
+                    self.db.query(RiskAlert.student_id, func.count(RiskAlert.id))
+                    .filter(RiskAlert.status.notin_(CLOSED_ALERTS))
+                    .group_by(RiskAlert.student_id)
+                    .all()
+                )
+                if not self.platform and self.role != "placement_officer" and "risk_identification" in self.modules()
+                else {}
+            )
             self._students = [{
                 "id": s.id, "name": clean(n), "usn": s.usn, "dept_id": s.department_id, "semester": s.current_semester,
                 "section": s.section, "cgpa": round(s.cgpa or 0, 2), "attendance": round(s.attendance_percentage or 0, 1),
@@ -93,6 +127,279 @@ class InstellaAssistant:
     def me_as_student(self) -> Optional[Dict[str, Any]]:
         sid = self.db.query(Student.id).filter(Student.user_id == self.user.id).scalar()
         return next((s for s in self.students() if s["id"] == sid), None)
+
+    def semester_time_answer(self, q: str) -> str | None:
+        if self.role != "student" or not TERM_TIME.search(q):
+            return None
+        wants_term = "semester" in q or "term" in q
+        wants_hours = bool(re.search(r"\b(?:hours?|classes?|lectures?)\b", q) and re.search(r"\b(?:left|remain\w*|more)\b", q))
+        if not wants_term and not wants_hours:
+            return None
+        # An attendance target is a different calculation, not a calendar question.
+        if TARGET_PERCENT.search(q) or ("attendance" in q and not wants_hours and not re.search(r"\b(?:days?|weeks?|end|ends?|finish)\b", q)):
+            return None
+        if not (wants_hours or (wants_term and re.search(r"\b(?:days?|weeks?|when|how long|end date)\b", q))):
+            return None
+        me = self.me_as_student()
+        if not me:
+            return "Your student profile is not available yet, so I can’t look up your current semester."
+        from app.services.student_academic_queries import current_term
+        term = current_term(self.db, me["id"], me["semester"])
+        today = date.today()
+        if term and term.end_date:
+            days = (term.end_date - today).days
+            timing = f"**{days} calendar days remaining**" if days > 0 else "**ends today**" if not days else f"**ended {-days} calendar days ago**"
+            answer = f"Your semester {me['semester']} is scheduled to end on **{term.end_date:%d %b %Y}** ({timing}, as of {today:%d %b %Y})."
+        else:
+            answer = "I couldn’t find an unambiguous end date for your current semester in the academic calendar."
+        if wants_hours:
+            answer += ("\n\nI can’t calculate the exact number of teaching hours or classes left because Instella does not have a future class timetable. "
+                "Calendar days include weekends and holidays. If you know the remaining classes, I can calculate your attendance target.")
+        return answer
+
+    def class_count_answer(self, q: str) -> tuple[str, str] | None:
+        if self.role != "student" or not ("attendance" in q and re.search(r"\b(class|classmates?|section|cohort|batch)\b", q)
+                and re.search(r"\b(how many|count|number of)\b", q) and re.search(r"\b(low|poor|below|shortage|under|less than|short)\b", q)):
+            return None
+        from app.services.student_academic_queries import current_term, demo_class_attendance, subject_records
+        threshold = self.min_attendance()
+        requested = re.search(r"\b(?:below|under|less than)\s+(\d+(?:\.\d+)?)\s*%?", q)
+        if requested and float(requested.group(1)) != threshold:
+            return f"For class-level statistics, I can only report the configured **{threshold:g}%** attendance threshold, not arbitrary cutoffs.", "fallback"
+        me = self.me_as_student()
+        term = current_term(self.db, me["id"], me["semester"]) if me else None
+        result = demo_class_attendance(self.db, self.user, term.id, threshold) if term else None
+        if result is None:
+            return (
+                "Class-level attendance counts are not available for this workspace. I can check "
+                "your own attendance, but cannot expose your classmates’ individual records.",
+                "fallback",
+            )
+        unknown = result["size"] - result["recorded"]
+        msg = (f"**{result['low']} of {result['recorded']} students with recorded attendance** in your semester {result['semester']}, "
+               f"section {result['section']} class have overall attendance below {threshold:g}%. "
+               f"The class has {result['size']} active students; this count includes your record if you meet the same condition.")
+        counts = [s["counts"] for s in subject_records(self.db, me["id"], term.id) if s["counts"]]
+        if counts:
+            own = 100 * sum(a for a, _ in counts) / sum(h for _, h in counts)
+            below_subjects = sum(100 * a / h < threshold for a, h in counts)
+            msg += (f"\n\nYour own overall attendance is **{own:.1f}%** — you "
+                    + ("are included in the low-attendance count." if own < threshold else "are not included in the low-attendance count.")
+                    + (f" However, {below_subjects} of your recorded subjects are below {threshold:g}%." if below_subjects else ""))
+        if unknown:
+            msg += f" {unknown} student(s) have no valid recorded counts and are excluded from the calculation."
+        return (
+            msg
+            + "\n\nThis is an anonymous synthetic-demo aggregate calculated from recorded classes attended and held in the current "
+            "term. It does not identify any classmates. Individual subject eligibility is separate from overall attendance.",
+            "data",
+        )
+
+    def subject_answer(self, q: str) -> str | None:
+        if self.role != "student" or asks_for_peer_records(q) or re.search(r"\b(classmates?|peers?|other students?|my friend|their|his|her)\b", q):
+            return None
+        from app.services.assistant_analytics import DOCUMENT
+        if DOCUMENT.search(q) or TARGET_PERCENT.search(q) or ATT_PLAN.search(q):
+            return None
+        from app.services.student_academic_queries import current_term, subject_records
+        list_intent = bool(re.search(r"\b(subjects?|courses?)\b", q) and re.search(r"\b(how many|which|what|list|show|tell|name|count|all|enumerate)\b", q)
+                           and re.search(r"\b(my|i|this semester|current semester|this term|current term)\b", q))
+        attendance_intent = bool(re.search(r"\battendance\b", q))
+        if not list_intent and not attendance_intent:
+            return None
+        me = self.me_as_student()
+        if not me:
+            return "Your student profile is not available yet." if list_intent else None
+        term = current_term(self.db, me["id"], me["semester"])
+        if not term:
+            return "I couldn't identify your current academic term, so I can't reliably list your current subjects." if list_intent else None
+        subjects = subject_records(self.db, me["id"], term.id)
+        named = [s for s in subjects if s["name"].lower() in q or re.search(rf"\b{re.escape(s['code'].lower())}\b", q)]
+        by_subject = attendance_intent and bool(named or re.search(r"\b(subjects?|courses?|subject-wise|subject wise)\b", q))
+        if not list_intent and not by_subject:
+            return None
+        if not subjects:
+            return ("I don't have any attendance, assessment or result records associated with your "
+                "current semester's subjects yet. Your university may not have entered them.")
+        if by_subject:
+            subset = named or subjects
+            threshold = self.min_attendance()
+            def percentage(s):
+                return 100 * s["counts"][0] / s["counts"][1] if s["counts"] else None
+            low_only = bool(re.search(r"\b(low|poor|below|shortage)\b", q)) and not named
+            if low_only:
+                subset = [s for s in subset if percentage(s) is not None and percentage(s) < threshold]
+                summary = f"**{len(subset)} of your {len(subjects)} recorded subjects** have attendance below {threshold:g}%."
+            else:
+                summary = "Here is your recorded attendance by subject:"
+            lines = [summary]
+            for s in subset:
+                p = percentage(s)
+                attendance = f"{p:.1f}% ({s['counts'][0]}/{s['counts'][1]} classes)" if p is not None else "no reliable attendance count recorded"
+                lines.append(f"- **{s['name']}** ({s['code']}): {attendance}")
+            return "\n".join(lines)
+        credits = sum(s["credits"] or 0 for s in subjects)
+        return (f"You have **{len(subjects)} subjects** associated with your semester {me['semester']} records, totaling **{credits} curriculum credits**.\n\n"
+                + "\n".join(f"{i}. **{s['name']}** ({s['code']}) — {s['credits']} credits" for i, s in enumerate(subjects, 1))
+                + "\n\nThis list comes from your recorded attendance, assessments and results; it is not a separate enrollment register.")
+
+    def student_tool_answer(self, q: str, history: list[dict] | None) -> tuple[str, str, list] | None:
+        """Dispatch natural-language academic questions to read-only, authenticated local tools.
+
+        This is deliberately before generic document search. Gemini may choose a tool from a
+        vocabulary-only projection for ambiguous questions; all actual data retrieval is local.
+        """
+        from app.services import student_intent as intent
+        from app.services.assistant_analytics import DOCUMENT
+        from app.services.student_academic_queries import current_term, performance_answer, subject_records
+        if self.role != "student" or DOCUMENT.search(q) or re.search(r"\b(minimum|required|condonation)\b", q) and "attendance" in q:
+            return None
+        previous = next((turn.get("content", "").lower() for turn in reversed(history or []) if turn.get("role") == "user"), "")
+        if not (intent.SELF.search(q) or intent.ACADEMIC.search(q) or intent.FOLLOWUP.search(q)):
+            return None
+        me = self.me_as_student()
+        if not me:
+            return None
+        term = current_term(self.db, me["id"], me["semester"])
+        subjects = subject_records(self.db, me["id"], term.id) if term else []
+
+        def named_in(text):
+            return [s for s in subjects if s["name"].lower() in text or re.search(rf"\b{re.escape(s['code'].lower())}\b", text)]
+
+        named = named_in(q)
+        if not named and intent.FOLLOWUP.search(q) and not intent.PEERS.search(previous):
+            named = named_in(previous)
+        if not intent.contextual_question(q, previous, named=bool(named)) and not (named and intent.ACADEMIC.search(q)):
+            return None
+        if intent.PEERS.search(q):
+            return None  # the independent access guard handles peer requests
+        links = [{"label": "My academics", "to": "/app/academics"}]
+        tool = intent.local_choice(q, previous, named=bool(named))
+        # Preserve precise attendance calculations and explicit recovery requests.
+        if (
+            "attendance" in q
+            and re.search(r"\b(recover\w*|improv\w*|increase|miss|skip|bunk|plan)\b", q)
+            and not re.search(r"\b(which|weakest|lowest|worst)\b", q)
+        ):
+            tool = "attendance_plan"
+        if tool is None and "ai_assistant" in self.modules():
+            tool = intent.model_choice(q, previous, named=bool(named))
+        if not tool or tool == "clarify":
+            return (
+                "I want to answer from the right part of your academic record. Are you asking about subject "
+                "performance, attendance, marks, semester results, or your mentor? I can check those directly.",
+                "fallback",
+                links,
+            )
+
+        if tool == "subject_list":
+            answer = self.subject_answer("list my current subjects")
+        elif tool in {"subject_performance", "subject_attendance", "subject_marks"}:
+            topic = q
+            if intent.FOLLOWUP.search(q) and not ("attendance" in q or intent.MARK.search(q)):
+                topic = previous + " " + q
+            metric = ("attendance" if tool == "subject_attendance" or ("attendance" in topic and not intent.MARK.search(topic))
+                      else "marks" if tool == "subject_marks" or (intent.MARK.search(topic) and "attendance" not in topic) else "both")
+            direction = ("high" if re.search(r"\b(best|highest|strongest|top)\b", q) else "low"
+                         if tool == "subject_performance" or intent.DIFFICULTY.search(q) else "all")
+            if re.search(r"\b(all|breakdown|compare|each)\b", q) and not intent.DIFFICULTY.search(q):
+                direction = "all"
+            answer = performance_answer(subjects, self.min_attendance(), metric=metric, direction=direction, named=named)
+        elif tool == "overall_attendance":
+            counts = [s["counts"] for s in subjects if s["counts"]]
+            if not counts:
+                answer = "I don't have valid attendance counts for your current semester yet."
+            else:
+                attended, held = sum(a for a, _ in counts), sum(h for _, h in counts)
+                answer = (f"Your current recorded overall attendance is **{100 * attended / held:.1f}%** ({attended}/{held} classes).\n\n"
+                          + performance_answer(subjects, self.min_attendance(), metric="attendance", direction="all"))
+        elif tool == "marks":
+            answer = ("**Current recorded assessments by subject**\n\n" + performance_answer(subjects, self.min_attendance(), metric="marks", direction="all"))
+        elif tool == "semester_results":
+            answer = self.academic_answer(me, "sgpa semester results backlogs")
+            if re.search(r"\b(backlogs?|failed|failing)\b", q):
+                flagged = (self.db.query(SubjectResult, Subject.name, Semester.semester_number)
+                           .join(Subject, Subject.id == SubjectResult.subject_id)
+                           .join(Semester, Semester.id == SubjectResult.semester_id)
+                           .filter(SubjectResult.student_id == me["id"], SubjectResult.is_backlog.is_(True),
+                                   Semester.semester_number <= me["semester"]).all())
+                if flagged:
+                    answer = (answer or "") + "\n\n**Recorded subject backlog flags** (may include historical results):\n" + "\n".join(
+                        f"- {name} · semester {number}" for _, name, number in flagged)
+                else:
+                    answer = (
+                        (answer or "")
+                        + "\n\nThere are no individual subject results flagged as backlogs in the "
+                        "available records; semester backlog counts may be recorded separately."
+                    )
+        elif tool == "overview":
+            answer = self.student_card(me) + "\n\n" + performance_answer(subjects, self.min_attendance(), direction="low")
+        elif tool == "credits":
+            current_credits = sum(s["credits"] or 0 for s in subjects)
+            rows = self.db.query(StudentSemesterRecord).filter(StudentSemesterRecord.student_id == me["id"],
+                                                               StudentSemesterRecord.semester_number <= me["semester"]).all()
+            answer = f"Your current recorded subjects have **{current_credits} curriculum credits**."
+            if rows:
+                answer += "\n\nRecorded semester credits (not a final degree total):\n" + "\n".join(
+                    f"- Semester {r.semester_number}: {r.credits_earned} earned / {r.credits_registered} registered"
+                    for r in sorted(rows, key=lambda r: r.semester_number)
+                )
+        elif tool == "mentor":
+            result = self.data_answer("who is my mentor")
+            answer = result[0] if result else None
+        elif tool == "calendar":
+            answer = self.semester_time_answer("when does my current semester end and how many classes are left?")
+        elif tool == "attendance_plan":
+            from app.services.attendance_planner import as_markdown, plan
+            remaining = re.search(r"\b(\d{1,2})\s+(?:classes|lectures)\s+(?:left|remaining)\b", q)
+            record = plan(self.db, me["id"], max(1, min(60, int(remaining[1]))) if remaining else 15)
+            answer = as_markdown(record, include_safe=True) if record else None
+        else:
+            answer = None
+        return (answer or "I couldn’t find the records needed to answer that question yet.", "data" if answer else "fallback", links)
+
+    def attendance_target_answer(self, q: str) -> str | None:
+        if self.role != "student" or "attendance" not in q:
+            return None
+        match = TARGET_PERCENT.search(q)
+        if not match:
+            return None
+        target = float(match.group(1))
+        if not 0 < target <= 100:
+            return "Please enter an attendance target greater than 0% and no more than 100%."
+        from app.services.attendance_planner import plan
+        me = self.me_as_student()
+        data = plan(self.db, me["id"]) if me else None
+        if not data or not data["subjects"]:
+            return "There aren’t enough recorded attendance counts to calculate that target yet."
+        attended = sum(s["attended"] for s in data["subjects"])
+        held = sum(s["held"] for s in data["subjects"])
+        subject_count = len(data["subjects"])
+        per_subject = re.search(r"\b(\d+)\s+(?:more\s+|remaining\s+)?classes?\s+(?:per|in each)\s+subject\b", q)
+        total_classes = re.search(r"\b(\d+)\s+(?:more\s+|remaining\s+)?classes?\s+(?:in total|overall|left|remaining)\b", q)
+        remaining = (int(per_subject.group(1)) * subject_count if per_subject else int(total_classes.group(1)) if total_classes else 15 * subject_count)
+        if remaining > 10000:
+            return "That number of remaining classes looks unusually high. Please enter a realistic class count."
+        fraction = target / 100
+        need = max(0, math.ceil(fraction * (held + remaining) - attended - 1e-9))
+        best = 100 * (attended + remaining) / (held + remaining)
+        minimum = max(0, math.ceil((fraction * held - attended) / (1 - fraction) - 1e-9)) if target < 100 else (0 if attended == held else None)
+        answer = f"Your recorded overall attendance is **{100 * attended / held:.1f}%** ({attended}/{held} classes). Your target is **{target:g}%**.\n\n"
+        if minimum is None:
+            answer += "Because some classes have already been missed, exactly 100% is no longer possible using these cumulative counts."
+        else:
+            answer += (f"To reach {target:g}%, you need at least **{minimum} more classes "
+                "attended consecutively** with no further absences (across all subjects).")
+        if per_subject or total_classes:
+            answer += f"\n\nUsing the **{remaining} remaining classes** you provided: "
+        else:
+            answer += f"\n\nThe future timetable is not recorded. As an illustration only, if there are 15 classes left per subject ({remaining} total): "
+        answer += (
+            f"you would need to attend **{need}/{remaining}** to reach {target:g}%."
+            if need <= remaining
+            else f"even attending every remaining class would reach only **{best:.1f}%**, so {target:g}% is not possible in that scenario."
+        )
+        return answer + "\n\nThis is an overall attendance calculation, not a guarantee that every individual subject meets the university’s attendance rule."
 
     def university(self):
         if not hasattr(self, "_uni"):
@@ -165,9 +472,43 @@ class InstellaAssistant:
                 f"- Attendance: **{s['attendance']:.1f}%**" + (f" (below the {self.min_attendance():.0f}% rule)" if low else ""),
                 f"- Open alerts: **{s['open_alerts']}**" if s["open_alerts"] else "- Open alerts: none",
             ]
-            if self.role == "placement_officer":
+            if self.role == "placement_officer" or "risk_identification" not in self.modules():
                 lines = [line for line in lines if not line.startswith("- Open alerts:")]
         return "\n".join(lines)
+
+    def academic_answer(self, student: Dict[str, Any], q: str) -> Optional[str]:
+        """Answer explicit marks/SGPA questions from recorded rows, not a generic profile card."""
+        sid = student["id"]
+        if re.search(r"\b(sgpa|semester grades?|semester results?|backlogs?)\b", q):
+            rows = (self.db.query(StudentSemesterRecord)
+                    .filter(StudentSemesterRecord.student_id == sid,
+                            StudentSemesterRecord.semester_number <= student["semester"])
+                    .order_by(StudentSemesterRecord.semester_number.desc()).limit(8).all())
+            if not rows:
+                return "No semester results have been recorded yet."
+            return "**Recorded semester results**\n" + "\n".join(
+                f"- Semester {row.semester_number}: SGPA {row.sgpa:.2f}, {row.backlogs_count} backlogs"
+                for row in rows)
+        if re.search(r"\b(marks?|grades?|assessments?|scores?|results?)\b", q):
+            rows = (self.db.query(StudentAssessment, Subject.name)
+                    .join(Subject, Subject.id == StudentAssessment.subject_id)
+                    .join(Semester, Semester.id == StudentAssessment.semester_id)
+                    .filter(StudentAssessment.student_id == sid, Semester.semester_number == student["semester"])
+                    .order_by(StudentAssessment.assessment_date.desc(), StudentAssessment.id.desc()).limit(12).all())
+            if rows:
+                return "**Recent recorded assessments (current semester)**\n" + "\n".join(
+                    f"- {name} · {row.assessment_type}: **{row.marks_obtained:g}/{row.max_marks:g}**"
+                    for row, name in rows)
+            results = (self.db.query(SubjectResult, Subject.name)
+                       .join(Subject, Subject.id == SubjectResult.subject_id)
+                       .join(Semester, Semester.id == SubjectResult.semester_id)
+                       .filter(SubjectResult.student_id == sid, Semester.semester_number <= student["semester"])
+                       .order_by(Semester.semester_number.desc(), SubjectResult.id.desc()).limit(10).all())
+            if results:
+                return "**Latest recorded subject results**\n" + "\n".join(
+                    f"- {name}: **{row.total_marks:g} marks**, grade {row.letter_grade}" for row, name in results)
+            return "No marks or grades have been recorded yet."
+        return None
 
     def answer_mentor_of(self, studs: List[Dict[str, Any]]) -> str:
         out = []
@@ -268,12 +609,24 @@ class InstellaAssistant:
                 return None
             if ATT_PLAN.search(q):
                 p = attendance_plan(self.db, me["id"])
-                return (as_markdown(p), [{"label": "Open my attendance planner", "to": "/app"}]) if p else None
+                return (
+                    (
+                        as_markdown(p, include_safe=bool(re.search(r"\b(miss|skip|bunk)\b", q))),
+                        [{"label": "Open my attendance planner", "to": "/app"}],
+                    )
+                    if p
+                    else None
+                )
+            if re.search(r"\b(minimum|required|rule|policy|condonation)\b", q):
+                return None  # institutional policy uses the document path
             if "mentor" in q:
                 m = self.mentors().get(me["mentor_id"])
                 return ((f"Your mentor is **{m['name']}**." if m else "You don't have a mentor assigned yet. "
                          "Your university administrator will assign one."), [])
-            if re.search(r"\b(my|me|i)\b", q) and re.search(r"\b(cgpa|attendance|alerts?|doing|progress|record|marks)\b", q):
+            academic = self.academic_answer(me, q)
+            if academic:
+                return (academic, [{"label": "My academics", "to": "/app/academics"}])
+            if re.search(r"\b(cgpa|attendance|alerts?|doing|progress|records?)\b", q):
                 return (self.student_card(me), [{"label": "My academics", "to": "/app/academics"}])
             return None
 
@@ -283,7 +636,7 @@ class InstellaAssistant:
         if studs and ATT_PLAN.search(q):
             p = attendance_plan(self.db, studs[0]["id"])
             if p:
-                return (f"**{p['name']}** · attendance recovery plan\n\n" + as_markdown(p),
+                return (f"**{p['name']}** · attendance recovery plan\n\n" + as_markdown(p, include_safe=bool(re.search(r"\b(miss|skip|bunk)\b", q))),
                         [{"label": f"Open {studs[0]['name']}", "to": f"/app/students/{studs[0]['id']}"}])
 
         # "who is the mentor of Aarav" / "Aarav's mentor"
@@ -291,7 +644,7 @@ class InstellaAssistant:
             return (self.answer_mentor_of(studs), [{"label": f"Open {s['name']}", "to": f"/app/students/{s['id']}"} for s in studs[:3]])
         # "my mentees" / "students under Prof. Hegde" / "who does Suresh mentor"
         if self.role == "mentor" and re.search(r"\b(my )?(mentees|students)\b", q) and not studs and not ments \
-                and not re.search(r"\b(how many|number of|count)\b", q):
+                and not re.search(r"\b(how many|number of|count|without|no|unassigned|missing|not assigned)\b", q):
             mine = self.my_mentor_profile()
             if mine:
                 return (self.answer_mentees(mine), [{"label": "Open mentees", "to": "/app/students"}])
@@ -311,7 +664,9 @@ class InstellaAssistant:
         # a specific student
         if studs and not HOWTO.search(q):
             links = [{"label": f"Open {s['name']}", "to": f"/app/students/{s['id']}"} for s in studs[:3]]
-            return ("\n\n".join(self.student_card(s) for s in studs[:3]), links)
+            return ("\n\n".join(
+                f"**{s['name']}**\n" + academic if (academic := self.academic_answer(s, q)) else self.student_card(s)
+                for s in studs[:3]), links)
 
         # counts
         if re.search(r"\b(how many|number of|count|total|how much)\b", q):
@@ -407,6 +762,71 @@ class InstellaAssistant:
                 continue
         return None
 
+    def policy_answer(self, question: str, top_k: int = 3):
+        """Use the approved-document RAG path; verified local excerpts remain usable if model output fails."""
+        from app.services.ai_assistant_service import AIAssistantService
+        from app.services.grounded_generation import NOT_FOUND, gemini_configured
+
+        answer = AIAssistantService.answer_documents(self.db, self.user, question, top_k=top_k)
+        if answer.content == NOT_FOUND and gemini_configured():
+            local = AIAssistantService.answer_documents(self.db, self.user, question, top_k=top_k, force_local=True)
+            if local.citations:
+                return local
+        return answer
+
+    @staticmethod
+    def policy_sources(answer):
+        return [
+            {"title": citation["document_title"], "section": citation["section"], "page_number": citation["page"],
+             **{key: citation[key] for key in ("document_id", "document_version", "index_version", "chunk_index", "chunk_id", "locator")}}
+            for citation in answer.citations
+        ]
+
+    def attendance_support_brief(self, q: str):
+        """Bridge live, scoped academic evidence and policy retrieval without exporting student data."""
+        from app.services.attendance_planner import as_markdown, plan
+
+        if self.platform or self.role not in ("student", "admin", "mentor", "faculty"):
+            return None
+        if not re.search(r"\battendance\b", q) or not re.search(r"\b(policy|rules?|guidelines?|condonation)\b", q):
+            return None
+        if not re.search(r"\b(brief|plan|recover\w*|what should|what can|next steps?|improv\w*|help)\b", q):
+            return None
+        if self.role == "student":
+            student = self.me_as_student()
+        else:
+            matches = self.find_students(q)
+            if len(matches) != 1:
+                return None  # multi-student questions retain the existing cohort analytics route
+            student = matches[0]
+        if not student:
+            return None
+        if "student_intelligence" not in self.modules():
+            return None
+        remaining_match = re.search(r"\b(\d{1,2})\s+(?:classes|lectures)\s+(?:left|remaining)\b", q)
+        remaining = min(60, max(1, int(remaining_match[1]))) if remaining_match else 15
+        record = plan(self.db, student["id"], remaining)
+        if not record:
+            return None
+        observed = (f"{record['overall_current']:.1f}% aggregate attendance from recorded current-semester subjects"
+                    if record["subjects"] else "no current-semester attendance observations")
+        text = (f"## Policy-backed attendance support brief\n"
+                f"**Live record**: {record['name']} · {observed}.\n\n"
+                f"**Recovery calculation**\n{as_markdown(record, include_safe=True)}")
+        sources = []
+        if "ai_assistant" in self.modules():
+            # The generated-policy question contains no name, ID, marks, or live attendance.
+            policy = self.policy_answer("What is the minimum attendance policy and condonation eligibility?")
+            sources = self.policy_sources(policy)
+            text += "\n\n**University policy evidence**\n" + policy.content
+        else:
+            text += "\n\n**University policy evidence**\nThe knowledge base is not enabled."
+        text += ("\n\n**Next step**: Confirm the number of remaining classes and applicable rules with your "
+                 "faculty or mentor. This is a planning estimate, not an exam-eligibility decision.")
+        links = [{"label": "My academics", "to": "/app/academics"}] if self.role == "student" else [
+            {"label": f"Open {student['name']}", "to": f"/app/students/{student['id']}"}]
+        return text, sources, links
+
     # ------------------------------------------------------------------ entry point
     def ask(self, question: str, history: Optional[List[Dict[str, str]]] = None) -> Dict[str, Any]:
         t0 = time.perf_counter()
@@ -416,9 +836,16 @@ class InstellaAssistant:
             return {"answer": answer, "kind": kind, "links": links or [], "sources": sources or [],
                     "took_ms": int((time.perf_counter() - t0) * 1000), **({"analytics": analytics} if analytics is not None else {})}
 
+        def campus_help() -> str:
+            if self.role == "student":
+                return "I can help with your attendance, marks, study progress, university policies and how to use Instella."
+            return "I can help with the records you’re authorized to access, university policies and how to use Instella."
+
         if re.fullmatch(r"(hi|hello|hey|hii+|good (morning|afternoon|evening))[!. ]*", q):
-            return done(f"Hi {clean(self.user.full_name).split(' ')[0]}! Ask me about your students, alerts, mentors "
-                        "or how to do something in Instella.", "greeting")
+            return done(f"Hi {clean(self.user.full_name).split(' ')[0]}! "
+                        "Ask me about the records you can access, university policies, or how to use Instella.", "greeting")
+        if re.fullmatch(r"(?:thanks|thank you|thank you so much|thanks a lot|thx)[!. ]*", q):
+            return done("You’re welcome! Let me know if there’s anything else I can help with in Instella.", "greeting")
 
         # Feelings are not data questions. Safety always comes first; students are pointed to Saathi.
         from app.services.wellbeing import CRISIS, CRISIS_REPLY, detect_mood
@@ -428,7 +855,12 @@ class InstellaAssistant:
             return done(CRISIS_REPLY, "wellbeing", links=saathi)
         mood = detect_mood(q)
         first_person = re.search(r"\b(i|i'm|im|i am|me|my|myself)\b", q)
-        if first_person and mood in ("low", "anxious", "lonely", "tired", "angry"):
+        # "low attendance" and similar factual queries are not descriptions of mood.
+        academic_topic = re.search(
+            r"\b(attendance|cgpa|sgpa|marks?|grades?|credits?|backlogs?|alerts?|students?|mentees|subjects?|courses?|semester|academics?|studies)\b",
+            q,
+        )
+        if first_person and mood in ("low", "anxious", "lonely", "tired", "angry") and not academic_topic:
             if student:
                 return done("That sounds really hard, and I'm glad you said it. I'm the app helper, but **Saathi** is "
                             "a friendly space just for how you're feeling: you can talk things through, and it has short "
@@ -436,18 +868,185 @@ class InstellaAssistant:
             return done("That sounds hard. Please be kind to yourself, and consider talking to someone you trust or your "
                         "university's counselling service.", "wellbeing")
 
-        from app.services.assistant_analytics import AssistantAnalytics, classify
+        from app.services import academic_rankings, general_chat
+        from app.services.assistant_analytics import DOCUMENT, AssistantAnalytics, classify
+        from app.services.llm_service import LLMService
+
+        if LLMService.detect_prompt_injection(question):
+            return done("**Security Notice**: I can help with authorized campus information, but I cannot bypass safety or access restrictions.", "fallback")
+
+        def public_chat_allowed(text: str) -> bool:
+            from app.services.assistant_privacy import private_prompt
+
+            if not general_chat.eligible(text) or private_prompt(self.db, self.user, text):
+                return False
+            # Do not send a known account/person name to the general model even if the prompt omits campus keywords.
+            normalized = text.lower()
+            account_name = clean(self.user.full_name).lower()
+            return not ((account_name and account_name in normalized) or self.find_students(normalized) or self.find_mentors(normalized))
+
+        def conversational_reply(*, intro: bool = False) -> str | None:
+            if self.platform or "ai_assistant" not in self.modules() or not general_chat.general_chat_configured():
+                return None
+            if not intro and not public_chat_allowed(question):
+                return None
+            # Never replay a campus follow-up or bridge across an unrelated academic exchange.
+            safe_history = []
+            prior = [t for t in (history or []) if t.get("role") == "user"][-5:]
+            for index, turn in enumerate(prior):
+                text = turn.get("content", "")
+                normalized = text.strip().lower()
+                if (academic_rankings.operation(normalized)
+                        or (academic_rankings.FOLLOW.match(normalized) and academic_rankings.ranking_context(prior[:index]))
+                        or not public_chat_allowed(text)):
+                    safe_history.clear()
+                elif not intro:
+                    safe_history.append(turn)
+            return general_chat.reply(question, safe_history, intro=intro)
+
+        if re.fullmatch(
+            r"(?:who are you|what are you|what is instella|what can you do|what can instella do|help|what can "
+            r"i ask(?: you)?|are you (?:an? ai|chatgpt|a chatbot)|(?:tell me about|introduce) yourself)[?! .]*",
+            q,
+        ):
+            from app.services.grounded_generation import gemini_configured
+
+            if introduction := conversational_reply(intro=True):
+                return done(introduction, "ai")
+
+            model_info = (" I use Gemini for eligible questions about approved university documents." if not self.platform and gemini_configured()
+                          else " I use the information available in your workspace.")
+            return done("I’m **Instella Assistant**, your university’s dedicated assistant. " + campus_help()
+                        + model_info + " I don’t browse the web or invent missing records.", "guide")
+
+        if re.fullmatch(
+            r"(?:who am i|what(?:'s| is) my name|what(?:'s| is) my role|(?:show|tell me about) (?:my profile|myself)|do you know who i am)[?! .]*",
+            q,
+        ):
+            name = clean(self.user.full_name)
+            if student:
+                me = self.me_as_student()
+                if me:
+                    department = self.depts().get(me["dept_id"])
+                    context = f" in {department['name']}" if department else ""
+                    return done(f"You’re **{name}**, a student at {self.uni_name()}{context}, currently in semester {me['semester']}. "
+                                "I can help you review your own academic records and plan your progress.", "data",
+                                links=[{"label": "My academics", "to": "/app/academics"}])
+            role_label = self.role.replace("_", " ")
+            return done(f"You’re **{name}**, signed in as {role_label}"
+                        + (f" at {self.uni_name()}." if not self.platform else " on Instella."), "data")
+
+        # Explain the actual behavior rather than pretend every reply is generated by Gemini.
+        if (
+            re.search(r"\b(automatic|automated|canned|scripted|preset|template|same|repeat\w*|paste|copy)\b", q)
+            and re.search(r"\b(answers?|responses?|repl(?:y|ies))\b", q)
+            and re.search(r"\b(you|your|irrelevant|irrilavent)\b", q)
+        ):
+            return done("Yes, some replies are predefined. I use local logic for questions about your records, "
+                        "and when no reliable campus information is available, I use a standard fallback rather than make up an answer. "
+                        "Gemini is used for eligible document questions when it’s configured. " + campus_help(), "guide")
+
+        if (
+            not academic_topic
+            and not DOCUMENT.search(q)
+            and re.search(r"\b(?:try to guess|just guess|take a guess|make (?:it|something) up|wrong answers?)\b", q)
+        ):
+            return done("I understand you’re okay with a guess, but I’m designed to avoid inventing information. "
+                        "If you want to explore a general topic, a general-purpose assistant would be a better fit. "
+                        + campus_help(), "guide")
+
+        if ranking := academic_rankings.answer(self, q, history):
+            if "items" not in ranking:
+                return done(ranking["summary"], "fallback")
+            lines = [ranking["summary"]]
+            for row in ranking["items"]:
+                lines.append(f"#{row['rank']} {row['name']} · {row['value']:.2f} · {row['detail']}")
+            for subject in ranking.get("comparison", []):
+                value = subject["value"] if subject["value"] is not None else "Unavailable"
+                lines.append(f"{subject['code']} · {value}")
+            return done("\n".join(lines), "data", analytics=ranking)
+
+        if class_answer := self.class_count_answer(q):
+            return done(class_answer[0], class_answer[1])
+
+        if student:
+            from app.services.academic_schedule import answer_schedule, schedule_intent
+            previous = next((turn.get("content", "") for turn in reversed(history or []) if turn.get("role") == "user"), "")
+            if schedule_intent(q, previous):
+                return done(answer_schedule(self.db, self.user, q, previous), "data",
+                            links=[{"label": "My academics", "to": "/app/academics"}])
+
+        if student and asks_for_peer_records(q) and not DOCUMENT.search(q):
+            return done(
+                "I can only access your own academic records, so I can’t identify the highest-performing student, "
+                "compare you with classmates, or calculate a class ranking. You can ask me to review your own attendance, marks or recovery plan instead.",
+                "fallback",
+                links=[{"label": "My academics", "to": "/app/academics"}],
+            )
+
+        if target_answer := self.attendance_target_answer(q):
+            return done(target_answer, "data", links=[{"label": "My academics", "to": "/app/academics"}])
+        if calendar_answer := self.semester_time_answer(q):
+            return done(calendar_answer, "data", links=[{"label": "My academics", "to": "/app/academics"}])
+        if tool_answer := self.student_tool_answer(q, history):
+            return done(tool_answer[0], tool_answer[1], links=tool_answer[2])
+        if student and re.search(r"\b(?:which one|which of them)\b", q) and re.search(r"\b(?:struggl\w*|weak\w*|difficult\w*)\b", q):
+            return done(
+                "Do you mean which subject needs attention based on your recorded marks "
+                "and attendance? If so, ask me to review your current subject performance.",
+                "fallback",
+            )
+        if (
+            student
+            and first_person
+            and not DOCUMENT.search(q)
+            and re.search(r"\b(?:struggl\w*|weak\w*|difficult\w*)\b", q)
+            and re.search(r"\b(?:what|which|how)\b", q)
+        ):
+            return done(
+                "Are you asking which academic subject needs attention, or about a different kind of "
+                "difficulty? I can review your recorded subject marks and attendance if you mean academics.",
+                "fallback",
+            )
+        if subjects := self.subject_answer(q):
+            return done(subjects, "data", links=[{"label": "My academics", "to": "/app/academics"}])
+
+        if not self.platform and not DOCUMENT.search(q):
+            # Resolve a short follow-up against the latest *user* question only; recheck current permissions.
+            if (re.match(r"^(?:and |what about |how about |what is (?:his|her|their) |(?:his|her|their) )", q)
+                    and self.role != "student" and not self.find_students(q)):
+                    previous = next((turn.get("content", "") for turn in reversed(history or [])
+                                     if turn.get("role") == "user"), "")
+                    if previous and not DOCUMENT.search(previous.lower()):
+                        matches = self.find_students(previous.lower())
+                        if len(matches) == 1:
+                            q += " " + matches[0]["usn"].lower()
+            if re.search(r"\b(?:alerts?|risk|at risk|need support|struggling)\b", q) and "risk_identification" not in self.modules():
+                return done("Early warning is disabled in this workspace.", "fallback")
+            if re.search(r"\b(?:interventions?|cases?)\b", q) and "interventions" not in self.modules():
+                return done("Support cases are disabled in this workspace.", "fallback")
+
+        brief = self.attendance_support_brief(q)
+        if brief:
+            return done(brief[0], "data", links=brief[2], sources=brief[1])
 
         intent = classify(q)
+        # A comparison using two actual names need not contain an academic keyword.
+        compare = re.search(r"\bcompar(?:e|ison|ing)\b|\bvs\b", q)
+        explicit_students = self.find_students(q) if compare and not self.platform and self.role != "student" else []
+        if not intent and compare and explicit_students and not DOCUMENT.search(q):
+            intent = {"operation": "compare", "mixed": False}
         if intent:
             department_id = None
-            named_ids = None
+            named_ids = [s["id"] for s in explicit_students] if explicit_students else None
             if self.role in {"admin", "mentor", "faculty", "student"}:
                 if "my department" in q:
                     department_id = self.user.department_id
                 elif "department" in q or re.search(r"\b(cse|ece|mech)\b", q):
                     department = self.find_dept(q)
                     department_id = department["id"] if department else None
+            if intent["operation"] == "compare" and explicit_students and len(explicit_students) < 2 and not intent["mixed"]:
+                return done("I found one authorized student. Please name two students (or their USNs) to compare.", "fallback")
             analytics = AssistantAnalytics(self.db, self.user).answer(q, intent, department_id, named_ids)
             links = [{"label": f"Open {row['name']}", "to": "/app/academics" if self.role == "student"
                       else f"/app/students/{row['student_id']}"} for row in analytics["items"][:5]]
@@ -463,17 +1062,11 @@ class InstellaAssistant:
             sources = []
             text = analytics["summary"]
             if intent["mixed"] and not self.platform and "ai_assistant" in self.modules():
-                from app.services.ai_assistant_service import AIAssistantService
-
                 # Project to public topic terms. Names, identifiers and live measurements never reach generation.
                 topics = re.findall(r"\b(attendance|condonation|academic|examination|placement|backlog|intervention|assessment)\b", q)
                 policy_query = "university " + " ".join(dict.fromkeys(topics)) + " policy"
-                policy = AIAssistantService.answer_documents(self.db, self.user, policy_query, top_k=3)
-                sources = [
-                    {"title": citation["document_title"], "section": citation["section"], "page_number": citation["page"],
-                     **{key: citation[key] for key in ("document_id", "document_version", "index_version", "chunk_index", "chunk_id", "locator")}}
-                    for citation in policy.citations
-                ]
+                policy = self.policy_answer(policy_query)
+                sources = self.policy_sources(policy)
                 text += "\n\n**Authorized policy evidence**\n" + policy.content if sources else (
                     "\n\nNo authorized policy evidence was available. The live-data results remain separate from policy interpretation.")
             return done(text, "data", links=links, sources=sources, analytics=analytics)
@@ -493,16 +1086,25 @@ class InstellaAssistant:
             if text := self.ask_platform_model(question, history or []):
                 return done(text, "ai")
         elif "ai_assistant" in self.modules():
-            from app.services.ai_assistant_service import AIAssistantService
+            from app.services.grounded_generation import NOT_FOUND
 
-            answer = AIAssistantService.answer_documents(self.db, self.user, question, top_k=3)
-            sources = [
-                {"title": citation["document_title"], "section": citation["section"],
-                 "page_number": citation["page"], **{key: citation[key] for key in (
-                     "document_id", "document_version", "index_version", "chunk_index", "chunk_id", "locator",
-                 )}}
-                for citation in answer.citations
-            ]
+            answer = self.policy_answer(question)
+            sources = self.policy_sources(answer)
+            # Preserve security notices, conflicting policies and any cited answer unchanged.
+            if not sources and answer.content == NOT_FOUND:
+                if not DOCUMENT.search(q) and general_chat.general_chat_configured() and public_chat_allowed(question):
+                    if text := conversational_reply():
+                        return done(text, "ai")
+                    return done("I couldn’t reach the AI model or get a complete response just now. Please try again in a moment. "
+                                "Your local academic records and campus document search are still available.", "fallback")
+                if LIVE_WEATHER.search(q) and not DOCUMENT.search(q):
+                    return done("I don’t have access to live weather information or web search. " + campus_help(), "fallback")
+                if DOCUMENT.search(q):
+                    return done("I couldn’t find a reliable answer to that in the university documents available to you. "
+                                "Could you specify the policy or topic you mean? If the information isn’t in the knowledge base, "
+                                "your university can add the relevant document.", "fallback")
+                return done("I couldn’t find a reliable answer in the university information available to you. "
+                            "I don’t browse the web, so I won’t guess. " + campus_help(), "fallback")
             kind = "ai" if answer.generation_mode == "llm" else "documents" if sources else "fallback"
             return done(answer.content, kind, sources=sources)
         return done("I couldn't find that. Try asking about a student by name, your alerts, mentors, or how to do "
@@ -621,14 +1223,21 @@ class InstellaAssistant:
             return ["How many universities are on Instella?", "Which universities are in onboarding?",
                     "How do I onboard a university?", "Who is on the Instella team?"]
         if self.role == "admin":
-            return ["How many students need support?", "Who is Aarav Sharma's mentor?", "Which students have no mentor?",
+            return ["How many students need support?", "Which students have low attendance?", "Which students have no mentor?",
                     "How do I resolve an alert?", "How many students are in Computer Science?",
-                    "What is the attendance condonation policy?"]
+                    "Which students have low attendance and what does the attendance policy say?"]
         if self.role == "mentor":
-            return ["Show my mentees", "How many classes does Naveen Bhandari need to attend?", "How do I resolve an alert?",
-                    "How is Aarav Sharma doing?"]
+            return ["Show my mentees", "Rank my mentees by urgency", "How do I resolve an alert?",
+                    "Which mentees have improving performance?"]
         if self.role == "faculty":
             return ["How many students can I see?", "Which students need support?", "How do I start an intervention?"]
         if self.role == "student":
-            return ["How many classes do I need to attend?", "Who is my mentor?", "How am I doing?", "What is the minimum attendance?"]
+            return [
+                "Create my attendance recovery brief using university policy",
+                "List my current subjects",
+                "What are my marks?",
+                "Who is my mentor?",
+                "When does my semester end?",
+                "What is the minimum attendance?",
+            ]
         return ["How do I change my password?", "What is Instella?"]

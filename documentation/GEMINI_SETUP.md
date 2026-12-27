@@ -14,6 +14,7 @@ needed. It is optional: the application continues with local/extractive answers 
    GEMINI_API_KEY=PASTE_YOUR_KEY_HERE
    GEMINI_MODEL=PASTE_YOUR_TEXT_MODEL_ID_HERE
    GEMINI_ALLOW_EGRESS=true
+   GEMINI_GENERAL_CHAT_ENABLED=false
    GEMINI_APPROVED_DOCUMENTS=[]
    GEMINI_TIMEOUT_SECONDS=8
    ```
@@ -39,7 +40,12 @@ needed. It is optional: the application continues with local/extractive answers 
    grounded in it. `/api/v1/ai/status` reports configuration without showing the key. An empty approval list or
    an unrelated/restricted question keeps the offline/local path; merely pasting a key does not remove that gate.
 
-Only the question and bounded approved excerpts are eligible for Google generation. Private student live-data
+The separate `GEMINI_GENERAL_CHAT_ENABLED=true` switch permits eligible general questions, filtered
+prior user prompts and vocabulary-only intent selection when provider credentials and egress are enabled.
+This switch works with an empty approval list. Keep it off for document-only deployments.
+Do not paste personal information into free-form chat. Filters cannot identify every possible identifier.
+
+For document answers, only the question and bounded approved excerpts are eligible for Google generation. Private student live-data
 answers remain local. Resume text is not sent through this integration. Existing prompt/citation validation,
 revocation and fallback rules remain in force. Provider failures do not expose keys in logs or responses.
 

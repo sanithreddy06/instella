@@ -1,5 +1,6 @@
 from app.core.database import Base
 from app.models.academic import (
+    AcademicScheduleEvent,
     FacultyCourseAssignment,
     Semester,
     StudentAssessment,
@@ -114,6 +115,7 @@ __all__ = [
     "Department",
     "Semester",
     "Subject",
+    "AcademicScheduleEvent",
     "FacultyCourseAssignment",
     "StudentSemesterRecord",
     "SubjectResult",

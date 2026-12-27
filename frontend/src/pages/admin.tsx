@@ -7,6 +7,7 @@ import { cleanName, fmtDate, num, relTime, ROLE_LABEL, titleCase } from '../lib/
 import { PageHeader } from '../components/shell';
 import { InviteLinkDialog, inviteFrom, type InviteLinkInfo } from '../components/invite';
 import type { AuditLogEntry, PlatformAuditList, AssistantDocument, CatalogueItemInput, ImportPreview, MessageResult, RetrievalResult, RiskRuleInput, UniversityUser, AssistantStatus, CatalogueItem, DepartmentSummary, ImportJob, MentorSummary, ReportExport, RiskRule, Semester, StudentProfile, Subject, TeachingAssignment, TenantProfile, UserList } from '../types/api';
+import type { AcademicScheduleEvent } from '../types/api';
 import {
   Async, Badge, Button, Checkbox, ConfirmDialog, cx, DataTable, Dialog, EmptyState, Field, Input, KeyValues, Notice,
   Pagination, Panel, SearchInput, Select, StatusBadge, Tabs, Textarea, Toolbar, useToast,
@@ -231,6 +232,50 @@ function StructureDialog({ kind, departments, onClose, onSaved }: {
   );
 }
 
+function ExamSchedulePanel() {
+  const toast = useToast();
+  const schedule = useApi<AcademicScheduleEvent[]>('/academics/schedule');
+  const terms = useApi<Semester[]>('/academics/semesters');
+  const subjects = useApi<Subject[]>('/academics/subjects');
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<AcademicScheduleEvent | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [f, setF] = useState({ semester_id: '', subject_id: '', section: '', kind: 'SEMESTER_EXAM', title: '', scheduled_date: '' });
+  const term = terms.data?.find((t) => t.id === Number(f.semester_id));
+  const save = async () => {
+    setSaving(true);
+    try { await api.post('/academics/schedule', { ...f, semester_id: Number(f.semester_id), subject_id: Number(f.subject_id) }); toast('Academic date published'); setAdding(false); schedule.reload(); }
+    catch (e) { toast(errorMessage(e), 'error'); } finally { setSaving(false); }
+  };
+  const remove = async () => {
+    if (!removing) return;
+    setSaving(true);
+    try { await api.del(`/academics/schedule/${removing.id}`); toast('Academic date removed'); setRemoving(null); schedule.reload(); }
+    catch (e) { toast(errorMessage(e), 'error'); } finally { setSaving(false); }
+  };
+  return <>
+    <Toolbar><div className="text-[13px] text-muted">Publish dates for a subject and section. Students and Instella Assistant see the same timetable.</div><div className="ml-auto"><Button variant="primary" icon={<Plus size={14} />} onClick={() => { setF({ semester_id: '', subject_id: '', section: '', kind: 'SEMESTER_EXAM', title: '', scheduled_date: '' }); setAdding(true); }}>Publish date</Button></div></Toolbar>
+    <Async state={schedule}>{(rows) => <DataTable rows={rows} empty={<EmptyState title="No published exam dates" />} columns={[
+      { key: 'date', header: 'Date', render: (r) => fmtDate(r.scheduled_date) },
+      { key: 'subject', header: 'Subject', render: (r) => <div className="font-medium">{r.subject_code} · {r.subject_name}</div> },
+      { key: 'title', header: 'Event', render: (r) => <div>{r.title}{r.is_demo && <div className="text-xs text-muted">Demo example</div>}</div> },
+      { key: 'term', header: 'Term / section', render: (r) => `${r.semester_name} · ${r.section || 'All sections'}` },
+      { key: 'remove', header: '', align: 'right', render: (r) => <Button size="sm" variant="ghost" onClick={() => setRemoving(r)}>Remove</Button> },
+    ]} />}</Async>
+    <Dialog open={adding} onClose={() => setAdding(false)} title="Publish academic date" description="Choose the verified date; do not publish an unconfirmed timetable." footer={<><Button onClick={() => setAdding(false)}>Cancel</Button><Button variant="primary" loading={saving} disabled={!f.semester_id || !f.subject_id || !f.title.trim() || !f.scheduled_date} onClick={save}>Publish</Button></>}>
+      <div className="space-y-3">
+        <Field label="Term"><Select value={f.semester_id} onChange={(e) => setF({ ...f, semester_id: e.target.value, subject_id: '' })}><option value="">Choose…</option>{terms.data?.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.academic_year}</option>)}</Select></Field>
+        <Field label="Subject"><Select value={f.subject_id} onChange={(e) => setF({ ...f, subject_id: e.target.value })}><option value="">Choose…</option>{subjects.data?.filter((s) => term && s.semester_number === term.semester_number).map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</Select></Field>
+        <Field label="Section (leave empty for all)"><Input maxLength={10} value={f.section} onChange={(e) => setF({ ...f, section: e.target.value.toUpperCase() })} /></Field>
+        <Field label="Event type"><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="SEMESTER_EXAM">Semester-end exam</option><option value="INTERNAL_ASSESSMENT">Internal assessment</option><option value="PRACTICAL">Practical exam</option><option value="ASSIGNMENT">Assignment</option></Select></Field>
+        <Field label="Event title"><Input value={f.title} maxLength={120} placeholder="e.g. Internal Assessment 3" onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+        <Field label="Date"><Input type="date" value={f.scheduled_date} onChange={(e) => setF({ ...f, scheduled_date: e.target.value })} /></Field>
+      </div>
+    </Dialog>
+    <ConfirmDialog open={!!removing} onClose={() => setRemoving(null)} onConfirm={remove} title="Remove published date?" confirmLabel="Remove" loading={saving} danger>Students will no longer see this event in their academic schedule.</ConfirmDialog>
+  </>;
+}
+
 export function StructurePage() {
   const toast = useToast();
   const [tab, setTab] = useState('departments');
@@ -247,15 +292,16 @@ export function StructurePage() {
   const removeAssignment = async (id: number) => {
     try { await api.del(`/academics/assignments/${id}`); toast('Teaching assignment removed'); assigns.reload(); } catch (e) { toast(errorMessage(e), 'error'); }
   };
-  const addLabel = { departments: 'Add department', subjects: 'Add subject', teaching: 'Assign teaching', terms: 'Add term' }[tab];
+  const addLabel = { departments: 'Add department', subjects: 'Add subject', teaching: 'Assign teaching', terms: 'Add term', schedule: undefined }[tab];
   const onAdd = () => { if (tab === 'departments') setOpen(true); else setAdding(tab === 'subjects' ? 'subject' : tab === 'terms' ? 'term' : 'teaching'); };
   const dname = (id: number) => depts.data?.find((d) => d.id === id)?.code || id;
   return (
     <div>
       <PageHeader title="Academic structure" lede="Departments, subjects, terms and teaching assignments for your university. Teaching assignments decide which students each faculty member can see."
         actions={addLabel && <Button variant="primary" icon={<Plus size={14} />} onClick={onAdd}>{addLabel}</Button>} />
-      <Tabs value={tab} onChange={setTab} className="mb-5" tabs={[{ id: 'departments', label: 'Departments' }, { id: 'subjects', label: 'Subjects' }, { id: 'teaching', label: 'Teaching assignments' }, { id: 'terms', label: 'Terms' }]} />
+      <Tabs value={tab} onChange={setTab} className="mb-5" tabs={[{ id: 'departments', label: 'Departments' }, { id: 'subjects', label: 'Subjects' }, { id: 'teaching', label: 'Teaching assignments' }, { id: 'terms', label: 'Terms' }, { id: 'schedule', label: 'Exam schedule' }]} />
       <Panel padded={false}>
+        {tab === 'schedule' && <ExamSchedulePanel />}
         {tab === 'departments' && <Async state={depts}>{(list) => <DataTable rows={list} columns={[
           { key: 'c', header: 'Code', render: (d) => <span className="font-medium">{d.code}</span> }, { key: 'n', header: 'Name', render: (d) => d.name },
           { key: 'h', header: 'Head of department', hideOnMobile: true, render: (d) => d.hod_name || '—' },

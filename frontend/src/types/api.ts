@@ -117,6 +117,7 @@ export type FacultyAnalytics = Schemas['FacultyAnalyticsOut'];
 export type AdminAnalytics = Schemas['AdminAnalyticsOut'];
 export type Semester = Schemas['SemesterOut'];
 export type Subject = Schemas['SubjectOut'];
+export interface AcademicScheduleEvent { id: number; semester_id: number; semester_name: string; subject_id: number; subject_code: string; subject_name: string; section: string; kind: 'INTERNAL_ASSESSMENT' | 'SEMESTER_EXAM' | 'PRACTICAL' | 'ASSIGNMENT'; title: string; scheduled_date: string; is_demo: boolean }
 export type TeachingAssignment = Schemas['FacultyCourseAssignmentOut'];
 export type ImportJob = Schemas['ImportJobOut'];
 export type ImportPreview = Schemas['ImportPreviewResult'];

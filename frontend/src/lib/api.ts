@@ -10,7 +10,7 @@ const store = {
   get access() { try { return sessionStorage.getItem('acedra.access'); } catch { return null; } },
   get refresh() { try { return sessionStorage.getItem('acedra.refresh'); } catch { return null; } },
   set(access: string, refresh: string) { try { sessionStorage.setItem('acedra.access', access); sessionStorage.setItem('acedra.refresh', refresh); } catch { /* ignore */ } },
-  clear() { try { sessionStorage.removeItem('acedra.access'); sessionStorage.removeItem('acedra.refresh'); } catch { /* ignore */ } },
+  clear() { try { sessionStorage.removeItem('acedra.access'); sessionStorage.removeItem('acedra.refresh'); for (const key of Object.keys(sessionStorage)) { if (key.startsWith('kp.assistant.') || key.startsWith('kp.saathi.')) sessionStorage.removeItem(key); } } catch { /* ignore */ } },
 };
 export const tokens = store;
 

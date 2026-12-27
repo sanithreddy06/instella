@@ -41,6 +41,22 @@ class Subject(Base, TimestampMixin, TenantMixin):
     assessments = relationship("StudentAssessment", back_populates="subject")
 
 
+class AcademicScheduleEvent(Base, TimestampMixin, TenantMixin):
+    """Published subject-wise examination dates, separate from recorded scores."""
+    __tablename__ = "academic_schedule_events"
+    __table_args__ = (UniqueConstraint("university_id", "semester_id", "subject_id", "section", "kind", "title",
+                                      "scheduled_date", name="uq_academic_schedule_event"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    semester_id = Column(Integer, ForeignKey("semesters.id", ondelete="CASCADE"), nullable=False, index=True)
+    subject_id = Column(Integer, ForeignKey("subjects.id", ondelete="CASCADE"), nullable=False, index=True)
+    section = Column(String(10), nullable=False, default="")  # empty = all sections taking this subject
+    kind = Column(String(30), nullable=False)
+    title = Column(String(120), nullable=False)
+    scheduled_date = Column(Date, nullable=False, index=True)
+    is_demo = Column(Boolean, default=False, nullable=False)
+
+
 class FacultyCourseAssignment(Base, TimestampMixin, TenantMixin):
     __tablename__ = "faculty_course_assignments"
 

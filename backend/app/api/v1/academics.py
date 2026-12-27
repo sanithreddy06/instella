@@ -1,12 +1,15 @@
 from datetime import date
-from typing import Any, List
+from typing import Any, List, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_active_user, require_role
+from app.core.config import settings
 from app.core.database import get_db
-from app.models.academic import FacultyCourseAssignment, Semester, Subject
+from app.models.academic import AcademicScheduleEvent, FacultyCourseAssignment, Semester, Subject
 from app.models.department import Department
 from app.models.profile import Faculty
 from app.models.user import User, UserRole
@@ -22,6 +25,58 @@ from app.schemas.academic import (
 from app.schemas.faculty_attendance import AttendanceSubmission
 
 router = APIRouter(prefix="/academics", tags=["Academic Structure"])
+
+
+class ScheduleEventIn(BaseModel):
+    semester_id: int = Field(gt=0)
+    subject_id: int = Field(gt=0)
+    section: str = Field(default="", max_length=10)
+    kind: Literal["INTERNAL_ASSESSMENT", "SEMESTER_EXAM", "PRACTICAL", "ASSIGNMENT"]
+    title: str = Field(min_length=1, max_length=120)
+    scheduled_date: date
+
+
+@router.get("/schedule")
+def list_academic_schedule(current_user: User = Depends(require_role("admin", "student")),
+                           db: Session = Depends(get_db)):
+    from app.services.academic_schedule import event_dict, visible_events
+    return [event_dict(row) for row in visible_events(db, current_user)]
+
+
+@router.post("/schedule", status_code=201)
+def publish_academic_schedule(body: ScheduleEventIn, current_user: User = Depends(require_role("admin")),
+                              db: Session = Depends(get_db)):
+    from app.services.academic_schedule import event_dict
+    subject = db.query(Subject).filter(Subject.id == body.subject_id).one_or_none()
+    term = db.query(Semester).filter(Semester.id == body.semester_id).one_or_none()
+    if not subject or not term or subject.semester_number != term.semester_number:
+        raise HTTPException(status_code=422, detail="Choose a subject and term in your university with matching semester numbers.")
+    title = body.title.strip()
+    if not title:
+        raise HTTPException(status_code=422, detail="Enter an event title.")
+    if term.start_date and body.scheduled_date < term.start_date:
+        raise HTTPException(status_code=422, detail="The event date cannot precede the selected term.")
+    event = AcademicScheduleEvent(university_id=current_user.university_id, semester_id=term.id, subject_id=subject.id,
+                                  section=body.section.strip().upper(), kind=body.kind, title=title, scheduled_date=body.scheduled_date,
+                                  is_demo=bool(settings.ENVIRONMENT == "development" and current_user.is_synthetic))
+    db.add(event)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="That schedule event already exists.") from exc
+    db.refresh(event)
+    return event_dict((event, subject, term))
+
+
+@router.delete("/schedule/{event_id}", status_code=204)
+def remove_academic_schedule(event_id: int, current_user: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+    event = db.query(AcademicScheduleEvent).filter(AcademicScheduleEvent.id == event_id,
+                                                 AcademicScheduleEvent.university_id == current_user.university_id).one_or_none()
+    if not event:
+        raise HTTPException(status_code=404, detail="Schedule event not found.")
+    db.delete(event)
+    db.commit()
 
 
 @router.get("/semesters", response_model=List[SemesterOut])

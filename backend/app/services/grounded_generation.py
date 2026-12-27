@@ -26,7 +26,10 @@ _SAFE_REASONS = {
     "A conflict requires distinct statements from multiple documents": "invalid_conflict",
 }
 
-NOT_FOUND = "Not found: I could not verify an answer from your university’s approved documents."
+NOT_FOUND = (
+    "I couldn’t find a reliable answer in the university documents available to you. "
+    "Try rephrasing your question or asking about another campus topic."
+)
 CONFLICT = "The retrieved sources give conflicting information. I can’t verify which policy applies."
 _EVIDENCE_ID = Annotated[str, Field(pattern=r"^E[1-9][0-9]*$", max_length=4)]
 _QUALIFIER = re.compile(r"\b(?:except|unless|only|however|subject to|provided that|does not apply)\b", re.IGNORECASE)
@@ -78,21 +81,27 @@ class GroundedAnswer:
     provider_output: ProviderOutput | None = None
 
 
-def gemini_configured() -> bool:
+def provider_configured() -> bool:
     return bool(
         settings.LLM_PROVIDER == "gemini"
         and settings.GEMINI_ALLOW_EGRESS
         and settings.GEMINI_API_KEY
         and re.fullmatch(r"gemini-[a-zA-Z0-9._-]+", settings.GEMINI_MODEL or "")
-        and settings.GEMINI_APPROVED_DOCUMENTS
     )
 
 
-def _request_gemini(question: str, evidence: dict[str, str]) -> ProviderOutput:
+def gemini_configured() -> bool:
+    """Document generation requires a separate approval for each public version."""
+    return provider_configured() and bool(settings.GEMINI_APPROVED_DOCUMENTS)
+
+
+def _request_gemini(question: str, evidence: dict[str, str], *, model: str | None = None,
+                    timeout: float | None = None) -> ProviderOutput:
     """The caller must check egress before invoking the fixed HTTPS endpoint."""
     start = perf_counter()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent"
-    with httpx.Client(timeout=settings.GEMINI_TIMEOUT_SECONDS, trust_env=False, follow_redirects=False) as client:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model or settings.GEMINI_MODEL}:generateContent"
+    with httpx.Client(timeout=timeout if timeout is not None else settings.GEMINI_TIMEOUT_SECONDS,
+                      trust_env=False, follow_redirects=False) as client:
         response = client.post(url, headers={"x-goog-api-key": settings.GEMINI_API_KEY}, json={
             "systemInstruction": {"parts": [{"text": _SYSTEM}]},
             "contents": [{"role": "user", "parts": [{"text": json.dumps({
@@ -214,7 +223,7 @@ def blocked_question(question: str) -> GroundedAnswer | None:
     return None
 
 
-def answer_from_evidence(question: str, authorized_passages: list[dict], tenant_id: int) -> GroundedAnswer:
+def answer_from_evidence(question: str, authorized_passages: list[dict], tenant_id: int, *, force_local: bool = False) -> GroundedAnswer:
     if blocked := blocked_question(question):
         return blocked
     passages, units = {}, {}
@@ -242,7 +251,7 @@ def answer_from_evidence(question: str, authorized_passages: list[dict], tenant_
 
     approved = set(settings.GEMINI_APPROVED_DOCUMENTS)
     # Every relevant passage must be approved. Dropping a restricted source could conceal a conflict.
-    if gemini_configured() and all(
+    if not force_local and gemini_configured() and all(
         p["access_permission"] == DocumentAccessPermission.PUBLIC.value
         and p["chunk"]["document_version"]
         and p["chunk"]["index_version"]

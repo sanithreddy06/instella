@@ -23,6 +23,13 @@ collects institutional enquiries. There is no public sign-up.
 > All bundled data is **generated sample data**. The REVA University workspace is a demonstration client: its people,
 > records and policy documents were written for this prototype, are not real REVA data, and imply no partnership.
 
+## Local demonstration readiness
+
+For the latest local audit, tested workflows, architecture summary, known limitations and suggested presentation,
+see [Demo readiness audit](documentation/DEMO_READINESS_AUDIT.md). The active assistant includes a policy-backed
+attendance support brief that combines authorized current records, a calculated recovery plan and cited university
+policy evidence. Model generation is optional; local answers are explicitly labeled.
+
 ## Quick start
 
 On macOS, double-click **`start.command`** (or run `./start.command` in a terminal). It installs what is
