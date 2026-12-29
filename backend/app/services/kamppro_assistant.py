@@ -836,6 +836,18 @@ class InstellaAssistant:
             return {"answer": answer, "kind": kind, "links": links or [], "sources": sources or [],
                     "took_ms": int((time.perf_counter() - t0) * 1000), **({"analytics": analytics} if analytics is not None else {})}
 
+        # Evaluate only bounded whole-number factorials, without running expressions.
+        factorial_query = re.fullmatch(
+            r"(?:(?:what is|what's|find|calculate|compute|give me) )?(?:the )?"
+            r"(?:factorial (?:of )?(-?\d{1,6})|(-?\d{1,6})\s*(?:!|factorial))[?.]?", q
+        )
+        if factorial_query:
+            from math import factorial
+            number = int(factorial_query[1] or factorial_query[2])
+            if 0 <= number <= 100:
+                return done(f"{number}! = {factorial(number)}", "data")
+            return done("Please choose a whole number from 0 to 100 for a factorial.", "guide")
+
         def campus_help() -> str:
             if self.role == "student":
                 return "I can help with your attendance, marks, study progress, university policies and how to use Instella."
@@ -984,6 +996,9 @@ class InstellaAssistant:
                 links=[{"label": "My academics", "to": "/app/academics"}],
             )
 
+        if student and not DOCUMENT.search(q) and re.search(r"\b(?:my|i|me)\b", q):
+            from app.services.academic_phrasing import normalize
+            q = normalize(q)
         if target_answer := self.attendance_target_answer(q):
             return done(target_answer, "data", links=[{"label": "My academics", "to": "/app/academics"}])
         if calendar_answer := self.semester_time_answer(q):

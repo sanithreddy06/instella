@@ -58,6 +58,26 @@ def suggestions(user: User = Depends(assistant_user), db: Session = Depends(get_
 STAFF_ROLES = ("admin", "mentor", "faculty")
 
 
+@router.get("/student-groups")
+def student_groups(group: Literal["slow", "advanced", "backlogs", "attendance"],
+                   user: User = Depends(assistant_user), db: Session = Depends(get_db)) -> Any:
+    """Use the assistant's scoped calculation without creating an alert or a chat turn."""
+    from app.services.academic_rankings import answer
+    assistant = InstellaAssistant(db, user)
+    if user.role not in STAFF_ROLES or "risk_identification" not in assistant.modules():
+        raise HTTPException(403, "Early alerts are unavailable for this account.")
+    questions = {
+        "slow": "list all slow learners",
+        "advanced": "list all advanced learners",
+        "backlogs": "students with more than 5 backlogs",
+        "attendance": "students with attendance below 75%",
+    }
+    result = answer(assistant, questions[group], [])
+    if not result or "items" not in result:
+        raise HTTPException(403, "Academic records are unavailable for this account.")
+    return result
+
+
 class PrepIn(BaseModel):
     student_id: int
 

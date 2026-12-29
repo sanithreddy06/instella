@@ -10,9 +10,11 @@ from sqlalchemy.orm import selectinload
 from app.core.tenancy import get_scope
 from app.models.academic import StudentAssessment, Subject, SubjectAttendance, SubjectResult
 from app.models.profile import Student
+from app.services.academic_phrasing import COMPARISONS, condition, normalize
 from app.services.assistant_analytics import DOCUMENT
 
 LABELS = {
+    "backlogs": "Recorded backlogs",
     "cgpa": "Current CGPA",
     "sgpa": "SGPA",
     "marks": "Mean subject marks / 100",
@@ -45,9 +47,34 @@ METRICS = {
 }
 
 
+SLOW_CUTOFF = 6.0
+ADVANCED_CUTOFF = 8.5
+
+
+def learner_group(text):
+    if not re.search(r"\b(?:slow|advanced)[\s-]+(?:learners?|learning\s+(?:students?|mentees?))\b", text):
+        return None
+    if re.search(r"\bslow\b", text) and re.search(r"\badvanced\b", text):
+        return "both"
+    return "slow" if "slow" in text else "advanced"
+
+
 def operation(q, allow_model=False):
+    q = normalize(q)
     if DOCUMENT.search(q) or EXCLUDE.search(q):
         return None
+    cohort = GROUP.search(q) or re.search(r"\b(?:list|roster|everyone|anyone|those|people|learners?)\b", q)
+    short_filter = re.match(r"^(?:show (?:me )?)?(?:cgpa|sgpa|attendance|backlogs|marks)\b", q)
+    if (cohort or short_filter or FOLLOW.match(q)) and not re.search(r"\bmy (?:backlogs|attendance|cgpa|sgpa|marks)\b", q):
+        predicate = condition(q)
+        if predicate:
+            if predicate == "clarify" or learner_group(q) or re.search(r"\b(?:active|pending|uncleared) backlogs", q):
+                return "clarify_filter"
+            return predicate[0]
+        if "backlogs" in q and ORDER.search(q):
+            return "backlogs"
+    if learner_group(q):
+        return "cgpa"
     group = GROUP.search(q)
     explicit = next((key for key, pattern in METRICS.items() if re.search(rf"\b(?:{pattern})\b", q)), None)
     if re.fullmatch(r"who (?:is|was) (?:the )?(?:best|worst|first)[?.!]*", q):
@@ -115,7 +142,7 @@ def parse(assistant, q, history):
     current = operation(q, assistant.role in {"admin", "mentor", "faculty"} and "ai_assistant" in assistant.modules())
     if not current and (not FOLLOW.match(q) or not history):
         return None
-    turns = [t["content"].lower().strip() for t in (history or []) if t["role"] == "user"][-5:] + [q]
+    turns = [normalize(t["content"]) for t in (history or []) if t["role"] == "user"][-5:] + [q]
     state = {}
     subjects_catalog = assistant.db.query(Subject.id, Subject.name, Subject.code).all()
     departments = [SimpleNamespace(**d) for d in assistant.depts().values()]
@@ -124,7 +151,16 @@ def parse(assistant, q, history):
         if not op and (not state or not FOLLOW.match(text) or DOCUMENT.search(text) or EXCLUDE.search(text)):
             state = {}
             continue
+        if state.get("learners") and re.fullmatch(r"(?:and |what about |how about )?(?:advanced|slow)[?.!]*", text):
+            text = text.rstrip("?.!") + " learners"
+            op = "cgpa"
         if op:
+            if op == "clarify_filter":
+                state = {"error": (
+                    "Please specify one metric and one cutoff. Backlog totals include past semesters. "
+                    "For example, list students with at least 5 recorded backlogs."
+                )}
+                continue
             if state.get("error"):
                 state = {}
             state["metric"] = (
@@ -144,7 +180,20 @@ def parse(assistant, q, history):
                     text,
                 )
             )
+            state["explicit_limit"] = False
             state["limit"] = 1 if re.search(r"\bwho (?:is|has|scored|improved)|\btopper\b", text) else 5
+            if not (LIMIT.search(text) and not GROUP.search(text) and state.get("predicate", [None])[0] == state["metric"]):
+                state.pop("predicate", None)
+            predicate = condition(text)
+            if isinstance(predicate, tuple) and predicate[0] == op:
+                state["predicate"] = predicate
+                state["low"] = predicate[1].startswith("<")
+                state["metric"] = op
+            if not (LIMIT.search(text) and not GROUP.search(text) and state["metric"] == "cgpa" and state.get("learners")):
+                state["learners"] = learner_group(text) if op != "backlogs" else None
+            if state["learners"]:
+                state["metric"] = "cgpa"
+                state["low"] = state["learners"] == "slow"
             if op != "internal":
                 state.pop("assessment", None)
         if number := re.search(r"\b(?:ia|internal(?: assessment)?)\s*(\d+)\b", text):
@@ -153,6 +202,7 @@ def parse(assistant, q, history):
             state["error"] = "Choose one section and a whole number of students."
         if n := LIMIT.search(text):
             state["limit"] = int(n[1])
+            state["explicit_limit"] = True
         if (
             not 1 <= state["limit"] <= 100
             or op == "clarify"
@@ -196,12 +246,14 @@ def parse(assistant, q, history):
         elif subjects or "compare subjects" in text or re.search(r"\bsubject\s+(?!marks)|\b[a-z]{2,}\d{3,}\b", text):
             state["error"] = "Specify one recognized subject code."
         if not op and re.search(r"\b(?:sgpa|cgpa|attendance|marks|internals?)\b", text):
+            state.pop("predicate", None)
+            state.pop("learners", None)
             state["metric"] = next(k for k, v in METRICS.items() if re.search(rf"\b(?:{v})\b", text))
             if state["metric"] in {"sgpa", "cgpa"} and not subjects:
                 state.pop("pair", None)
                 state.pop("subject", None)
             continue
-        if state["metric"] in TRENDS | {"sgpa", "cgpa"} and not subjects:
+        if state["metric"] in TRENDS | {"sgpa", "cgpa", "backlogs"} and not subjects:
             state.pop("pair", None)
             state.pop("subject", None)
         if (
@@ -212,6 +264,13 @@ def parse(assistant, q, history):
 
 
 def measure(student, metric, semester=None, subject=None, assessment=None):
+    if metric == "backlogs":
+        records = [r for r in student.semester_records if semester is None or r.semester_number == semester]
+        if not records or len({r.semester_number for r in records}) != len(records):
+            return None
+        if any(r.backlogs_count is None or r.backlogs_count < 0 for r in records):
+            return None
+        return sum(r.backlogs_count for r in records), f"Semester {semester}" if semester else "Recorded backlogs"
     if metric == "cgpa":
         if student.cgpa and 0 < student.cgpa <= 10:
             return student.cgpa, f"Current · semester {student.current_semester}"
@@ -274,6 +333,7 @@ def measure(student, metric, semester=None, subject=None, assessment=None):
 
 
 def answer(assistant, q, history):
+    q = normalize(q)
     db, user = assistant.db, assistant.user
     scope = get_scope(db)
     if DOCUMENT.search(q) or EXCLUDE.search(q) or not (operation(q) or FOLLOW.match(q) or GROUP.search(q)):
@@ -305,6 +365,8 @@ def answer(assistant, q, history):
     if "error" in spec:
         return {"summary": spec["error"]}
     metric = spec["metric"]
+    if spec.get("learners") and metric != "cgpa":
+        return {"summary": "Learner groups use current CGPA. Please request a CGPA list."}
     semester = spec.get("semester")
     subject = spec.get("subject")
     if (subject or spec.get("pair")) and metric not in {"marks", "internal", "attendance"}:
@@ -329,7 +391,7 @@ def answer(assistant, q, history):
         labels.append(subject.code)
     if spec.get("assessment") and metric == "internal":
         labels.append("IA " + spec["assessment"])
-    if metric in TRENDS or metric == "sgpa":
+    if metric in TRENDS or metric in {"sgpa", "backlogs"}:
         query = query.options(selectinload(Student.semester_records))
     elif metric != "cgpa":
         relation, model = {
@@ -368,6 +430,8 @@ def summarize(students, spec, labels):
     metric = spec["metric"]
     low = spec["low"] or metric == "declining"
     rows = []
+    group = spec.get("learners")
+    predicate = spec.get("predicate")
     covered = 0
     for student in students:
         result = measure(student, metric, spec.get("semester"), spec.get("subject"), spec.get("assessment"))
@@ -375,6 +439,20 @@ def summarize(students, spec, labels):
             continue
         covered += 1
         value, detail = result
+        if predicate:
+            _, symbol, cutoff = predicate
+            if not COMPARISONS[symbol][0](value, cutoff):
+                continue
+        if group:
+            if value < SLOW_CUTOFF:
+                band = "slow"
+            elif value >= ADVANCED_CUTOFF:
+                band = "advanced"
+            else:
+                continue
+            if group not in (band, "both"):
+                continue
+            detail = f"{band.title()} learner · {detail}"
         if (
             (metric == "improved" and value <= 0)
             or (metric == "declining" and value >= 0)
@@ -400,7 +478,7 @@ def summarize(students, spec, labels):
     for index, row in enumerate(rows, 1):
         if index == 1 or key(row) != key(items[-1]):
             rank = index
-        if rank > spec["limit"]:
+        if (spec.get("explicit_limit") or not (group or predicate)) and rank > spec["limit"]:
             break
         items.append(dict(row, rank=rank))
     method = (
@@ -425,6 +503,25 @@ def summarize(students, spec, labels):
         method += " Equal weight per dated internal assessment through today."
     title = " · ".join([LABELS[metric], *labels])
     summary = f"{title} · {covered} of {len(students)} authorized students with usable data."
+    if group:
+        criteria = {
+            "slow": f"Slow learners (CGPA below {SLOW_CUTOFF})",
+            "advanced": f"Advanced learners (CGPA at least {ADVANCED_CUTOFF})",
+        }
+        title = " · ".join([v for k, v in criteria.items() if group in (k, "both")] + labels)
+        summary = f"{title} · {len(items)} matches among {covered} authorized students with valid CGPA."
+        method = "Demo criteria based on current CGPA only. " + method
+    if metric == "backlogs":
+        method = ("Requested semester only." if spec.get("semester") else
+                  "Total across recorded semesters. This can include past backlogs.")
+        method += " Lowest count first." if low else " Highest count first."
+    if predicate:
+        _, symbol, cutoff = predicate
+        unit = "%" if metric in {"attendance", "internal"} else ""
+        title = " · ".join([f"{LABELS[metric]} {symbol} {cutoff:g}{unit}", *labels])
+        summary = f"{title} · {len(items)} matches among {covered} authorized students with valid records."
+    if len(rows) > len(items) and (group or predicate):
+        summary = summary.replace(f"{len(items)} matches", f"showing {len(items)} of {len(rows)} matches")
     if not items:
         summary += " No matching results."
     return dict(
@@ -433,5 +530,6 @@ def summarize(students, spec, labels):
         metric=metric,
         methodology=method,
         items=items,
-        limitations=["Missing or ambiguous records and zero GPA values are excluded."],
+        limitations=["Missing, duplicate or invalid semester records are excluded." if metric == "backlogs"
+                     else "Missing or ambiguous records and zero GPA values are excluded."],
     )

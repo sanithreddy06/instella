@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Building2, BookOpen, Briefcase, Check, LoaderCircle, ChevronDown, Eye, EyeOff, GraduationCap, HeartHandshake, Menu as MenuIcon, ShieldCheck, UserRound, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, BookOpen, Briefcase, Check, LoaderCircle, Eye, EyeOff, GraduationCap, HeartHandshake, Menu as MenuIcon, ShieldCheck, X } from 'lucide-react';
 import { api, ApiError, errorMessage } from '../lib/api';
 import { homeFor, useAuth } from '../lib/auth';
 import { MODULES, ROLE_LABEL } from '../lib/format';
@@ -8,7 +8,7 @@ import { AcedraWordmark } from '../components/brand';
 import { LegalLinks } from '../components/legal';
 import { openCookiePreferences } from '../lib/consent';
 import { SITE } from '../lib/site';
-import { Button, Checkbox, cx, Field, Input, Menu, Notice, Select, Textarea } from '../components/ui';
+import { Button, Checkbox, cx, Field, Input, Notice, Select, Textarea } from '../components/ui';
 import type { EnquiryOptions, EnquiryReceipt, InvitationInfo, LegalDocumentSummary, TokenResponse } from '../types/api';
 
 /* ------------------------------------------------------------------ public frame */
@@ -419,7 +419,7 @@ function AuthFrame({ title, lede, children, footer }: { title: string; lede?: Re
   );
 }
 
-/** Email-only shortcuts for an explicitly enabled isolated demo. */
+/** One-click shortcuts for an explicitly enabled isolated demo. */
 const DEMO_ACCOUNTS: { email: string; name: string; role: string; key: string; sees: string; icon: ReactNode; tone: string }[] = [
   { email: 'superadmin@acedra.example', name: 'Meera Krishnan', role: 'Platform Administrator', key: 'platform_admin', sees: 'University onboarding', icon: <ShieldCheck size={17} />, tone: 'bg-forest-soft text-forest' },
   { email: 'anitha.rao@reva.example', name: 'Dr. Anitha Rao', role: 'University Administrator', key: 'admin', sees: 'Student records and early alerts', icon: <Building2 size={17} />, tone: 'bg-violet-soft text-violet' },
@@ -484,56 +484,22 @@ export function LoginPage() {
 
             {showDemo && (
               <div className="mt-6">
-                <span className="label mb-1.5 block">Accounts</span>
-                <Menu width="w-full" align="left" trigger={(open, toggle) => (
-                  <button type="button" disabled={loading} onClick={toggle} aria-label="Choose who to sign in as..." aria-haspopup="listbox" aria-expanded={open} onKeyDown={(event) => { if (!open && ['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); toggle(); const parent = event.currentTarget.parentElement; requestAnimationFrame(() => parent?.querySelector<HTMLButtonElement>('[role=listbox] button')?.focus()); } }}
-                    className={cx('flex w-full items-center gap-3 rounded-xl border bg-surface p-2.5 text-left shadow-card transition',
-                      open ? 'border-forest ring-2 ring-forest/15' : 'border-line-strong hover:border-forest/50')}>
-                    {picked ? (
-                      <>
-                        <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', picked.tone)}>{picked.icon}</span>
-                        <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold text-ink">{picked.name}</span>
-                          <span className="block truncate text-[12px] text-muted">{picked.role}</span></span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sunken text-faint"><UserRound size={17} /></span>
-                        <span className="min-w-0 flex-1 text-[13.5px] text-muted">Choose who to sign in as...</span>
-                      </>
-                    )}
-                    <ChevronDown size={16} className={cx('mr-1 shrink-0 text-faint transition-transform', open && 'rotate-180')} />
-                  </button>
-                )}>
-                  {(close) => (
-                    <ul role="listbox" aria-label="Accounts" className="max-h-96 overflow-y-auto p-1" onKeyDown={(event) => {
-                      if (event.key === 'Escape') { (event.currentTarget.closest('[role=menu]')?.previousElementSibling as HTMLButtonElement | null)?.focus(); }
-                      const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
-                      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-                      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-                        event.preventDefault();
-                        const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
-                        buttons[next]?.focus();
-                      }
-                    }}>
-                      {DEMO_ACCOUNTS.map((a) => {
-                        const on = picked?.email === a.email;
-                        return (
-                          <li key={a.email} role="option" aria-selected={on}>
-                            <button type="button" disabled={loading} onClick={() => { close(); void selectDemo(a); }}
-                              className={cx('flex w-full items-center gap-3 rounded-lg p-2.5 text-left transition-colors', on ? 'bg-forest-soft/70' : 'hover:bg-sunken')}>
-                              <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', a.tone)}>{a.icon}</span>
-                              <span className="min-w-0 flex-1">
-                                <span className="flex items-center gap-2"><span className="truncate text-[13.5px] font-semibold text-ink">{a.role}</span></span>
-                                <span className="block truncate text-[12px] text-muted">{a.name} · {a.sees}</span>
-                              </span>
-                              {on && <Check size={16} className="shrink-0 text-forest" />}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </Menu>
+                <fieldset disabled={loading}>
+                  <legend className="label mb-2">Demo accounts</legend>
+                  <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
+                    {DEMO_ACCOUNTS.map((account) => (
+                      <button key={account.key} type="button" onClick={() => void selectDemo(account)}
+                        title={account.sees}
+                        className="flex items-center gap-2 rounded-xl border border-line-strong bg-surface p-2 text-left transition hover:border-forest hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-forest disabled:opacity-60">
+                        <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', account.tone)}>{account.icon}</span>
+                        <span className="min-w-0 leading-tight">
+                          <span className="block text-[13px] font-semibold text-ink">{account.role}</span>
+                          <span className="mt-1 block text-xs text-muted">{account.name}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
                 {loading && <p role="status" className="mt-2 flex items-center gap-2 text-sm text-muted"><LoaderCircle size={14} className="animate-spin" />Signing in…</p>}
                 <div className="my-6 flex items-center gap-3 text-[11.5px] uppercase tracking-wide text-faint"><span className="h-px flex-1 bg-line" />or sign in with your email<span className="h-px flex-1 bg-line" /></div>
               </div>

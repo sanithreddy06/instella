@@ -1,5 +1,9 @@
 /** Minimal typed HTTP client for the Instella API. Tokens live in sessionStorage (cleared when the tab closes). */
-const BASE = '/api/v1';
+const origin = (import.meta.env.VITE_API_ORIGIN || '').trim().replace(/\/+$/, '');
+if (origin && (!origin.startsWith('https://') || new URL(origin).origin !== origin)) {
+  throw new Error('VITE_API_ORIGIN must be an HTTPS origin without a path.');
+}
+const BASE = `${origin}/api/v1`;
 
 export class ApiError extends Error {
   status: number;

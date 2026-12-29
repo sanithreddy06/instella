@@ -1,3 +1,4 @@
+import { AnalyticsResults, type Ranking } from '../components/assistant-analytics';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Plus, RefreshCw } from 'lucide-react';
@@ -174,7 +175,17 @@ function AlertList({ alerts, onOpen }: { alerts: RiskAlert[]; onOpen?: (a: RiskA
 }
 
 /* ------------------------------------------------------------------ early alerts */
+function StudentGroup({ group }: { group: string }) {
+  const state = useApi<Ranking>('/assistant/student-groups', { group });
+  return <Async state={state}>{(analysis) => (
+    <Panel title={analysis.summary} description="Includes students without an open alert. Selecting a group does not create alerts.">
+      <AnalyticsResults analysis={analysis} />
+    </Panel>
+  )}</Async>;
+}
+
 export function AlertsPage() {
+  const [group, setGroup] = useState('');
   const { me } = useAuth();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -194,7 +205,19 @@ export function AlertsPage() {
   return (
     <div>
       <PageHeader title="Early alerts" lede="Rule-based signals with the evidence behind them. They prompt a conversation; they never decide outcomes."
-        actions={!!me && ['admin', 'faculty'].includes(me.role) && <Button icon={<RefreshCw size={14} />} loading={running} onClick={evaluate}>Re-run rules</Button>} />
+        actions={!group && !!me && ['admin', 'faculty'].includes(me.role) && <Button icon={<RefreshCw size={14} />} loading={running} onClick={evaluate}>Re-run rules</Button>} />
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <label htmlFor="student-group" className="text-sm font-medium">Student group</label>
+        <Select id="student-group" className="w-full sm:w-80" value={group}
+          onChange={(event) => { setGroup(event.target.value); setOpenId(null); }}>
+          <option value="">All alert records</option>
+          <option value="slow">Slow learners · CGPA below 6.0</option>
+          <option value="advanced">Advanced learners · CGPA 8.5 or higher</option>
+          <option value="backlogs">More than 5 recorded backlogs</option>
+          <option value="attendance">Attendance below 75%</option>
+        </Select>
+      </div>
+      {group ? <StudentGroup key={group} group={group} /> : <>
       {stats.data && (
         <StatStrip className="mb-6">
           <Stat label="Active alerts" value={stats.data.total_active_alerts} />
@@ -226,6 +249,7 @@ export function AlertsPage() {
           </>
         )}</Async>
       </Panel>
+      </>}
       {openId && <AlertDrawer id={openId} onClose={() => setOpenId(null)} onChanged={() => { alerts.reload(); stats.reload(); }} />}
     </div>
   );

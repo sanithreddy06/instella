@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { fmtDate } from '../lib/format';
 import { Badge } from './ui';
 
-interface Ranking {
+export interface Ranking {
   operation: 'ranking' | 'subjects';
   summary: string;
   comparison?: { code: string; name: string; value: number | null }[];
@@ -49,7 +49,7 @@ export function AnalyticsResults({ analysis }: { analysis: LiveAnalysis }) {
             <Link to={row.profile_path} className="font-semibold text-forest hover:underline">{row.name}</Link>
             <p className="text-xs text-muted">{row.detail}</p>
           </div>
-          <strong className="tnum">{row.value.toFixed(2)}{percent && '%'}</strong>
+          <strong className="tnum">{row.value.toFixed(analysis.metric === 'backlogs' ? 0 : 2)}{percent && '%'}</strong>
         </li>)}
       </ol>}
       <p className="text-xs text-muted">{analysis.limitations.join(' ')}</p>
