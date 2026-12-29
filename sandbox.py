@@ -17,7 +17,7 @@ shutil.copyfile(root / 'sample.db', db)
 os.environ.update(DATABASE_URL=f'sqlite:///{db}', SECRET_KEY=secrets.token_hex(48),
                   ENVIRONMENT='development', EMAIL_PROVIDER='log', LLM_PROVIDER='none',
                   INSTELLA_DEMO_LOGIN='false', AUTO_CREATE_SCHEMA='false',
-                  LEGAL_ACCEPTANCE_ENFORCED='false', CORS_ORIGINS='[]')
+                  LEGAL_ACCEPTANCE_ENFORCED='false', CORS_ORIGINS='https://instella.cv')
 with sqlite3.connect(db) as con:
     if con.execute('select count(*) from users where not is_synthetic').fetchone()[0]:
         raise RuntimeError('Expected synthetic users only')
@@ -37,7 +37,7 @@ allowed.add('/api/v1/assistant/ask')
 
 @app.middleware('http')
 async def read_only(request, call_next):
-    if request.method not in ('GET','HEAD') and not (
+    if request.method not in ('GET','HEAD','OPTIONS') and not (
             request.method == 'POST' and request.url.path in allowed):
         return JSONResponse({'detail':'This demo is read-only.'}, status_code=403)
     if request.url.path.startswith(('/docs','/redoc','/api/v1/openapi')):
