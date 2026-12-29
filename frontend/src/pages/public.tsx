@@ -1,7 +1,7 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Building2, BookOpen, Briefcase, Check, LoaderCircle, Eye, EyeOff, GraduationCap, HeartHandshake, Menu as MenuIcon, ShieldCheck, X } from 'lucide-react';
-import { api, ApiError, errorMessage } from '../lib/api';
+import { api, ApiError, demoMode, errorMessage } from '../lib/api';
 import { homeFor, useAuth } from '../lib/auth';
 import { MODULES, ROLE_LABEL } from '../lib/format';
 import { AcedraWordmark } from '../components/brand';
@@ -452,7 +452,10 @@ export function LoginPage() {
   const picked = DEMO_ACCOUNTS.find((a) => a.email === email.trim().toLowerCase());
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setError(null); setLoading(true);
-    try { const me = await signIn(email, password); nav(homeFor(me.role), { replace: true }); }
+    if (demoMode && !email.trim().toLowerCase().endsWith('@reva.in')) {
+      setError('Use a demo address ending in @reva.in.'); setLoading(false); return;
+    }
+    try { const me = await signIn(email.trim(), password); nav(homeFor(me.role), { replace: true }); }
     catch (err) { setError(errorMessage(err)); } finally { setLoading(false); }
   };
   return (
@@ -479,8 +482,11 @@ export function LoginPage() {
         <header className="flex h-16 items-center px-6 lg:hidden"><Link to="/" aria-label="Instella home"><AcedraWordmark size={26} /></Link></header>
         <div className="flex flex-1 items-center justify-center px-5 py-10">
           <div className="kp-rise w-full max-w-[25rem]">
-            <h1 className="text-[28px] font-semibold leading-tight text-ink">Welcome back</h1>
-            <p className="mt-1.5 text-[13.5px] text-muted">{showDemo ? 'Pick an account below, or sign in with your own.' : 'Use the account your institution invited you to.'}</p>
+            <h1 className="text-[28px] font-semibold leading-tight text-ink">{demoMode ? 'REVA demo sign-in' : 'Welcome back'}</h1>
+            {!demoMode && window.location.hostname === 'instella.cv' && (
+              <a className="link mt-3 inline-block" href="/demo/login">Sign in with a REVA demo account →</a>
+            )}
+            <p className="mt-1.5 text-[13.5px] text-muted">{demoMode ? 'Use your shared @reva.in demo credentials. Do not enter personal information.' : showDemo ? 'Pick an account below, or sign in with your own.' : 'Use the account your institution invited you to.'}</p>
 
             {showDemo && (
               <div className="mt-6">
@@ -520,10 +526,10 @@ export function LoginPage() {
               <Button type="submit" variant="primary" className="h-11 w-full text-[14px]" loading={loading} icon={!loading ? <ArrowRight size={16} /> : undefined}>
                 {picked ? `Sign in as ${picked.name}` : 'Sign in'}
               </Button>
-              <div className="text-center"><Link to="/forgot-password" className="text-[12.5px] text-muted hover:text-forest">Forgot your password?</Link></div>
+              {!demoMode && (<div className="text-center"><Link to="/forgot-password" className="text-[12.5px] text-muted hover:text-forest">Forgot your password?</Link></div>)}
             </form>
 
-            <p className="mt-8 text-[12.5px] text-muted">New to Instella? Accounts are created by your university. Institutions can <Link to="/enquire" className="link">request a consultation</Link>.</p>
+              {!demoMode && (<p className="mt-8 text-[12.5px] text-muted">New to Instella? Accounts are created by your university. Institutions can <Link to="/enquire" className="link">request a consultation</Link>.</p>)}
           </div>
         </div>
         <footer className="px-5 py-5"><LegalLinks className="justify-center" /></footer>

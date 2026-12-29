@@ -5,7 +5,7 @@
  */
 import { KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { ArrowUp, Heart, Lock, Phone, PlayCircle, RotateCcw, Sparkles, X } from 'lucide-react';
-import { api, errorMessage } from '../lib/api';
+import { api, errorMessage, sessionPrefix } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
 import { ChatMarkdown } from '../components/assistant';
@@ -105,7 +105,7 @@ function Helplines({ list, urgent }: { list: Helpline[]; urgent?: boolean }) {
 /* ------------------------------------------------------------------ page */
 export function SaathiPage() {
   const { me } = useAuth();
-  const store = `kp.saathi.${me?.id ?? 'anon'}`;
+  const store = sessionPrefix + `kp.saathi.${me?.id ?? 'anon'}`;
   const [msgs, setMsgs] = useState<Msg[]>(() => { try { return JSON.parse(sessionStorage.getItem(store) || '[]'); } catch { return []; } });
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);

@@ -1,5 +1,8 @@
 /** Minimal typed HTTP client for the Instella API. Tokens live in sessionStorage (cleared when the tab closes). */
-const origin = (import.meta.env.VITE_API_ORIGIN || '').trim().replace(/\/+$/, '');
+export const demoMode = window.location.hostname === 'instella.cv'
+  && /^\/demo(?:\/|$)/.test(window.location.pathname);
+export const sessionPrefix = demoMode ? 'demo.' : '';
+const origin = demoMode ? 'https://instella-reva-demo.onrender.com' : (import.meta.env.VITE_API_ORIGIN || '').trim().replace(/\/+$/, '');
 if (origin && (!origin.startsWith('https://') || new URL(origin).origin !== origin)) {
   throw new Error('VITE_API_ORIGIN must be an HTTPS origin without a path.');
 }
@@ -11,10 +14,10 @@ export class ApiError extends Error {
 }
 
 const store = {
-  get access() { try { return sessionStorage.getItem('acedra.access'); } catch { return null; } },
-  get refresh() { try { return sessionStorage.getItem('acedra.refresh'); } catch { return null; } },
-  set(access: string, refresh: string) { try { sessionStorage.setItem('acedra.access', access); sessionStorage.setItem('acedra.refresh', refresh); } catch { /* ignore */ } },
-  clear() { try { sessionStorage.removeItem('acedra.access'); sessionStorage.removeItem('acedra.refresh'); for (const key of Object.keys(sessionStorage)) { if (key.startsWith('kp.assistant.') || key.startsWith('kp.saathi.')) sessionStorage.removeItem(key); } } catch { /* ignore */ } },
+  get access() { try { return sessionStorage.getItem(sessionPrefix + 'acedra.access'); } catch { return null; } },
+  get refresh() { try { return sessionStorage.getItem(sessionPrefix + 'acedra.refresh'); } catch { return null; } },
+  set(access: string, refresh: string) { try { sessionStorage.setItem(sessionPrefix + 'acedra.access', access); sessionStorage.setItem(sessionPrefix + 'acedra.refresh', refresh); } catch { /* ignore */ } },
+  clear() { try { sessionStorage.removeItem(sessionPrefix + 'acedra.access'); sessionStorage.removeItem(sessionPrefix + 'acedra.refresh'); for (const key of Object.keys(sessionStorage)) { if (key.startsWith(sessionPrefix + 'kp.assistant.') || key.startsWith(sessionPrefix + 'kp.saathi.')) sessionStorage.removeItem(key); } } catch { /* ignore */ } },
 };
 export const tokens = store;
 

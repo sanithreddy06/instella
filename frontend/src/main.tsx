@@ -1,3 +1,4 @@
+import { demoMode } from './lib/api';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -16,7 +17,8 @@ import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={demoMode ? '/demo' : '/'}>
+      {demoMode && <div className="bg-forest py-1 text-center text-xs text-white">REVA demo · Shared synthetic accounts · Read only · <a href="/login" className="underline">Private sign-in</a></div>}
       <AuthProvider>
         <ToastProvider>
           <App />

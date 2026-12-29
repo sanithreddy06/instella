@@ -5,7 +5,7 @@
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUp, BookMarked, Check, Copy, Database, Lightbulb, MessageCircle, RotateCcw, Sparkles, X } from 'lucide-react';
-import { api, errorMessage } from '../lib/api';
+import { api, errorMessage, sessionPrefix } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { cx } from './ui';
 import { InstellaMark } from './brand';
@@ -89,7 +89,7 @@ export function ChatMarkdown({ text }: { text: string }) {
 /* ------------------------------------------------------------------ the chat */
 export function InstellaChat({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
   const { me } = useAuth();
-  const store = `kp.assistant.${me?.id ?? 'anon'}`;
+  const store = sessionPrefix + `kp.assistant.${me?.id ?? 'anon'}`;
   const [msgs, setMsgs] = useState<Msg[]>(() => { try { return JSON.parse(sessionStorage.getItem(store) || '[]'); } catch { return []; } });
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
